@@ -1,0 +1,258 @@
+'use client';
+
+import { LightningShell } from '@/components/LightningShell';
+import { SalesPath } from '@/components/SalesPath';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { FileText, Link2, Send, CheckSquare, GraduationCap } from 'lucide-react';
+
+interface StudentDetail {
+  id: string;
+  studentCode: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string;
+  nationality: string | null;
+  passportNumber: string | null;
+  currentVisa: string | null;
+  visaExpiry: string | null;
+  onshoreStatus: string;
+  paymentStatus: string;
+  coeStatus: string;
+  branch: { name: string; code: string };
+  counsellor: { name: string } | null;
+  counsellingNotes: { id: string; author: string; content: string; createdAt: string }[];
+  applications: {
+    id: string;
+    offerStatus: string;
+    coeStatus: string;
+    tuitionStatus: string;
+    provider: { name: string };
+    course: { name: string };
+  }[];
+  documents: { id: string; category: string; fileName: string; fileUrl: string; uploadedBy: string }[];
+  uploadTokens: { id: string; token: string }[];
+  tasks: { id: string; title: string; priority: string; status: string }[];
+}
+
+export default function StudentWorkspacePage() {
+  const params = useParams<{ id: string }>();
+  const [student, setStudent] = useState<StudentDetail | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+
+  const load = async () => {
+    const res = await fetch(`/api/students/${params.id}`);
+    if (res.ok) setStudent(await res.json());
+  };
+
+  useEffect(() => {
+    load();
+  }, [params.id]);
+
+  const addNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noteText.trim()) return;
+    await fetch(`/api/students/${params.id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'ADD_NOTE', content: noteText }),
+    });
+    setNoteText('');
+    load();
+  };
+
+  const generateUploadLink = async () => {
+    const res = await fetch(`/api/students/${params.id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'GENERATE_UPLOAD_TOKEN' }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setGeneratedLink(`${window.location.origin}/upload/${data.token}`);
+      load();
+    }
+  };
+
+  const updateCoe = async (coeStatus: string) => {
+    await fetch(`/api/students/${params.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coeStatus }),
+    });
+    load();
+  };
+
+  if (!student) {
+    return (
+      <LightningShell>
+        <div className="p-8 text-sm text-slate-500">Loading Lightning Student Workspace...</div>
+      </LightningShell>
+    );
+  }
+
+  return (
+    <LightningShell>
+      <div className="space-y-4">
+        {/* Salesforce Highlights Panel */}
+        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-lg bg-[#0176D3] text-white flex items-center justify-center">
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#0176D3]">
+                STUDENT RECORD • {student.studentCode}
+              </div>
+              <h1 className="text-xl font-bold text-[#181818]">
+                {student.firstName} {student.lastName}
+              </h1>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-6 text-xs">
+            <div>
+              <div className="text-slate-400">Visa</div>
+              <div className="font-bold">Subclass {student.currentVisa || '--'} ({student.onshoreStatus})</div>
+            </div>
+            <div>
+              <div className="text-slate-400">CoE Status</div>
+              <div className="font-bold">{student.coeStatus}</div>
+            </div>
+            <div>
+              <div className="text-slate-400">Payment</div>
+              <div className="font-bold">{student.paymentStatus}</div>
+            </div>
+            <div>
+              <div className="text-slate-400">Branch</div>
+              <div className="font-bold">{student.branch.name}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sales Path */}
+        <SalesPath
+          stages={['PENDING', 'RECEIVED', 'NA']}
+          currentStage={student.coeStatus}
+          onSelectStage={updateCoe}
+        />
+
+        {/* 3-Column Salesforce Lightning Record Workspace */}
+        <div className="grid lg:grid-cols-12 gap-4">
+          {/* Left Column: Details */}
+          <div className="lg:col-span-3 space-y-4">
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5 text-xs">
+              <h3 className="font-bold text-sm text-[#032D60] border-b border-[#F3F3F3] pb-2">
+                Profile &amp; Passport
+              </h3>
+              <div><span className="text-slate-400">Phone:</span> <span className="font-semibold">{student.phone}</span></div>
+              <div><span className="text-slate-400">Email:</span> <span className="font-semibold">{student.email || '--'}</span></div>
+              <div><span className="text-slate-400">Nationality:</span> <span className="font-semibold">{student.nationality || '--'}</span></div>
+              <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
+              <div><span className="text-slate-400">Visa Expiry:</span> <span className="font-semibold">{student.visaExpiry || '--'}</span></div>
+              <div><span className="text-slate-400">Counsellor:</span> <span className="font-semibold">{student.counsellor?.name || '--'}</span></div>
+            </div>
+          </div>
+
+          {/* Center Column: Applications, Documents & Counselling Feed */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
+              <h3 className="font-bold text-sm text-[#032D60]">Applications &amp; CoE</h3>
+              {student.applications.map((a) => (
+                <div key={a.id} className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-md text-xs flex justify-between">
+                  <div>
+                    <div className="font-bold">{a.course.name}</div>
+                    <div className="text-slate-500">{a.provider.name}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-semibold text-[#0176D3]">{a.offerStatus}</div>
+                    <div className="text-[11px]">CoE: {a.coeStatus}</div>
+                  </div>
+                </div>
+              ))}
+              {student.applications.length === 0 && (
+                <div className="text-xs text-slate-400">No college applications linked yet.</div>
+              )}
+            </div>
+
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#032D60]">Documents &amp; Client Portal</h3>
+                <button
+                  type="button"
+                  onClick={generateUploadLink}
+                  className="bg-[#0176D3] text-white px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1"
+                >
+                  <Link2 className="w-3.5 h-3.5" /> Generate Upload Link
+                </button>
+              </div>
+              {generatedLink && (
+                <div className="p-2.5 bg-sky-50 border border-sky-200 rounded text-xs break-all">
+                  Shareable Client Upload Link:{' '}
+                  <a href={generatedLink} target="_blank" className="font-bold text-[#0176D3] underline">
+                    {generatedLink}
+                  </a>
+                </div>
+              )}
+              <div className="space-y-2">
+                {student.documents.map((d) => (
+                  <div key={d.id} className="flex items-center justify-between p-2 border border-[#F3F3F3] rounded text-xs">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#0176D3]" />
+                      <div>
+                        <div className="font-semibold">{d.fileName}</div>
+                        <div className="text-[10px] text-slate-400">{d.category} • By {d.uploadedBy}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
+              <h3 className="font-bold text-sm text-[#032D60]">Counselling Notes</h3>
+              <form onSubmit={addNote} className="flex gap-2">
+                <input
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  placeholder="Add timestamped counselling note..."
+                  className="flex-1 border border-[#DDDBDA] rounded px-3 py-1.5 text-xs"
+                />
+                <button type="submit" className="bg-[#0176D3] text-white px-3 py-1.5 rounded text-xs font-semibold">
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
+              <div className="space-y-2">
+                {student.counsellingNotes.map((n) => (
+                  <div key={n.id} className="p-2.5 bg-[#F8FAFC] rounded border border-[#F3F3F3] text-xs">
+                    <div className="font-bold text-[#032D60] text-[11px]">{n.author}</div>
+                    <div className="mt-0.5">{n.content}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Tasks */}
+          <div className="lg:col-span-3 space-y-4">
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5 text-xs">
+              <h3 className="font-bold text-sm text-[#032D60] flex items-center gap-1.5 border-b border-[#F3F3F3] pb-2">
+                <CheckSquare className="w-4 h-4 text-[#0176D3]" /> Open Tasks
+              </h3>
+              {student.tasks.map((t) => (
+                <div key={t.id} className="p-2 bg-[#F8FAFC] rounded border border-[#F3F3F3]">
+                  <div className="font-semibold">{t.title}</div>
+                  <div className="text-[10px] text-slate-500">{t.priority} • {t.status}</div>
+                </div>
+              ))}
+              {student.tasks.length === 0 && (
+                <div className="text-slate-400">No tasks linked.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </LightningShell>
+  );
+}
