@@ -2,7 +2,8 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
-import { CheckSquare, Sparkles, Plus } from 'lucide-react';
+import { CheckSquare, Sparkles, Plus, Trash2, Pencil } from 'lucide-react';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 
 interface TaskRow {
   id: string;
@@ -20,6 +21,9 @@ export default function TasksPage() {
   const [engineMsg, setEngineMsg] = useState('');
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const load = async () => {
     const res = await fetch('/api/tasks');
@@ -31,24 +35,39 @@ export default function TasksPage() {
   }, []);
 
   const runEngine = async () => {
-    const res = await fetch('/api/tasks/auto-generate', { method: 'POST' });
+    const res = await fetch('/api/cron/daily', { method: 'POST' });
     if (res.ok) {
       const data = await res.json();
-      setEngineMsg(`FollowUpEngine: ${data.createdCount} tasks created, ${data.skippedCount} duplicates skipped.`);
+      setEngineMsg(
+        `Autopilot Complete: ${data.paymentAndCoeTasks} Payment/CoE + ${data.visaExpiryTasks} Visa Expiry + ${data.artDeadlineTasks} ART Deadline + ${data.enquiryFollowUpTasks} Lead Follow-ups created (${data.skippedDuplicates} duplicates skipped).`
+      );
       load();
     }
+  };
+
+  const deleteTask = async (id: string) => {
+    if (!confirm('Delete this task?')) return;
+    await fetch(`/api/tasks?id=${id}`, { method: 'DELETE' });
+    load();
   };
 
   const createTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
     await fetch('/api/tasks', {
-      method: 'POST',
+      method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, priority }),
+      body: JSON.stringify(editingId ? { id: editingId, title, priority } : { title, priority }),
     });
     setTitle('');
+    setEditingId(null);
     load();
+  };
+
+  const startEdit = (t: TaskRow) => {
+    setEditingId(t.id);
+    setTitle(t.title);
+    setPriority(t.priority);
   };
 
   const updateStatus = async (id: string, status: string) => {
@@ -76,7 +95,7 @@ export default function TasksPage() {
             className="bg-[#032D60] hover:bg-[#014486] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-            Run Auto-FollowUp Engine
+            Run Full Autopilot Automation
           </button>
         </div>
 
@@ -103,12 +122,24 @@ export default function TasksPage() {
             <option>LOW</option>
           </select>
           <button type="submit" className="bg-[#0176D3] text-white px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1">
-            <Plus className="w-3.5 h-3.5" /> Add Task
+            <Plus className="w-3.5 h-3.5" /> {editingId ? 'Update Task' : 'Add Task'}
           </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setTitle('');
+              }}
+              className="border border-[#DDDBDA] px-2.5 py-1.5 rounded text-xs"
+            >
+              Cancel
+            </button>
+          )}
         </form>
 
         <div className="bg-white border border-[#DDDBDA] rounded-lg shadow-sm divide-y divide-[#F3F3F3]">
-          {tasks.map((t) => (
+          {paginate(tasks, page, pageSize).map((t) => (
             <div key={t.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
                 <div className="font-bold text-[#032D60] flex items-center gap-2">
@@ -123,18 +154,44 @@ export default function TasksPage() {
                   Priority: {t.priority} • Due: {new Date(t.dueDate).toLocaleDateString()}
                 </div>
               </div>
-              <select
-                value={t.status}
-                onChange={(e) => updateStatus(t.id, e.target.value)}
-                className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px] font-semibold"
-              >
-                <option>OPEN</option>
-                <option>IN_PROGRESS</option>
-                <option>DONE</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <select
+                  value={t.status}
+                  onChange={(e) => updateStatus(t.id, e.target.value)}
+                  className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px] font-semibold"
+                >
+                  <option>OPEN</option>
+                  <option>IN_PROGRESS</option>
+                  <option>DONE</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => startEdit(t)}
+                  title="Edit Task"
+                  className="text-[#0176D3] hover:bg-sky-50 p-1.5 rounded"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteTask(t.id)}
+                  title="Delete Task"
+                  className="text-red-600 hover:bg-red-50 p-1.5 rounded"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
+
+        <PaginationBar
+          total={tasks.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </LightningShell>
   );

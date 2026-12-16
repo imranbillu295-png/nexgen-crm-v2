@@ -2,13 +2,38 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
+import { toTitleCase, toLowerEmail } from '@/lib/format';
+import { runAutoFollowUpEngine } from '@/lib/followUpEngine';
+import { findDuplicates } from '@/lib/duplicateCheck';
+import crypto from 'crypto';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const q = req.nextUrl.searchParams.get('q')?.trim().toUpperCase();
+  const tab = req.nextUrl.searchParams.get('tab');
+
   const students = await prisma.student.findMany({
-    where: getBranchFilter(user),
+    where: {
+      ...getBranchFilter(user),
+      AND: [
+        { id: { not: { startsWith: 'mig_stu_' } } },
+        { id: { not: { startsWith: 'jrp_stu_' } } },
+      ],
+      ...(tab && tab !== 'All Students' ? { admissionStatus: tab } : {}),
+      ...(q
+        ? {
+            OR: [
+              { firstName: { contains: q } },
+              { lastName: { contains: q } },
+              { phone: { contains: q } },
+              { studentCode: { contains: q } },
+              { passportNumber: { contains: q } },
+            ],
+          }
+        : {}),
+    },
     include: {
       branch: true,
       counsellor: { select: { id: true, name: true } },
@@ -25,33 +50,108 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const body = await req.json();
+  if (!body.firstName?.trim() || !body.lastName?.trim()) {
+    return NextResponse.json({ error: 'First Name and Last Name are required' }, { status: 400 });
+  }
+
   const branchId =
     body.branchId ||
     user.branchId ||
     (await prisma.branch.findFirst({ where: { code: 'MELBOURNE' } }))?.id;
   if (!branchId) return NextResponse.json({ error: 'Branch required' }, { status: 400 });
 
+  if (!body.forceCreate) {
+    const matches = await findDuplicates({
+      phone: body.phone,
+      email: body.email,
+      passportNumber: body.passportNumber,
+    });
+    if (matches.length > 0) {
+      return NextResponse.json(
+        { duplicate: true, message: 'Duplicate student/lead found in CRM.', matches },
+        { status: 409 }
+      );
+    }
+  }
+
   const count = await prisma.student.count();
   const studentCode = `NXG-2026-${String(count + 1).padStart(3, '0')}`;
+
+  // Derive Admission Tab status cleanly from Offer/COE statuses
+  let admissionStatus = body.admissionStatus || 'Conditional Offer';
+  const coeStat = String(body.coeStatus || 'Pending');
+  const offStat = String(body.offerStatus || '');
+  if (coeStat === 'Enrolled') admissionStatus = 'Enrolled';
+  else if (coeStat === 'Cancelled') admissionStatus = 'Cancelled';
+  else if (coeStat === 'Deferred') admissionStatus = 'Deferred';
+  else if (coeStat === 'Received') admissionStatus = 'COE';
+  else if (offStat === 'VOE') admissionStatus = 'VOE';
+  else if (offStat === 'Conditional Offer') admissionStatus = 'Conditional Offer';
 
   const student = await prisma.student.create({
     data: {
       studentCode,
-      firstName: String(body.firstName || '').toUpperCase(),
-      lastName: String(body.lastName || '').toUpperCase(),
-      email: body.email ? String(body.email).toLowerCase() : null,
+      firstName: toTitleCase(body.firstName),
+      lastName: toTitleCase(body.lastName),
+      dob: body.dob || null,
+      gender: body.gender || null,
+      maritalStatus: body.maritalStatus || null,
+      nationality: body.nationality ? toTitleCase(body.nationality) : null,
+      passportNumber: body.passportNumber ? String(body.passportNumber).trim().toUpperCase() : null,
+      email: toLowerEmail(body.email),
       phone: String(body.phone || ''),
-      nationality: body.nationality ? String(body.nationality).toUpperCase() : null,
-      passportNumber: body.passportNumber ? String(body.passportNumber).toUpperCase() : null,
-      currentVisa: body.currentVisa ? String(body.currentVisa).toUpperCase() : '500',
-      visaExpiry: body.visaExpiry || null,
-      onshoreStatus: String(body.onshoreStatus || 'ONSHORE').toUpperCase(),
+      streetAddress: body.streetAddress ? toTitleCase(body.streetAddress) : null,
+      city: body.city ? toTitleCase(body.city) : null,
+      state: body.state ? toTitleCase(body.state) : null,
+      postcode: body.postcode ? String(body.postcode).trim().toUpperCase() : null,
+      broughtInBy: body.broughtInBy || null,
+      highestQualification: body.highestQualification || null,
+      previousInstitution: body.previousInstitution ? toTitleCase(body.previousInstitution) : null,
+      graduationYear: body.graduationYear || null,
+      gpaPercentage: body.gpaPercentage || null,
+      englishTestType: body.englishTestType || null,
+      overallScore: body.overallScore || null,
+      listeningScore: body.listeningScore || null,
+      readingScore: body.readingScore || null,
+      writingScore: body.writingScore || null,
+      speakingScore: body.speakingScore || null,
+      englishTestDate: body.englishTestDate || null,
+      collegeProvider: body.collegeProvider ? toTitleCase(body.collegeProvider) : null,
+      courseName: body.courseName ? toTitleCase(body.courseName) : null,
+      campusLocation: body.campusLocation ? toTitleCase(body.campusLocation) : null,
+      intakeLabel: body.intakeLabel ? toTitleCase(body.intakeLabel) : null,
+      courseStartDate: body.courseStartDate || null,
+      courseEndDate: body.courseEndDate || null,
+      tuitionFee: body.tuitionFee ? Number(body.tuitionFee) : null,
+      initialDeposit: body.initialDeposit ? Number(body.initialDeposit) : null,
+      scholarship: body.scholarship ? Number(body.scholarship) : null,
+      offerStatus: offStat || null,
+      offerDate: body.offerDate || null,
+      coeNumber: body.coeNumber ? String(body.coeNumber).trim().toUpperCase() : null,
+      coeStatus: coeStat.toUpperCase(),
+      coeDate: body.coeDate || null,
       paymentStatus: String(body.paymentStatus || 'PENDING').toUpperCase(),
-      coeStatus: String(body.coeStatus || 'PENDING').toUpperCase(),
+      applicationSentTo: body.applicationSentTo ? toTitleCase(body.applicationSentTo) : null,
+      applicationReceivedFrom: body.applicationReceivedFrom ? toTitleCase(body.applicationReceivedFrom) : null,
+      processedBy: body.processedBy ? toTitleCase(body.processedBy) : user.name,
+      admissionNotes: body.admissionNotes ? toTitleCase(body.admissionNotes) : null,
+      admissionStatus,
+      currentVisa: body.currentVisa ? String(body.currentVisa).trim().toUpperCase() : '500',
+      onshoreStatus: String(body.onshoreStatus || 'ONSHORE').toUpperCase(),
       branchId,
       counsellorId: user.id,
     },
   });
+
+  // Auto-Workflow: Generate Client Document Portal link & auto-create follow-up tasks if Payment/CoE pending
+  await prisma.uploadToken.create({
+    data: {
+      token: crypto.randomBytes(16).toString('hex'),
+      studentId: student.id,
+      expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+    },
+  });
+  await runAutoFollowUpEngine(branchId);
 
   await prisma.auditLog.create({
     data: {
@@ -60,7 +160,7 @@ export async function POST(req: NextRequest) {
       action: 'CREATE',
       entity: 'Student',
       entityId: student.id,
-      details: `CREATED STUDENT ${student.studentCode} (${student.firstName} ${student.lastName})`,
+      details: `CREATED ADMISSION ${student.studentCode} (${student.firstName} ${student.lastName})`,
     },
   });
 

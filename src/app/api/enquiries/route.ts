@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { scoreEnquiryWithAI } from '@/lib/ai';
+import { toTitleCase, toLowerEmail } from '@/lib/format';
+import { findDuplicates } from '@/lib/duplicateCheck';
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -10,11 +12,26 @@ export async function GET(req: NextRequest) {
 
   const status = req.nextUrl.searchParams.get('status');
   const source = req.nextUrl.searchParams.get('source');
+  const includeConverted = req.nextUrl.searchParams.get('includeConverted') === 'true';
 
   const enquiries = await prisma.enquiry.findMany({
     where: {
       ...getBranchFilter(user),
-      ...(status ? { status } : {}),
+      ...(status
+        ? { status }
+        : !includeConverted
+        ? {
+            status: {
+              notIn: [
+                'CONVERTED_TO_ADMISSION',
+                'CONVERTED_TO_MIGRATION',
+                'CONVERTED_TO_ART',
+                'CONVERTED_TO_JRP',
+                'CONVERTED_TO_SKILLS',
+              ],
+            },
+          }
+        : {}),
       ...(source ? { source } : {}),
     },
     include: { branch: true, assignedTo: { select: { id: true, name: true } } },
@@ -36,26 +53,50 @@ export async function POST(req: NextRequest) {
 
   if (!branch) return NextResponse.json({ error: 'Branch required' }, { status: 400 });
 
+  if (!body.forceCreate) {
+    const matches = await findDuplicates({
+      phone: body.phone,
+      email: body.email,
+      passportNumber: body.passportNumber,
+    });
+    if (matches.length > 0) {
+      return NextResponse.json(
+        { duplicate: true, message: 'Duplicate lead/student found in CRM.', matches },
+        { status: 409 }
+      );
+    }
+  }
+
   const ai = await scoreEnquiryWithAI({
     firstName: String(body.firstName || '').toUpperCase(),
     lastName: String(body.lastName || '').toUpperCase(),
     source: String(body.source || 'Website'),
-    interestedIn: String(body.interestedIn || 'ADMISSION').toUpperCase(),
+    interestedIn: String(body.interestedIn || 'Admission'),
     visaSubclass: body.visaSubclass,
     notes: body.notes,
   });
 
   const enquiry = await prisma.enquiry.create({
     data: {
-      firstName: String(body.firstName || '').trim().toUpperCase(),
-      lastName: String(body.lastName || '').trim().toUpperCase(),
-      email: body.email ? String(body.email).trim().toLowerCase() : null,
+      firstName: toTitleCase(body.firstName),
+      lastName: toTitleCase(body.lastName),
+      dob: body.dob || null,
+      gender: body.gender || null,
+      maritalStatus: body.maritalStatus || null,
+      nationality: body.nationality ? toTitleCase(body.nationality) : null,
+      passportNumber: body.passportNumber ? String(body.passportNumber).trim().toUpperCase() : null,
+      email: toLowerEmail(body.email),
       phone: String(body.phone || '').trim(),
+      alternatePhone: body.alternatePhone ? String(body.alternatePhone).trim() : null,
+      address: body.address ? toTitleCase(body.address) : null,
+      preferredContactMethod: body.preferredContactMethod || 'Phone Call',
       source: String(body.source || 'Website'),
       status: String(body.status || 'NEW').toUpperCase(),
-      interestedIn: String(body.interestedIn || 'ADMISSION').toUpperCase(),
-      visaSubclass: body.visaSubclass ? String(body.visaSubclass).toUpperCase() : null,
-      notes: body.notes ? String(body.notes).toUpperCase() : null,
+      priority: String(body.priority || 'Medium'),
+      interestedIn: String(body.interestedIn || 'Admission'),
+      visaSubclass: body.visaSubclass ? toTitleCase(body.visaSubclass) : null,
+      followUpDate: body.followUpDate || null,
+      notes: body.notes ? toTitleCase(body.notes) : null,
       aiScore: ai.score,
       aiPriority: ai.priority,
       aiFollowUpDraft: ai.followUpDraft,
@@ -65,6 +106,33 @@ export async function POST(req: NextRequest) {
     include: { branch: true, assignedTo: { select: { id: true, name: true } } },
   });
 
+  // Auto-Workflow: Log initial enquiry & auto-create follow-up task if date provided
+  await prisma.communicationLog.create({
+    data: {
+      channel: String(enquiry.preferredContactMethod || 'PHONE').toUpperCase(),
+      direction: 'INBOUND',
+      subject: `Auto-Logged Enquiry: ${enquiry.firstName} ${enquiry.lastName}`,
+      summary: `AI Score ${ai.score}/100 (${ai.priority}). Draft: ${ai.followUpDraft || ''}`,
+      userId: user.id,
+    },
+  });
+
+  if (enquiry.followUpDate) {
+    await prisma.task.create({
+      data: {
+        title: `Follow Up Lead: ${enquiry.firstName} ${enquiry.lastName} (${enquiry.interestedIn})`,
+        description: `Auto-created from Enquiry follow-up date (${enquiry.followUpDate}).`,
+        priority: enquiry.priority === 'Urgent' || enquiry.priority === 'High' ? 'HIGH' : 'MEDIUM',
+        status: 'OPEN',
+        dueDate: new Date(enquiry.followUpDate),
+        autoGenerated: true,
+        dedupeKey: `AUTO_ENQ_CREATE_${enquiry.id}`,
+        assignedToId: enquiry.assignedToId,
+        branchId: enquiry.branchId,
+      },
+    });
+  }
+
   await prisma.auditLog.create({
     data: {
       userId: user.id,
@@ -72,7 +140,7 @@ export async function POST(req: NextRequest) {
       action: 'CREATE',
       entity: 'Enquiry',
       entityId: enquiry.id,
-      details: `CREATED ENQUIRY ${enquiry.firstName} ${enquiry.lastName} (AI SCORE: ${ai.score})`,
+      details: `CREATED ENQUIRY ${enquiry.firstName} ${enquiry.lastName} (${enquiry.interestedIn}, AI SCORE: ${ai.score})`,
     },
   });
 

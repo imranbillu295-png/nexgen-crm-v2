@@ -2,7 +2,8 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 
 interface AppRow {
   id: string;
@@ -18,6 +19,8 @@ interface AppRow {
 
 export default function ApplicationsPage() {
   const [apps, setApps] = useState<AppRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const load = async () => {
     const res = await fetch('/api/applications');
@@ -34,6 +37,12 @@ export default function ApplicationsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...patch }),
     });
+    load();
+  };
+
+  const deleteApp = async (id: string) => {
+    if (!confirm('Delete this application?')) return;
+    await fetch(`/api/applications?id=${id}`, { method: 'DELETE' });
     load();
   };
 
@@ -58,10 +67,11 @@ export default function ApplicationsPage() {
                 <th className="p-3">Offer Status</th>
                 <th className="p-3">CoE Status</th>
                 <th className="p-3">Tuition</th>
+                <th className="p-3">Delete</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
-              {apps.map((a) => (
+              {paginate(apps, page, pageSize).map((a) => (
                 <tr key={a.id} className="hover:bg-[#F8FAFC]">
                   <td className="p-3 font-mono font-semibold">{a.referenceNo || '--'}</td>
                   <td className="p-3 font-bold text-[#032D60]">
@@ -105,11 +115,29 @@ export default function ApplicationsPage() {
                       ))}
                     </select>
                   </td>
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      onClick={() => deleteApp(a.id)}
+                      title="Delete Application"
+                      className="text-red-600 hover:bg-red-50 p-1.5 rounded"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        <PaginationBar
+          total={apps.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </LightningShell>
   );

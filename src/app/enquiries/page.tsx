@@ -1,81 +1,182 @@
 'use client';
 
 import { LightningShell } from '@/components/LightningShell';
+import { NotesStreamEditor } from '@/components/NotesStreamEditor';
+import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
+import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
 import { useEffect, useState } from 'react';
-import { Plus, Download, Sparkles, ArrowRightLeft, GitBranch } from 'lucide-react';
+import { Plus, Download, Sparkles, GitBranch, X, Trash2, Pencil } from 'lucide-react';
 import Link from 'next/link';
+import {
+  GENDERS,
+  MARITAL_STATUSES_ADMISSION,
+  ENQUIRY_CONTACT_METHODS,
+  ENQUIRY_CATEGORIES,
+  ENQUIRY_SOURCES,
+  ENQUIRY_PRIORITIES,
+} from '@/lib/crmOptions';
 
 interface Enquiry {
   id: string;
   firstName: string;
   lastName: string;
+  dob: string | null;
+  gender: string | null;
+  maritalStatus: string | null;
+  nationality: string | null;
+  passportNumber: string | null;
   email: string | null;
   phone: string;
+  alternatePhone: string | null;
+  address: string | null;
+  preferredContactMethod: string | null;
   source: string;
   status: string;
+  priority: string;
   interestedIn: string;
   visaSubclass: string | null;
+  followUpDate: string | null;
   notes: string | null;
   aiScore: number | null;
   aiPriority: string | null;
-  aiFollowUpDraft: string | null;
+  createdAt: string;
+  assignedTo: { id: string; name: string } | null;
 }
+
+interface Staff {
+  id: string;
+  name: string;
+  role: string;
+}
+
+const EMPTY_FORM = {
+  firstName: '',
+  lastName: '',
+  dob: '',
+  gender: 'Male',
+  maritalStatus: 'Single',
+  nationality: '',
+  passportNumber: '',
+  email: '',
+  phone: '',
+  alternatePhone: '',
+  address: '',
+  preferredContactMethod: 'Phone Call',
+  interestedIn: 'Admission',
+  visaSubclass: '',
+  source: 'Walk-in',
+  priority: 'Medium',
+  assignedToId: '',
+  followUpDate: '',
+  notes: '',
+};
 
 export default function EnquiriesPage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [staff, setStaff] = useState<Staff[]>([]);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    source: 'Website',
-    interestedIn: 'ADMISSION',
-    visaSubclass: '500',
-    notes: '',
-  });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [dupMatches, setDupMatches] = useState<DupMatch[]>([]);
+  const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const load = async () => {
-    const res = await fetch('/api/enquiries');
-    if (res.ok) setEnquiries(await res.json());
+    const [eRes, sRes] = await Promise.all([fetch('/api/enquiries'), fetch('/api/staff')]);
+    if (eRes.ok) setEnquiries(await eRes.json());
+    if (sRes.ok) {
+      const sData: Staff[] = await sRes.json();
+      setStaff(sData);
+      if (sData.length > 0 && !form.assignedToId) {
+        setForm((f) => ({ ...f, assignedToId: sData[0].id }));
+      }
+    }
   };
 
   useEffect(() => {
     load();
   }, []);
 
-  const createEnquiry = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch('/api/enquiries', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
+  const openCreate = () => {
+    setEditingId(null);
+    setDupMatches([]);
+    setForm({ ...EMPTY_FORM, assignedToId: staff[0]?.id || '' });
+    setShowModal(true);
+  };
+
+  const openEdit = (e: Enquiry) => {
+    setEditingId(e.id);
+    setDupMatches([]);
+    setForm({
+      firstName: e.firstName || '',
+      lastName: e.lastName || '',
+      dob: e.dob || '',
+      gender: e.gender || 'Male',
+      maritalStatus: e.maritalStatus || 'Single',
+      nationality: e.nationality || '',
+      passportNumber: e.passportNumber || '',
+      email: e.email || '',
+      phone: e.phone || '',
+      alternatePhone: e.alternatePhone || '',
+      address: e.address || '',
+      preferredContactMethod: e.preferredContactMethod || 'Phone Call',
+      interestedIn: e.interestedIn || 'Admission',
+      visaSubclass: e.visaSubclass || '',
+      source: e.source || 'Walk-in',
+      priority: e.priority || 'Medium',
+      assignedToId: e.assignedTo?.id || staff[0]?.id || '',
+      followUpDate: e.followUpDate || '',
+      notes: e.notes || '',
     });
+    setShowModal(true);
+  };
+
+  const saveEnquiry = async (forceCreate = false) => {
+    const res = await fetch(editingId ? `/api/enquiries/${editingId}` : '/api/enquiries', {
+      method: editingId ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, forceCreate }),
+    });
+    if (res.status === 409) {
+      const data = await res.json();
+      setDupMatches(data.matches || []);
+      return;
+    }
     if (res.ok) {
       setShowModal(false);
-      setForm({
-        firstName: '',
-        lastName: '',
-        email: '',
-        phone: '',
-        source: 'Website',
-        interestedIn: 'ADMISSION',
-        visaSubclass: '500',
-        notes: '',
-      });
+      setEditingId(null);
+      setDupMatches([]);
+      setForm({ ...EMPTY_FORM, assignedToId: staff[0]?.id || '' });
       load();
     }
   };
 
-  const convertLead = async (id: string, target: 'ADMISSION' | 'MIGRATION') => {
+  const createEnquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveEnquiry(false);
+  };
+
+  const convertLead = async (
+    id: string,
+    target: 'ADMISSION' | 'MIGRATION' | 'ART' | 'JRP' | 'SKILLS_ASSESSMENT'
+  ) => {
     const res = await fetch(`/api/enquiries/${id}/convert`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ target }),
     });
     if (res.ok) {
+      setEnquiries((prev) => prev.filter((item) => item.id !== id));
       load();
     }
+  };
+
+  const deleteEnquiry = async (id: string) => {
+    if (!confirm('Delete this enquiry?')) return;
+    await fetch(`/api/enquiries/${id}`, { method: 'DELETE' });
+    load();
   };
 
   return (
@@ -83,7 +184,7 @@ export default function EnquiriesPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#0176D3] uppercase">Leads &amp; Enquiries</div>
+            <div className="text-xs font-semibold text-[#D97706] uppercase">Leads &amp; Enquiries</div>
             <h1 className="text-xl font-bold">Enquiries Directory ({enquiries.length})</h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -91,7 +192,7 @@ export default function EnquiriesPage() {
               href="/enquiries/pipeline"
               className="border border-[#DDDBDA] bg-white hover:bg-[#F3F3F3] px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
-              <GitBranch className="w-3.5 h-3.5 text-[#0176D3]" />
+              <GitBranch className="w-3.5 h-3.5 text-[#D97706]" />
               Kanban Pipeline
             </Link>
             <a
@@ -103,14 +204,24 @@ export default function EnquiriesPage() {
             </a>
             <button
               type="button"
-              onClick={() => setShowModal(true)}
-              className="bg-[#0176D3] hover:bg-[#0161AF] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
+              onClick={openCreate}
+              className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              New Enquiry
+              New Student Enquiry
             </button>
           </div>
         </div>
+
+        <MonthFilterBar
+          items={enquiries}
+          getDate={(e) => e.createdAt}
+          selectedMonth={monthFilter}
+          onSelectMonth={(m) => {
+            setMonthFilter(m);
+            setPage(1);
+          }}
+        />
 
         <div className="bg-white border border-[#DDDBDA] rounded-lg shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -118,30 +229,40 @@ export default function EnquiriesPage() {
               <tr>
                 <th className="p-3">Lead Name</th>
                 <th className="p-3">Contact</th>
-                <th className="p-3">Source</th>
-                <th className="p-3">Interest / Visa</th>
+                <th className="p-3">Source / Priority</th>
+                <th className="p-3">Category / Visa</th>
+                <th className="p-3">Counsellor</th>
                 <th className="p-3">Claude AI Score</th>
                 <th className="p-3">Status</th>
                 <th className="p-3">1-Click Convert</th>
+                <th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
-              {enquiries.map((e) => (
+              {paginate(
+                enquiries.filter((e) => matchesMonth(e.createdAt, monthFilter)),
+                page,
+                pageSize
+              ).map((e) => (
                 <tr key={e.id} className="hover:bg-[#F8FAFC]">
-                  <td className="p-3 font-bold text-[#032D60]">
+                  <td className="p-3 font-bold text-[#0F172A]">
                     {e.firstName} {e.lastName}
                   </td>
                   <td className="p-3">
                     <div>{e.phone}</div>
                     <div className="text-slate-400">{e.email}</div>
                   </td>
-                  <td className="p-3">{e.source}</td>
+                  <td className="p-3">
+                    <div>{e.source}</div>
+                    <div className="text-[10px] font-bold text-[#B45309]">{e.priority}</div>
+                  </td>
                   <td className="p-3">
                     <span className="font-semibold">{e.interestedIn}</span>
                     {e.visaSubclass && <span className="text-slate-500"> ({e.visaSubclass})</span>}
                   </td>
+                  <td className="p-3">{e.assignedTo?.name || '--'}</td>
                   <td className="p-3">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-[#0176D3] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] font-bold">
                       <Sparkles className="w-3 h-3" />
                       {e.aiScore ?? '--'}/100 ({e.aiPriority ?? 'Medium'})
                     </span>
@@ -152,26 +273,49 @@ export default function EnquiriesPage() {
                     </span>
                   </td>
                   <td className="p-3">
-                    {!e.status.startsWith('CONVERTED') ? (
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => convertLead(e.id, 'ADMISSION')}
-                          className="bg-[#2E844A] text-white px-2 py-1 rounded text-[11px] font-semibold flex items-center gap-1"
-                        >
-                          <ArrowRightLeft className="w-3 h-3" /> Admission
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => convertLead(e.id, 'MIGRATION')}
-                          className="bg-[#032D60] text-white px-2 py-1 rounded text-[11px] font-semibold"
-                        >
-                          Migration
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-[#2E844A] font-semibold">Converted</span>
-                    )}
+                    <select
+                      defaultValue=""
+                      onChange={(ev) => {
+                        const val = ev.target.value as
+                          | 'ADMISSION'
+                          | 'MIGRATION'
+                          | 'ART'
+                          | 'JRP'
+                          | 'SKILLS_ASSESSMENT'
+                          | '';
+                        if (val) convertLead(e.id, val);
+                      }}
+                      className="border border-[#EAB308]/45 bg-[#FEF9E7] hover:bg-[#FEF3C7] text-[#854D0E] font-semibold rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-[#CA8A04] cursor-pointer shadow-sm"
+                    >
+                      <option value="" disabled>
+                        Send to Module...
+                      </option>
+                      <option value="ADMISSION">Admission</option>
+                      <option value="MIGRATION">Migration</option>
+                      <option value="ART">ART</option>
+                      <option value="JRP">JRP</option>
+                      <option value="SKILLS_ASSESSMENT">Skills Assessment</option>
+                    </select>
+                  </td>
+                  <td className="p-3">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(e)}
+                        title="Edit Enquiry"
+                        className="text-[#0176D3] hover:bg-sky-50 p-1.5 rounded"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteEnquiry(e.id)}
+                        title="Delete Enquiry"
+                        className="text-red-600 hover:bg-red-50 p-1.5 rounded"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -179,87 +323,142 @@ export default function EnquiriesPage() {
           </table>
         </div>
 
+        <PaginationBar
+          total={enquiries.filter((e) => matchesMonth(e.createdAt, monthFilter)).length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+
+        {/* 19-Field New Student Enquiry Modal */}
         {showModal && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <form
               onSubmit={createEnquiry}
-              className="bg-white rounded-xl max-w-lg w-full p-6 space-y-3 shadow-2xl"
+              className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
             >
-              <h2 className="text-lg font-bold text-[#032D60]">New Enquiry (Auto-CAPS + AI Score)</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  required
-                  placeholder="First Name"
-                  value={form.firstName}
-                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                />
-                <input
-                  required
-                  placeholder="Last Name"
-                  value={form.lastName}
-                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                />
-                <input
-                  required
-                  placeholder="Phone"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                />
-                <input
-                  type="email"
-                  placeholder="Email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                />
-                <select
-                  value={form.source}
-                  onChange={(e) => setForm({ ...form, source: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                >
-                  {['Website', 'Walk-in', 'Referral', 'Instagram', 'TikTok', 'Facebook', 'WhatsApp'].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                <select
-                  value={form.interestedIn}
-                  onChange={(e) => setForm({ ...form, interestedIn: e.target.value })}
-                  className="border border-[#DDDBDA] rounded p-2 text-xs"
-                >
-                  {['ADMISSION', 'MIGRATION', 'JRP', 'SKILLS_ASSESSMENT', 'ART'].map((i) => (
-                    <option key={i}>{i}</option>
-                  ))}
-                </select>
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#D97706]">
+                <h2 className="text-base font-bold">
+                  {editingId ? 'Edit Student Enquiry' : 'New Student Enquiry (19 Fields)'}
+                </h2>
+                <button type="button" onClick={() => setShowModal(false)}>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <input
-                placeholder="Visa Subclass (e.g. 500, 485, 190)"
-                value={form.visaSubclass}
-                onChange={(e) => setForm({ ...form, visaSubclass: e.target.value })}
-                className="w-full border border-[#DDDBDA] rounded p-2 text-xs"
+
+              <DuplicateWarningBanner
+                matches={dupMatches}
+                onForceSave={() => saveEnquiry(true)}
+                onDismiss={() => setDupMatches([])}
               />
-              <textarea
-                placeholder="Counselling / Enquiry Notes"
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full border border-[#DDDBDA] rounded p-2 text-xs"
-                rows={3}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-xs border border-[#DDDBDA] rounded-md"
-                >
+
+              <div className="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label className="font-semibold block mb-1">First Name *</label>
+                  <input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Last Name *</label>
+                  <input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Date of Birth</label>
+                  <input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Gender</label>
+                  <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {GENDERS.map((g) => <option key={g}>{g}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Marital Status</label>
+                  <select value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {MARITAL_STATUSES_ADMISSION.map((m) => <option key={m}>{m}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Nationality</label>
+                  <input value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Passport Number</label>
+                  <input value={form.passportNumber} onChange={(e) => setForm({ ...form, passportNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Email Address *</label>
+                  <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Mobile Number *</label>
+                  <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Alternate Phone</label>
+                  <input value={form.alternatePhone} onChange={(e) => setForm({ ...form, alternatePhone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="font-semibold block mb-1">Address</label>
+                  <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Preferred Contact Method</label>
+                  <select value={form.preferredContactMethod} onChange={(e) => setForm({ ...form, preferredContactMethod: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {ENQUIRY_CONTACT_METHODS.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Category / Interest *</label>
+                  <select required value={form.interestedIn} onChange={(e) => setForm({ ...form, interestedIn: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {ENQUIRY_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Visa / Course Interest</label>
+                  <input value={form.visaSubclass} onChange={(e) => setForm({ ...form, visaSubclass: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Source</label>
+                  <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {ENQUIRY_SOURCES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Priority</label>
+                  <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {ENQUIRY_PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Assigned Counsellor *</label>
+                  <select required value={form.assignedToId} onChange={(e) => setForm({ ...form, assignedToId: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                    {staff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Follow-up Date</label>
+                  <input type="date" value={form.followUpDate} onChange={(e) => setForm({ ...form, followUpDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+                </div>
+                <div className="sm:col-span-2 md:col-span-3">
+                  <NotesStreamEditor
+                    heading="4. Enquiry Notes & Remarks"
+                    value={form.notes}
+                    onSave={(val) => setForm((f) => ({ ...f, notes: val }))}
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#DDDBDA] flex justify-end gap-2 bg-[#F8FAFC]">
+                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border border-[#DDDBDA] rounded-md bg-white">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs bg-[#0176D3] text-white font-semibold rounded-md"
-                >
-                  Save &amp; AI Score
+                <button type="submit" className="px-4 py-2 text-xs bg-[#D97706] hover:bg-[#B45309] text-white font-semibold rounded-md">
+                  Save Enquiry &amp; AI Score
                 </button>
               </div>
             </form>

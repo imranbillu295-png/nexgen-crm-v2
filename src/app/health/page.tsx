@@ -2,6 +2,8 @@ import { LightningShell } from '@/components/LightningShell';
 import { prisma } from '@/lib/prisma';
 import { Activity, CheckCircle2 } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HealthPage() {
   const start = Date.now();
   const [users, students, enquiries, tasks, invoices] = await Promise.all([

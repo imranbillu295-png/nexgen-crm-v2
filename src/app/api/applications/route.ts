@@ -27,3 +27,12 @@ export async function PATCH(req: NextRequest) {
   });
   return NextResponse.json(updated);
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const id = req.nextUrl.searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'Application id required' }, { status: 400 });
+  await prisma.application.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}

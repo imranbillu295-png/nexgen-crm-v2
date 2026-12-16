@@ -48,6 +48,7 @@ export const config = {
     '/reports/:path*',
     '/chat/:path*',
     '/communications/:path*',
+    '/social-integrations/:path*',
     '/admin/:path*',
   ],
 };

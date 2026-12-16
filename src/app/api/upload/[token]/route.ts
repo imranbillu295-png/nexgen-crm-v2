@@ -29,18 +29,44 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
 
   const bytes = await file.arrayBuffer();
   const buffer = Buffer.from(bytes);
-
-  const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-  await mkdir(uploadDir, { recursive: true });
   const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-  await writeFile(path.join(uploadDir, safeName), buffer);
+
+  let fileUrl = `/uploads/${safeName}`;
+
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = process.env.SUPABASE_BUCKET || 'documents';
+
+  if (supabaseUrl && supabaseKey) {
+    const uploadRes = await fetch(
+      `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/${bucket}/${safeName}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${supabaseKey}`,
+          'Content-Type': file.type || 'application/octet-stream',
+          'x-upsert': 'true',
+        },
+        body: buffer,
+      }
+    );
+    if (!uploadRes.ok) {
+      const errText = await uploadRes.text();
+      return NextResponse.json({ error: `Supabase upload failed: ${errText}` }, { status: 500 });
+    }
+    fileUrl = `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/${safeName}`;
+  } else {
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+    await mkdir(uploadDir, { recursive: true });
+    await writeFile(path.join(uploadDir, safeName), buffer);
+  }
 
   const doc = await prisma.document.create({
     data: {
       studentId: tokenRow.studentId,
       category,
       fileName: file.name.toUpperCase(),
-      fileUrl: `/uploads/${safeName}`,
+      fileUrl,
       fileSize: buffer.length,
       uploadedBy: 'CLIENT_PORTAL',
     },

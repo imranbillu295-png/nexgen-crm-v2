@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { toTitleCase, toLowerEmail } from '@/lib/format';
 import crypto from 'crypto';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -68,15 +69,89 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const body = await req.json();
+
+  let admissionStatus = body.admissionStatus;
+  if (!admissionStatus && (body.coeStatus || body.offerStatus)) {
+    const coeStat = String(body.coeStatus || '');
+    const offStat = String(body.offerStatus || '');
+    if (coeStat === 'Enrolled') admissionStatus = 'Enrolled';
+    else if (coeStat === 'Cancelled') admissionStatus = 'Cancelled';
+    else if (coeStat === 'Deferred') admissionStatus = 'Deferred';
+    else if (coeStat === 'Received') admissionStatus = 'COE';
+    else if (offStat === 'VOE') admissionStatus = 'VOE';
+    else if (offStat === 'Conditional Offer') admissionStatus = 'Conditional Offer';
+  }
+
   const updated = await prisma.student.update({
     where: { id: params.id },
     data: {
-      ...(body.paymentStatus ? { paymentStatus: String(body.paymentStatus).toUpperCase() } : {}),
-      ...(body.coeStatus ? { coeStatus: String(body.coeStatus).toUpperCase() } : {}),
+      ...(body.firstName !== undefined ? { firstName: toTitleCase(body.firstName) } : {}),
+      ...(body.lastName !== undefined ? { lastName: toTitleCase(body.lastName) } : {}),
+      ...(body.dob !== undefined ? { dob: body.dob || null } : {}),
+      ...(body.gender !== undefined ? { gender: body.gender || null } : {}),
+      ...(body.maritalStatus !== undefined ? { maritalStatus: body.maritalStatus || null } : {}),
+      ...(body.nationality !== undefined ? { nationality: body.nationality ? toTitleCase(body.nationality) : null } : {}),
+      ...(body.passportNumber !== undefined ? { passportNumber: body.passportNumber ? String(body.passportNumber).trim().toUpperCase() : null } : {}),
+      ...(body.email !== undefined ? { email: toLowerEmail(body.email) } : {}),
+      ...(body.phone !== undefined ? { phone: String(body.phone || '') } : {}),
+      ...(body.streetAddress !== undefined ? { streetAddress: body.streetAddress ? toTitleCase(body.streetAddress) : null } : {}),
+      ...(body.city !== undefined ? { city: body.city ? toTitleCase(body.city) : null } : {}),
+      ...(body.state !== undefined ? { state: body.state ? toTitleCase(body.state) : null } : {}),
+      ...(body.postcode !== undefined ? { postcode: body.postcode ? String(body.postcode).trim().toUpperCase() : null } : {}),
+      ...(body.broughtInBy !== undefined ? { broughtInBy: body.broughtInBy || null } : {}),
+      ...(body.highestQualification !== undefined ? { highestQualification: body.highestQualification || null } : {}),
+      ...(body.previousInstitution !== undefined ? { previousInstitution: body.previousInstitution ? toTitleCase(body.previousInstitution) : null } : {}),
+      ...(body.graduationYear !== undefined ? { graduationYear: body.graduationYear || null } : {}),
+      ...(body.gpaPercentage !== undefined ? { gpaPercentage: body.gpaPercentage || null } : {}),
+      ...(body.englishTestType !== undefined ? { englishTestType: body.englishTestType || null } : {}),
+      ...(body.overallScore !== undefined ? { overallScore: body.overallScore || null } : {}),
+      ...(body.listeningScore !== undefined ? { listeningScore: body.listeningScore || null } : {}),
+      ...(body.readingScore !== undefined ? { readingScore: body.readingScore || null } : {}),
+      ...(body.writingScore !== undefined ? { writingScore: body.writingScore || null } : {}),
+      ...(body.speakingScore !== undefined ? { speakingScore: body.speakingScore || null } : {}),
+      ...(body.englishTestDate !== undefined ? { englishTestDate: body.englishTestDate || null } : {}),
+      ...(body.collegeProvider !== undefined ? { collegeProvider: body.collegeProvider ? toTitleCase(body.collegeProvider) : null } : {}),
+      ...(body.courseName !== undefined ? { courseName: body.courseName ? toTitleCase(body.courseName) : null } : {}),
+      ...(body.campusLocation !== undefined ? { campusLocation: body.campusLocation ? toTitleCase(body.campusLocation) : null } : {}),
+      ...(body.intakeLabel !== undefined ? { intakeLabel: body.intakeLabel ? toTitleCase(body.intakeLabel) : null } : {}),
+      ...(body.courseStartDate !== undefined ? { courseStartDate: body.courseStartDate || null } : {}),
+      ...(body.courseEndDate !== undefined ? { courseEndDate: body.courseEndDate || null } : {}),
+      ...(body.tuitionFee !== undefined ? { tuitionFee: body.tuitionFee ? Number(body.tuitionFee) : null } : {}),
+      ...(body.initialDeposit !== undefined ? { initialDeposit: body.initialDeposit ? Number(body.initialDeposit) : null } : {}),
+      ...(body.scholarship !== undefined ? { scholarship: body.scholarship ? Number(body.scholarship) : null } : {}),
+      ...(body.offerStatus !== undefined ? { offerStatus: body.offerStatus || null } : {}),
+      ...(body.offerDate !== undefined ? { offerDate: body.offerDate || null } : {}),
+      ...(body.coeNumber !== undefined ? { coeNumber: body.coeNumber ? String(body.coeNumber).trim().toUpperCase() : null } : {}),
+      ...(body.coeStatus !== undefined ? { coeStatus: String(body.coeStatus).toUpperCase() } : {}),
+      ...(body.coeDate !== undefined ? { coeDate: body.coeDate || null } : {}),
+      ...(body.paymentStatus !== undefined ? { paymentStatus: String(body.paymentStatus).toUpperCase() } : {}),
+      ...(body.applicationSentTo !== undefined ? { applicationSentTo: body.applicationSentTo ? toTitleCase(body.applicationSentTo) : null } : {}),
+      ...(body.applicationReceivedFrom !== undefined ? { applicationReceivedFrom: body.applicationReceivedFrom ? toTitleCase(body.applicationReceivedFrom) : null } : {}),
+      ...(body.processedBy !== undefined ? { processedBy: body.processedBy ? toTitleCase(body.processedBy) : null } : {}),
+      ...(body.admissionNotes !== undefined ? { admissionNotes: body.admissionNotes ? String(body.admissionNotes) : null } : {}),
+      ...(admissionStatus ? { admissionStatus } : {}),
       ...(body.onshoreStatus ? { onshoreStatus: String(body.onshoreStatus).toUpperCase() } : {}),
       ...(body.currentVisa ? { currentVisa: String(body.currentVisa).toUpperCase() } : {}),
     },
   });
 
   return NextResponse.json(updated);
+}
+
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  await prisma.student.delete({ where: { id: params.id } });
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      userName: user.name,
+      action: 'DELETE',
+      entity: 'Student',
+      entityId: params.id,
+      details: `Deleted student ${params.id}`,
+    },
+  });
+  return NextResponse.json({ ok: true });
 }

@@ -10,8 +10,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const updated = await prisma.appointment.update({
     where: { id: params.id },
     data: {
+      ...(body.clientName !== undefined ? { clientName: String(body.clientName).trim() } : {}),
+      ...(body.clientPhone !== undefined ? { clientPhone: String(body.clientPhone).trim() } : {}),
+      ...(body.mode !== undefined ? { mode: String(body.mode).toUpperCase() } : {}),
+      ...(body.staffName !== undefined ? { staffName: String(body.staffName).toUpperCase() } : {}),
+      ...(body.scheduledAt !== undefined ? { scheduledAt: new Date(body.scheduledAt) } : {}),
       ...(body.discussionNotes !== undefined
-        ? { discussionNotes: String(body.discussionNotes).toUpperCase() }
+        ? { discussionNotes: String(body.discussionNotes) }
         : {}),
       ...(body.status ? { status: String(body.status).toUpperCase() } : {}),
     },
@@ -75,4 +80,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   });
 
   return NextResponse.json({ student });
+}
+
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  await prisma.appointment.delete({ where: { id: params.id } });
+  return NextResponse.json({ ok: true });
 }

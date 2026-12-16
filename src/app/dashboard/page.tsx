@@ -5,7 +5,13 @@ import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Users, GraduationCap, Plane, CheckSquare, Calendar, Scale, Briefcase, AlertTriangle } from 'lucide-react';
+
+const ThreeBackdrop = dynamic(
+  () => import('@/components/ThreeBackdrop').then((m) => m.ThreeBackdrop),
+  { ssr: false }
+);
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -66,26 +72,27 @@ export default async function DashboardPage() {
   return (
     <LightningShell>
       <div className="space-y-5">
-        {/* NexGen Navy + Amber Page Header */}
-        <div className="bg-[#FFFBEB] border border-[#F59E0B] border-l-4 border-l-[#D97706] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-[#B45309] uppercase">
+        {/* NexGen Navy + Amber 3D Animated Hero Header */}
+        <div className="relative overflow-hidden bg-[#0F172A] border border-[#D97706]/50 border-l-4 border-l-[#D97706] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3 text-white">
+          <ThreeBackdrop className="absolute inset-0 w-full h-full opacity-80" />
+          <div className="relative z-10">
+            <div className="text-xs font-semibold text-[#FCD34D] uppercase tracking-wider">
               Home • {user.branchCode || 'GLOBAL HQ'}
             </div>
-            <h1 className="text-xl font-bold text-[#0F172A]">
+            <h1 className="text-xl font-bold text-white">
               Welcome back, {user.name}
             </h1>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="relative z-10 flex flex-wrap gap-2">
             <Link
               href="/enquiries/pipeline"
-              className="bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold px-3 py-2 rounded-md"
+              className="bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold px-3 py-2 rounded-md shadow-sm transition"
             >
               Open Lead Pipeline
             </Link>
             <Link
               href="/tasks"
-              className="bg-white border border-[#DDDBDA] hover:bg-[#F3F3F3] text-[#181818] text-xs font-semibold px-3 py-2 rounded-md"
+              className="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-md transition"
             >
               Run Auto-FollowUp
             </Link>

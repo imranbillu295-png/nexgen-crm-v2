@@ -2,22 +2,129 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { NotesStreamEditor } from '@/components/NotesStreamEditor';
+import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { useEffect, useState } from 'react';
-import { Briefcase } from 'lucide-react';
+import { Briefcase, Plus, Pencil, Trash2, X } from 'lucide-react';
+import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
+import {
+  JRP_OCCUPATIONS,
+  JRP_STAGE_STATUSES,
+  SERVICE_PAYMENT_STATUSES,
+  QUALIFICATIONS,
+  ART_ENGLISH_TYPES,
+  AU_STATES,
+  COUNTRIES,
+  STAFF_OPTIONS,
+} from '@/lib/crmOptions';
 
 interface JrpRow {
   id: string;
   traRef: string;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  email: string | null;
+  dob: string | null;
+  passportNumber: string | null;
+  nationality: string | null;
+  assignedStaff: string | null;
+  candidateStatus: string;
+  branchName: string;
+  nextFollowUpDate: string | null;
+  traUsername: string | null;
+  traPassword: string | null;
+  currentVisa: string;
+  visaExpiry: string | null;
   occupation: string;
-  currentStep: string;
   employer: string | null;
+  employerAbn: string | null;
+  employerAddress: string | null;
+  jobStartDate: string | null;
+  hoursPerWeek: string | null;
+  supervisorInfo: string | null;
+  currentStep: string;
+  psaDate: string | null;
+  psaStatus: string;
+  evrDate: string | null;
+  jreStatus: string;
+  jrwaDate: string | null;
+  jrwaStatus: string;
+  fsaDate: string | null;
+  jrfaStatus: string;
+  jrwaAssessmentDate: string | null;
+  assessorName: string | null;
+  workplaceVisitNotes: string | null;
+  totalCharges: number;
+  amountPaid: number;
+  paymentStatus: string;
+  paymentDueDate: string | null;
+  notes: string | null;
+  createdAt: string;
   student: { firstName: string; lastName: string; studentCode: string };
 }
 
-const JRP_STEPS = ['PSA', 'JRE', 'JRWA', 'JRFA', 'COMPLETED'];
+const EMPTY_JRP = {
+  firstName: '',
+  lastName: '',
+  phone: '',
+  email: '',
+  dob: '',
+  passportNumber: '',
+  nationality: 'India',
+  assignedStaff: 'ADMIN',
+  candidateStatus: 'Active',
+  branchName: 'Melbourne',
+  nextFollowUpDate: '',
+  highestQualification: 'Certificate III / IV',
+  institution: '',
+  yearCompleted: '',
+  englishTestType: 'IELTS',
+  englishScore: '',
+  englishTestDate: '',
+  traUsername: '',
+  traPassword: '',
+  streetAddress: '',
+  suburb: '',
+  state: 'VIC',
+  postcode: '',
+  country: 'Australia',
+  currentVisa: '485',
+  visaExpiry: '',
+  occupation: JRP_OCCUPATIONS[0],
+  employer: '',
+  employerAbn: '',
+  employerAddress: '',
+  jobStartDate: '',
+  hoursPerWeek: '38',
+  supervisorInfo: '',
+  psaDate: '',
+  psaStatus: 'Pending',
+  evrDate: '',
+  jreStatus: 'Not Submitted',
+  jrwaDate: '',
+  jrwaStatus: 'Not Submitted',
+  fsaDate: '',
+  jrfaStatus: 'Not Submitted',
+  jrwaAssessmentDate: '',
+  assessorName: '',
+  workplaceVisitNotes: '',
+  totalCharges: 1500,
+  amountPaid: 0,
+  paymentStatus: 'Unpaid',
+  paymentDueDate: '',
+  notes: '',
+};
 
 export default function JrpPage() {
   const [cases, setCases] = useState<JrpRow[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [form, setForm] = useState(EMPTY_JRP);
 
   const load = async () => {
     const res = await fetch('/api/jrp');
@@ -28,43 +135,315 @@ export default function JrpPage() {
     load();
   }, []);
 
-  const setStep = async (id: string, currentStep: string) => {
+  const inlinePatch = async (id: string, patch: Record<string, unknown>) => {
     await fetch('/api/jrp', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, currentStep }),
+      body: JSON.stringify({ id, ...patch }),
     });
     load();
   };
 
+  const openEdit = (c: JrpRow) => {
+    setEditingId(c.id);
+    setForm({
+      ...EMPTY_JRP,
+      firstName: c.firstName || c.student.firstName || '',
+      lastName: c.lastName || c.student.lastName || '',
+      phone: c.phone || '',
+      email: c.email || '',
+      dob: c.dob || '',
+      passportNumber: c.passportNumber || '',
+      nationality: c.nationality || 'India',
+      assignedStaff: c.assignedStaff || 'ADMIN',
+      candidateStatus: c.candidateStatus || 'Active',
+      branchName: c.branchName || 'Melbourne',
+      nextFollowUpDate: c.nextFollowUpDate || '',
+      traUsername: c.traUsername || '',
+      traPassword: c.traPassword || '',
+      currentVisa: c.currentVisa || '485',
+      visaExpiry: c.visaExpiry || '',
+      occupation: c.occupation || JRP_OCCUPATIONS[0],
+      employer: c.employer || '',
+      employerAbn: c.employerAbn || '',
+      employerAddress: c.employerAddress || '',
+      jobStartDate: c.jobStartDate || '',
+      hoursPerWeek: c.hoursPerWeek || '38',
+      supervisorInfo: c.supervisorInfo || '',
+      psaDate: c.psaDate || '',
+      psaStatus: c.psaStatus || 'Pending',
+      evrDate: c.evrDate || '',
+      jreStatus: c.jreStatus || 'Not Submitted',
+      jrwaDate: c.jrwaDate || '',
+      jrwaStatus: c.jrwaStatus || 'Not Submitted',
+      fsaDate: c.fsaDate || '',
+      jrfaStatus: c.jrfaStatus || 'Not Submitted',
+      jrwaAssessmentDate: c.jrwaAssessmentDate || '',
+      assessorName: c.assessorName || '',
+      workplaceVisitNotes: c.workplaceVisitNotes || '',
+      totalCharges: c.totalCharges ?? 1500,
+      amountPaid: c.amountPaid ?? 0,
+      paymentStatus: c.paymentStatus || 'Unpaid',
+      paymentDueDate: c.paymentDueDate || '',
+      notes: c.notes || '',
+    });
+    setShowModal(true);
+  };
+
+  const saveJrp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch('/api/jrp', {
+      method: editingId ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editingId ? { id: editingId, ...form } : form),
+    });
+    if (res.ok) {
+      setShowModal(false);
+      setEditingId(null);
+      load();
+    }
+  };
+
+  const deleteJrp = async (id: string) => {
+    if (!confirm('Delete this JRP student?')) return;
+    await fetch(`/api/jrp?id=${id}`, { method: 'DELETE' });
+    load();
+  };
+
+  const balanceDue = Math.max(0, Number(form.totalCharges || 0) - Number(form.amountPaid || 0));
+
   return (
     <LightningShell>
-      <div className="space-y-4">
-        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
-          <div className="text-xs font-semibold text-[#0176D3] uppercase">Trades Recognition Australia</div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-[#0176D3]" /> 4-Step Job Ready Program (PSA → JRE → JRWA → JRFA)
-          </h1>
+      <div className="space-y-2.5">
+        <div className="bg-white border border-[#DDDBDA] rounded-lg px-4 py-3 shadow-sm flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <div className="text-[11px] font-semibold text-[#D97706] uppercase">TRA Job Ready Program</div>
+            <h1 className="text-lg font-bold flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#D97706]" /> JRP Students ({cases.length})
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingId(null);
+              setForm(EMPTY_JRP);
+              setShowModal(true);
+            }}
+            className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> New JRP Student
+          </button>
         </div>
 
-        {cases.map((c) => (
-          <div key={c.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
-            <div className="flex flex-wrap justify-between gap-2">
-              <div>
-                <div className="text-xs font-mono font-bold text-[#0176D3]">{c.traRef}</div>
-                <div className="text-base font-bold text-[#032D60]">
-                  {c.student.firstName} {c.student.lastName} — {c.occupation}
+        <MonthFilterBar
+          items={cases}
+          getDate={(c) => c.createdAt}
+          selectedMonth={monthFilter}
+          onSelectMonth={(m) => {
+            setMonthFilter(m);
+            setPage(1);
+          }}
+        />
+
+        {/* Compact Migration-Style Cards + 4-Step SalesPath */}
+        <div className="space-y-2">
+          {paginate(
+            sortCasesWorkingFirst(
+              cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
+              (c) => c.currentStep || 'PSA',
+              'JRP'
+            ),
+            page,
+            pageSize
+          ).map((c) => {
+            const done = isCompletedStage(c.currentStep || 'PSA', 'JRP');
+            return (
+            <div
+              key={c.id}
+              className={`bg-white border rounded-lg px-3 py-2.5 shadow-sm space-y-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
+                done ? 'opacity-70 border-slate-200 bg-slate-50/70' : 'border-[#DDDBDA]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#B45309] border border-[#F59E0B]/40 px-1.5 py-0.5 rounded font-bold">
+                    {c.traRef}
+                  </span>
+                  <span className="text-sm font-bold text-[#0F172A]">
+                    {c.firstName || c.student.firstName} {c.lastName || c.student.lastName}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    — {c.occupation} ({c.candidateStatus})
+                  </span>
+                </div>
+                <div className="text-[11px] font-semibold flex items-center gap-2.5">
+                  <span className="text-slate-600">
+                    Employer: {c.employer || '--'}
+                    {c.nextFollowUpDate ? ` • Follow-up: ${c.nextFollowUpDate}` : ''}
+                  </span>
+                  <select
+                    value={c.assignedStaff || 'ADMIN'}
+                    onChange={(e) => inlinePatch(c.id, { assignedStaff: e.target.value })}
+                    className="border border-[#DDDBDA] rounded px-1.5 py-0.5 text-[11px] bg-white"
+                  >
+                    {STAFF_OPTIONS.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                  <button type="button" onClick={() => openEdit(c)} title="Edit JRP Student" className="text-[#0176D3] hover:bg-sky-50 p-1 rounded">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" onClick={() => deleteJrp(c.id)} title="Delete JRP Student" className="text-red-600 hover:bg-red-50 p-1 rounded">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-              <div className="text-xs text-slate-500">Employer: {c.employer || '--'}</div>
+
+              <SalesPath
+                compact
+                stages={['PSA', 'JRE', 'JRWA', 'JRFA', 'COMPLETED']}
+                currentStage={c.currentStep || 'PSA'}
+                onSelectStage={(step) => inlinePatch(c.id, { currentStep: step })}
+              />
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 text-[10px]">
+                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
+                  <span className="font-bold">PSA</span>
+                  <input type="date" value={c.psaDate || ''} onChange={(e) => inlinePatch(c.id, { psaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
+                  <select value={c.psaStatus} onChange={(e) => inlinePatch(c.id, { psaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                </div>
+                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
+                  <span className="font-bold">EVR</span>
+                  <input type="date" value={c.evrDate || ''} onChange={(e) => inlinePatch(c.id, { evrDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
+                  <select value={c.jreStatus} onChange={(e) => inlinePatch(c.id, { jreStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                </div>
+                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
+                  <span className="font-bold">JRWA</span>
+                  <input type="date" value={c.jrwaDate || ''} onChange={(e) => inlinePatch(c.id, { jrwaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
+                  <select value={c.jrwaStatus} onChange={(e) => inlinePatch(c.id, { jrwaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                </div>
+                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
+                  <span className="font-bold">FSA</span>
+                  <input type="date" value={c.fsaDate || ''} onChange={(e) => inlinePatch(c.id, { fsaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
+                  <select value={c.jrfaStatus} onChange={(e) => inlinePatch(c.id, { jrfaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                </div>
+              </div>
             </div>
-            <SalesPath
-              stages={JRP_STEPS}
-              currentStage={c.currentStep}
-              onSelectStage={(step) => setStep(c.id, step)}
-            />
+            );
+          })}
+        </div>
+
+        <PaginationBar
+          total={cases.filter((c) => matchesMonth(c.createdAt, monthFilter)).length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+
+        {/* Full 5-Section JRP Modal */}
+        {showModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <form onSubmit={saveJrp} className="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#D97706]">
+                <h2 className="font-bold text-base">
+                  {editingId ? 'Edit JRP Student' : 'New JRP Student (First Name Required)'}
+                </h2>
+                <button type="button" onClick={() => setShowModal(false)}><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-6 text-xs">
+                <div>
+                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">1. Personal Information, TRA Portal &amp; Address</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div><label className="font-semibold block mb-1">First Name *</label><input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Last Name</label><input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Phone</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Email</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Date of Birth</label><input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Passport Number</label><input value={form.passportNumber} onChange={(e) => setForm({ ...form, passportNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Nationality</label><select value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Assigned Counsellor</label><select value={form.assignedStaff} onChange={(e) => setForm({ ...form, assignedStaff: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{STAFF_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Candidate Status</label><select value={form.candidateStatus} onChange={(e) => setForm({ ...form, candidateStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2"><option>Active</option><option>Completed</option><option>On Hold</option></select></div>
+                    <div><label className="font-semibold block mb-1">Branch</label><select value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2"><option>Melbourne</option><option>Hyderabad</option></select></div>
+                    <div><label className="font-semibold block mb-1">Highest Qualification</label><select value={form.highestQualification} onChange={(e) => setForm({ ...form, highestQualification: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{QUALIFICATIONS.map((q) => <option key={q}>{q}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">English Test Type</label><select value={form.englishTestType} onChange={(e) => setForm({ ...form, englishTestType: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{ART_ENGLISH_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">TRA Portal Username</label><input data-nocaps="true" value={form.traUsername} onChange={(e) => setForm({ ...form, traUsername: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">TRA Portal Password</label><input type="password" value={form.traPassword} onChange={(e) => setForm({ ...form, traPassword: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">State</label><select value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{AU_STATES.map((s) => <option key={s}>{s}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Next Follow-up Date</label><input type="date" value={form.nextFollowUpDate} onChange={(e) => setForm({ ...form, nextFollowUpDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">2. Visa &amp; Trade Details</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div><label className="font-semibold block mb-1">Current Visa Subclass</label><input value={form.currentVisa} onChange={(e) => setForm({ ...form, currentVisa: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Visa Expiry</label><input type="date" value={form.visaExpiry} onChange={(e) => setForm({ ...form, visaExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="md:col-span-2"><label className="font-semibold block mb-1">Trade Occupation</label><select value={form.occupation} onChange={(e) => setForm({ ...form, occupation: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{JRP_OCCUPATIONS.map((o) => <option key={o}>{o}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Employer Name</label><input value={form.employer} onChange={(e) => setForm({ ...form, employer: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Employer ABN</label><input value={form.employerAbn} onChange={(e) => setForm({ ...form, employerAbn: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="md:col-span-2"><label className="font-semibold block mb-1">Employer Address</label><input value={form.employerAddress} onChange={(e) => setForm({ ...form, employerAddress: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Job Start Date</label><input type="date" value={form.jobStartDate} onChange={(e) => setForm({ ...form, jobStartDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Hours Per Week</label><input value={form.hoursPerWeek} onChange={(e) => setForm({ ...form, hoursPerWeek: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="md:col-span-2"><label className="font-semibold block mb-1">Supervisor Name &amp; Contact</label><input value={form.supervisorInfo} onChange={(e) => setForm({ ...form, supervisorInfo: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">3. TRA JRP Pathway &amp; Milestones</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="p-2.5 bg-[#F8FAFC] border rounded space-y-1.5">
+                      <div className="font-bold">Step 1: PSA</div>
+                      <input type="date" value={form.psaDate} onChange={(e) => setForm({ ...form, psaDate: e.target.value })} className="w-full border rounded p-1.5 bg-white" />
+                      <select value={form.psaStatus} onChange={(e) => setForm({ ...form, psaStatus: e.target.value })} className="w-full border rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    </div>
+                    <div className="p-2.5 bg-[#F8FAFC] border rounded space-y-1.5">
+                      <div className="font-bold">Step 2: EVR</div>
+                      <input type="date" value={form.evrDate} onChange={(e) => setForm({ ...form, evrDate: e.target.value })} className="w-full border rounded p-1.5 bg-white" />
+                      <select value={form.jreStatus} onChange={(e) => setForm({ ...form, jreStatus: e.target.value })} className="w-full border rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    </div>
+                    <div className="p-2.5 bg-[#F8FAFC] border rounded space-y-1.5">
+                      <div className="font-bold">Step 3: JRWA</div>
+                      <input type="date" value={form.jrwaDate} onChange={(e) => setForm({ ...form, jrwaDate: e.target.value })} className="w-full border rounded p-1.5 bg-white" />
+                      <select value={form.jrwaStatus} onChange={(e) => setForm({ ...form, jrwaStatus: e.target.value })} className="w-full border rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    </div>
+                    <div className="p-2.5 bg-[#F8FAFC] border rounded space-y-1.5">
+                      <div className="font-bold">Step 4: FSA</div>
+                      <input type="date" value={form.fsaDate} onChange={(e) => setForm({ ...form, fsaDate: e.target.value })} className="w-full border rounded p-1.5 bg-white" />
+                      <select value={form.jrfaStatus} onChange={(e) => setForm({ ...form, jrfaStatus: e.target.value })} className="w-full border rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    </div>
+                    <div><label className="font-semibold block mb-1">JRWA Assessment Date</label><input type="date" value={form.jrwaAssessmentDate} onChange={(e) => setForm({ ...form, jrwaAssessmentDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Assessor Name</label><input value={form.assessorName} onChange={(e) => setForm({ ...form, assessorName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="md:col-span-2"><label className="font-semibold block mb-1">Workplace Visit Notes</label><input value={form.workplaceVisitNotes} onChange={(e) => setForm({ ...form, workplaceVisitNotes: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">4. Service Charges &amp; Payment</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                    <div><label className="font-semibold block mb-1">Total Charges ($)</label><input type="number" value={form.totalCharges} onChange={(e) => setForm({ ...form, totalCharges: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Paid ($)</label><input type="number" value={form.amountPaid} onChange={(e) => setForm({ ...form, amountPaid: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Balance Due</label><div className="p-2 bg-[#FFFBEB] border border-[#F59E0B] rounded font-bold text-[#B45309]">${balanceDue.toFixed(2)}</div></div>
+                    <div><label className="font-semibold block mb-1">Payment Status</label><select value={form.paymentStatus} onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{SERVICE_PAYMENT_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Due Date</label><input type="date" value={form.paymentDueDate} onChange={(e) => setForm({ ...form, paymentDueDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                <div>
+                  <NotesStreamEditor
+                    heading="5. File Notes"
+                    value={form.notes}
+                    onSave={(val) => setForm((f) => ({ ...f, notes: val }))}
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#DDDBDA] flex justify-end gap-2 bg-[#F8FAFC]">
+                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border rounded-md bg-white">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-xs bg-[#D97706] hover:bg-[#B45309] text-white font-semibold rounded-md">Save JRP Student</button>
+              </div>
+            </form>
           </div>
-        ))}
+        )}
       </div>
     </LightningShell>
   );

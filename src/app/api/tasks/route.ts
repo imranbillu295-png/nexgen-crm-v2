@@ -42,7 +42,21 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const updated = await prisma.task.update({
     where: { id: body.id },
-    data: { status: String(body.status).toUpperCase() },
+    data: {
+      ...(body.status ? { status: String(body.status).toUpperCase() } : {}),
+      ...(body.title ? { title: String(body.title).trim() } : {}),
+      ...(body.priority ? { priority: String(body.priority).toUpperCase() } : {}),
+      ...(body.dueDate ? { dueDate: new Date(body.dueDate) } : {}),
+    },
   });
   return NextResponse.json(updated);
+}
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const id = req.nextUrl.searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'Task id required' }, { status: 400 });
+  await prisma.task.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
 }

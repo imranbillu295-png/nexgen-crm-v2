@@ -2,7 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
-import { Download, MessageSquare, Plus } from 'lucide-react';
+import { Download, MessageSquare, Plus, Trash2 } from 'lucide-react';
 
 interface WAQuery {
   id: string;
@@ -46,6 +46,12 @@ export default function WhatsAppQueriesPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status, quickNotes }),
     });
+    load();
+  };
+
+  const deleteItem = async (id: string) => {
+    if (!confirm('Delete this WhatsApp query?')) return;
+    await fetch(`/api/whatsapp-queries?id=${id}`, { method: 'DELETE' });
     load();
   };
 
@@ -102,17 +108,27 @@ export default function WhatsAppQueriesPage() {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           {items.map((item) => (
             <div key={item.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="font-bold text-sm text-[#032D60]">{item.clientName}</div>
-                <select
-                  value={item.status}
-                  onChange={(e) => updateItem(item.id, e.target.value)}
-                  className="text-[11px] font-bold border border-[#DDDBDA] rounded px-2 py-1 bg-[#F8FAFC]"
-                >
-                  {['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'RESOLVED'].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={item.status}
+                    onChange={(e) => updateItem(item.id, e.target.value)}
+                    className="text-[11px] font-bold border border-[#DDDBDA] rounded px-2 py-1 bg-[#F8FAFC]"
+                  >
+                    {['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'RESOLVED'].map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => deleteItem(item.id)}
+                    title="Delete Query"
+                    className="text-red-600 hover:bg-red-50 p-1 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
               <div className="text-xs text-slate-500">{item.phone}</div>
               <div className="text-xs bg-[#F8FAFC] p-2 rounded border border-[#F3F3F3]">{item.queryText}</div>

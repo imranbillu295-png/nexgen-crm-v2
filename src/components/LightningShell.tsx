@@ -6,93 +6,77 @@ import { signOut, useSession } from 'next-auth/react';
 import {
   LayoutDashboard,
   Users,
-  GitBranch,
-  MessageSquare,
   GraduationCap,
-  Building2,
-  BookOpen,
-  Calendar,
-  FileText,
   Plane,
-  ShieldCheck,
   Scale,
   Briefcase,
   Award,
+  Calendar,
   CheckSquare,
-  BarChart3,
-  Bot,
+  FileText,
+  BookOpen,
+  Building2,
+  ShieldCheck,
   PhoneCall,
-  DollarSign,
-  ClipboardList,
-  Activity,
+  Share2,
   Grid,
   Search,
   LogOut,
   Sparkles,
   X,
   Send,
+  Bell,
+  DollarSign,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SessionUser } from '@/lib/rbac';
 
 interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  offshoreOnly?: boolean;
   superAdminOnly?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: 'Workspace',
+    label: 'Core Modules',
     items: [
       { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { href: '/tasks', label: 'Tasks & Auto-FollowUp', icon: CheckSquare },
-      { href: '/appointments', label: 'Appointments', icon: Calendar },
-      { href: '/chat', label: 'AI Copilot', icon: Bot },
-    ],
-  },
-  {
-    label: 'Leads & Enquiries',
-    items: [
       { href: '/enquiries', label: 'Enquiries', icon: Users },
-      { href: '/enquiries/pipeline', label: 'Lead Pipeline', icon: GitBranch },
-      { href: '/whatsapp-queries', label: 'WhatsApp Offshore', icon: MessageSquare, offshoreOnly: true },
-    ],
-  },
-  {
-    label: 'Admissions & College',
-    items: [
-      { href: '/students', label: 'Students', icon: GraduationCap },
-      { href: '/applications', label: 'Applications', icon: FileText },
-      { href: '/providers', label: 'Providers', icon: Building2 },
-      { href: '/courses', label: 'Courses', icon: BookOpen },
-      { href: '/intakes', label: 'Intakes', icon: Calendar },
-      { href: '/documents', label: 'Document Portal', icon: FileText },
-    ],
-  },
-  {
-    label: 'Migration & Compliance',
-    items: [
-      { href: '/migration', label: 'Migration Cases', icon: Plane },
-      { href: '/visas', label: 'Visa Tracker', icon: ShieldCheck },
-      { href: '/art', label: 'ART Appeals', icon: Scale },
-      { href: '/jrp', label: 'TRA JRP (4-Step)', icon: Briefcase },
+      { href: '/students', label: 'Admission', icon: GraduationCap },
+      { href: '/migration', label: 'Migration', icon: Plane },
+      { href: '/art', label: 'ART (Tribunal)', icon: Scale },
+      { href: '/jrp', label: 'JRP (Job Ready)', icon: Briefcase },
       { href: '/skills-assessment', label: 'Skills Assessment', icon: Award },
     ],
   },
   {
-    label: 'Analytics & Admin',
+    label: 'Operations & Records',
     items: [
-      { href: '/reports', label: 'Reports', icon: BarChart3 },
-      { href: '/communications', label: 'Comm Log', icon: PhoneCall },
-      { href: '/admin/financials', label: 'Financials', icon: DollarSign, superAdminOnly: true },
-      { href: '/admin/audit', label: 'Audit Trail', icon: ClipboardList },
-      { href: '/health', label: 'System Health', icon: Activity },
+      { href: '/appointments', label: 'Appointments Schedule', icon: Calendar },
+      { href: '/tasks', label: 'Tasks & Follow-ups', icon: CheckSquare },
+      { href: '/documents', label: 'Documents', icon: FileText },
+      { href: '/courses', label: 'Courses', icon: BookOpen },
+      { href: '/providers', label: 'Providers', icon: Building2 },
+      { href: '/intakes', label: 'Intakes', icon: Calendar },
+      { href: '/visas', label: 'Visa & Compliance', icon: ShieldCheck },
+      { href: '/communications', label: 'Communication Log', icon: PhoneCall },
+      { href: '/social-integrations', label: 'Social Integrations', icon: Share2 },
+      { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
     ],
   },
 ];
+
+interface NotificationItem {
+  id: string;
+  title: string;
+  type: string;
+  href: string;
+}
 
 export function LightningShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -105,6 +89,20 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiReply, setAiReply] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<NotificationItem[]>([]);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/notifications')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.items) setNotifs(d.items);
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,21 +132,29 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
       {/* NexGen Navy Global Header */}
       <header className="h-14 bg-[#0F172A] text-white px-4 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-md border-b-2 border-[#D97706]">
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-1.5 rounded-md bg-white/10 hover:bg-white/20"
+            title="Toggle Menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
           <Link
             href="/dashboard"
             className="flex items-center gap-2 font-bold tracking-tight text-base hover:opacity-90"
           >
-            <span className="bg-[#D97706] p-1.5 rounded-md">
+            <span className="bg-[#D97706] p-1.5 rounded-md shadow-sm">
               <Grid className="w-4 h-4 text-white" />
             </span>
             <span>NEXGEN CRM</span>
           </Link>
-          <span className="hidden md:inline-block text-[11px] bg-[#D97706]/20 text-[#FCD34D] border border-[#D97706]/40 px-2 py-0.5 rounded font-medium">
+          <span className="hidden md:inline-block text-[10px] bg-[#D97706]/20 text-[#FCD34D] border border-[#D97706]/40 px-2 py-0.5 rounded-full font-semibold tracking-wide">
             LIGHTNING EDITION
           </span>
         </div>
 
-        {/* Global Search */}
+        {/* Global Search by phone number / name across CRM */}
         <form onSubmit={handleGlobalSearch} className="flex-1 max-w-md hidden sm:block">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -157,14 +163,55 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               data-nocaps="true"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Students, Visas, Enquiries..."
+              placeholder="Search by phone number / name across CRM..."
               className="w-full bg-white/10 border border-white/20 rounded-md pl-9 pr-3 py-1.5 text-sm text-white placeholder:text-slate-300 focus:outline-none focus:bg-white focus:text-[#181818]"
             />
           </div>
         </form>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2">
+        {/* Right Controls: Notifications Bell + Einstein AI */}
+        <div className="flex items-center gap-2 relative">
+          <button
+            type="button"
+            onClick={() => setNotifOpen(!notifOpen)}
+            title="Notifications"
+            className="relative p-2 rounded-md bg-white/10 hover:bg-white/20 transition"
+          >
+            <Bell className="w-4 h-4" />
+            {notifs.length > 0 && (
+              <span className="absolute -top-1 -right-1 bg-[#D97706] text-white text-[10px] font-bold px-1.5 rounded-full">
+                {notifs.length}
+              </span>
+            )}
+          </button>
+
+          {notifOpen && (
+            <div className="absolute right-0 top-12 w-80 bg-white text-[#181818] border border-[#DDDBDA] rounded-xl shadow-2xl z-50 overflow-hidden">
+              <div className="bg-[#0F172A] text-white px-3 py-2 text-xs font-bold flex justify-between items-center">
+                <span>Notifications ({notifs.length})</span>
+                <button type="button" onClick={() => setNotifOpen(false)}>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="max-h-64 overflow-y-auto divide-y divide-[#F3F3F3]">
+                {notifs.map((n) => (
+                  <Link
+                    key={n.id}
+                    href={n.href}
+                    onClick={() => setNotifOpen(false)}
+                    className="block p-2.5 text-xs hover:bg-[#FFFBEB]"
+                  >
+                    <span className="text-[10px] font-bold text-[#D97706] mr-1.5">[{n.type}]</span>
+                    <span className="font-medium">{n.title}</span>
+                  </Link>
+                ))}
+                {notifs.length === 0 && (
+                  <div className="p-4 text-xs text-slate-400 text-center">No new notifications.</div>
+                )}
+              </div>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setAiOpen(!aiOpen)}
@@ -173,76 +220,119 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Einstein AI</span>
           </button>
-
-          {user && (
-            <div className="flex items-center gap-2 bg-white/10 px-2.5 py-1 rounded-md text-xs">
-              <div className="text-right leading-tight hidden md:block">
-                <div className="font-semibold">{user.name}</div>
-                <div className="text-[10px] text-sky-200">
-                  {user.role} • {user.branchCode || 'GLOBAL'}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => signOut({ callbackUrl: '/login' })}
-                title="Sign Out"
-                className="p-1 hover:bg-white/15 rounded"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          )}
         </div>
       </header>
 
       {/* Main Workspace */}
-      <div className="flex flex-1 min-h-0">
-        {/* Left Navigation Rail */}
-        <aside className="w-60 bg-white border-r border-[#DDDBDA] hidden lg:flex flex-col overflow-y-auto shrink-0">
-          <nav className="p-3 space-y-4">
-            {NAV_GROUPS.map((group) => {
-              const visibleItems = group.items.filter((item) => {
-                if (item.superAdminOnly && user?.role !== 'SUPER_ADMIN') return false;
-                if (
-                  item.offshoreOnly &&
-                  user?.role !== 'SUPER_ADMIN' &&
-                  user?.branchCode !== 'HYDERABAD'
-                ) {
-                  return false;
-                }
-                return true;
-              });
-              if (visibleItems.length === 0) return null;
+      <div className="flex flex-1 min-h-0 relative">
+        {/* Mobile Backdrop */}
+        {mobileMenuOpen && (
+          <div
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          />
+        )}
 
-              return (
-                <div key={group.label}>
-                  <div className="px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {/* Clean White Sidebar with Dark Active Selection */}
+        <aside
+          className={`${
+            mobileMenuOpen ? 'fixed inset-y-0 left-0 z-40 flex pt-14' : 'hidden lg:flex'
+          } ${
+            collapsed ? 'lg:w-[70px]' : 'w-64'
+          } bg-white text-[#334155] border-r border-[#DDDBDA] flex-col justify-between shrink-0 transition-all duration-200`}
+        >
+          {/* Collapse Toggle Bar */}
+          <div className="hidden lg:flex items-center justify-between px-3 pt-2.5 pb-1">
+            {!collapsed && (
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                Navigation
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              className={`p-1.5 rounded-md text-slate-400 hover:text-[#0F172A] hover:bg-[#F3F4F6] transition ${
+                collapsed ? 'mx-auto' : ''
+              }`}
+            >
+              {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <nav className="px-2.5 py-2 space-y-4 overflow-y-auto flex-1">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.label}>
+                {!collapsed && (
+                  <div className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                     {group.label}
                   </div>
-                  <div className="space-y-0.5">
-                    {visibleItems.map((item) => {
+                )}
+                <div className="space-y-1">
+                  {group.items
+                    .filter((item) => !item.superAdminOnly || user?.role === 'SUPER_ADMIN')
+                    .map((item) => {
                       const Icon = item.icon;
                       const active = pathname === item.href || pathname.startsWith(item.href + '/');
                       return (
                         <Link
                           key={item.href}
                           href={item.href}
-                          className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition ${
+                          onClick={() => setMobileMenuOpen(false)}
+                          title={collapsed ? item.label : undefined}
+                          className={`group flex items-center ${
+                            collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2'
+                          } rounded-lg text-xs font-medium transition-all ${
                             active
-                              ? 'bg-[#FFFBEB] text-[#B45309] border-l-4 border-[#D97706]'
-                              : 'text-[#334155] hover:bg-[#F8FAFC]'
+                              ? 'bg-[#0F172A] text-white font-semibold shadow-sm'
+                              : 'text-[#334155] hover:bg-[#F3F4F6] hover:text-[#0F172A]'
                           }`}
                         >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{item.label}</span>
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? 'text-[#FCD34D]' : 'text-slate-500 group-hover:text-[#0F172A]'
+                            }`}
+                          />
+                          {!collapsed && <span className="truncate">{item.label}</span>}
                         </Link>
                       );
                     })}
-                  </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </nav>
+
+          {/* Bottom User Card */}
+          {user && (
+            <div className="p-2.5 border-t border-[#DDDBDA] bg-[#F8FAFC]">
+              <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-[#0F172A] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                    {user.name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                  {!collapsed && (
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0F172A] truncate">{user.name}</div>
+                      <div className="text-[10px] font-semibold text-[#B45309] truncate flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#2E844A] inline-block" />
+                        {user.role} • {user.branchCode || 'GLOBAL'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {!collapsed && (
+                  <button
+                    type="button"
+                    onClick={() => signOut({ callbackUrl: '/login' })}
+                    title="Sign Out"
+                    className="p-1.5 rounded-lg bg-white border border-[#DDDBDA] hover:bg-red-50 text-slate-600 hover:text-red-600 transition shrink-0"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </aside>
 
         {/* Page Content */}
@@ -277,12 +367,12 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               placeholder="Ask Einstein AI..."
-              className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#0176D3]"
+              className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#D97706]"
             />
             <button
               type="submit"
               disabled={aiLoading}
-              className="bg-[#0176D3] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
+              className="bg-[#D97706] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

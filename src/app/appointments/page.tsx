@@ -2,7 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
-import { Calendar, Plus, ArrowRightLeft } from 'lucide-react';
+import { Calendar, Plus, ArrowRightLeft, Trash2, Pencil } from 'lucide-react';
 
 interface Appt {
   id: string;
@@ -21,6 +21,7 @@ export default function AppointmentsPage() {
   const [appts, setAppts] = useState<Appt[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'NEXT7' | 'PAST'>('ALL');
   const [showNew, setShowNew] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     clientName: '',
@@ -73,15 +74,34 @@ export default function AppointmentsPage() {
     load();
   };
 
+  const deleteAppt = async (id: string) => {
+    if (!confirm('Delete this appointment?')) return;
+    await fetch(`/api/appointments/${id}`, { method: 'DELETE' });
+    load();
+  };
+
+  const openEditAppt = (a: Appt) => {
+    setEditingId(a.id);
+    setForm({
+      clientName: a.clientName,
+      clientPhone: a.clientPhone,
+      mode: a.mode,
+      staffName: a.staffName,
+      scheduledAt: new Date(a.scheduledAt).toISOString().slice(0, 16),
+    });
+    setShowNew(true);
+  };
+
   const createAppt = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/appointments', {
-      method: 'POST',
+    const res = await fetch(editingId ? `/api/appointments/${editingId}` : '/api/appointments', {
+      method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form),
     });
     if (res.ok) {
       setShowNew(false);
+      setEditingId(null);
       load();
     }
   };
@@ -98,7 +118,10 @@ export default function AppointmentsPage() {
           </div>
           <button
             type="button"
-            onClick={() => setShowNew(true)}
+            onClick={() => {
+              setEditingId(null);
+              setShowNew(true);
+            }}
             className="bg-[#0176D3] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> Book Appointment
@@ -135,9 +158,27 @@ export default function AppointmentsPage() {
                     {new Date(a.scheduledAt).toLocaleString()}
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-[#0176D3]">
-                  {a.status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-[#0176D3]">
+                    {a.status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openEditAppt(a)}
+                    title="Edit Appointment"
+                    className="text-[#0176D3] hover:bg-sky-50 p-1 rounded"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteAppt(a.id)}
+                    title="Delete Appointment"
+                    className="text-red-600 hover:bg-red-50 p-1 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -178,7 +219,9 @@ export default function AppointmentsPage() {
         {showNew && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
             <form onSubmit={createAppt} className="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
-              <h2 className="font-bold text-base text-[#032D60]">Book Appointment</h2>
+              <h2 className="font-bold text-base text-[#032D60]">
+                {editingId ? 'Edit Appointment' : 'Book Appointment'}
+              </h2>
               <input
                 required
                 placeholder="Client Name"

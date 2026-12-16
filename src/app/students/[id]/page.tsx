@@ -2,9 +2,10 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { FileText, Link2, Send, CheckSquare, GraduationCap } from 'lucide-react';
+import { FileText, Link2, CheckSquare, GraduationCap } from 'lucide-react';
 
 interface StudentDetail {
   id: string;
@@ -20,6 +21,7 @@ interface StudentDetail {
   onshoreStatus: string;
   paymentStatus: string;
   coeStatus: string;
+  admissionNotes: string | null;
   branch: { name: string; code: string };
   counsellor: { name: string } | null;
   counsellingNotes: { id: string; author: string; content: string; createdAt: string }[];
@@ -39,7 +41,6 @@ interface StudentDetail {
 export default function StudentWorkspacePage() {
   const params = useParams<{ id: string }>();
   const [student, setStudent] = useState<StudentDetail | null>(null);
-  const [noteText, setNoteText] = useState('');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
 
   const load = async () => {
@@ -51,15 +52,12 @@ export default function StudentWorkspacePage() {
     load();
   }, [params.id]);
 
-  const addNote = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!noteText.trim()) return;
+  const saveNotesBlock = async (admissionNotes: string) => {
     await fetch(`/api/students/${params.id}`, {
-      method: 'POST',
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'ADD_NOTE', content: noteText }),
+      body: JSON.stringify({ admissionNotes }),
     });
-    setNoteText('');
     load();
   };
 
@@ -210,28 +208,11 @@ export default function StudentWorkspacePage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
-              <h3 className="font-bold text-sm text-[#032D60]">Counselling Notes</h3>
-              <form onSubmit={addNote} className="flex gap-2">
-                <input
-                  value={noteText}
-                  onChange={(e) => setNoteText(e.target.value)}
-                  placeholder="Add timestamped counselling note..."
-                  className="flex-1 border border-[#DDDBDA] rounded px-3 py-1.5 text-xs"
-                />
-                <button type="submit" className="bg-[#0176D3] text-white px-3 py-1.5 rounded text-xs font-semibold">
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </form>
-              <div className="space-y-2">
-                {student.counsellingNotes.map((n) => (
-                  <div key={n.id} className="p-2.5 bg-[#F8FAFC] rounded border border-[#F3F3F3] text-xs">
-                    <div className="font-bold text-[#032D60] text-[11px]">{n.author}</div>
-                    <div className="mt-0.5">{n.content}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <NotesStreamEditor
+              heading="Counselling Notes"
+              value={student.admissionNotes || ''}
+              onSave={saveNotesBlock}
+            />
           </div>
 
           {/* Right Column: Tasks */}

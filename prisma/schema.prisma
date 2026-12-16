@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -46,26 +46,36 @@ model User {
 }
 
 model Enquiry {
-  id                 String   @id @default(cuid())
-  firstName          String
-  lastName           String
-  email              String?
-  phone              String
-  source             String   // Website | Walk-in | Referral | Instagram | TikTok | Facebook | WhatsApp
-  status             String   @default("NEW") // NEW | IN_PROCESS | CONTACTED | QUALIFIED | FOLLOW_UP | CONVERTED_TO_ADMISSION | CONVERTED_TO_MIGRATION | LOST | CLOSED
-  interestedIn       String   // ADMISSION | MIGRATION | JRP | SKILLS_ASSESSMENT | ART
-  visaSubclass       String?
-  notes              String?
-  aiScore            Int?
-  aiPriority         String?  // High | Medium | Low
-  aiFollowUpDraft    String?
-  branchId           String
-  branch             Branch   @relation(fields: [branchId], references: [id])
-  assignedToId       String?
-  assignedTo         User?    @relation(fields: [assignedToId], references: [id])
-  convertedStudentId String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                     String   @id @default(cuid())
+  firstName              String
+  lastName               String
+  dob                    String?
+  gender                 String?
+  maritalStatus          String?
+  nationality            String?
+  passportNumber         String?
+  email                  String?
+  phone                  String
+  alternatePhone         String?
+  address                String?
+  preferredContactMethod String?
+  source                 String   // Walk-in | Phone Call | Email | Website | Facebook | Instagram | Google Ads | Referral | Agent | Education Fair | Other
+  status                 String   @default("NEW")
+  priority               String   @default("Medium") // Low | Medium | High | Urgent
+  interestedIn           String   // Admission | Migration | ART | JRP | Skills Assessment | General Enquiry | Other
+  visaSubclass           String?
+  followUpDate           String?
+  notes                  String?
+  aiScore                Int?
+  aiPriority             String?  // High | Medium | Low
+  aiFollowUpDraft        String?
+  branchId               String
+  branch                 Branch   @relation(fields: [branchId], references: [id])
+  assignedToId           String?
+  assignedTo             User?    @relation(fields: [assignedToId], references: [id])
+  convertedStudentId     String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 }
 
 model WhatsAppQuery {
@@ -82,27 +92,63 @@ model WhatsAppQuery {
 }
 
 model Student {
-  id             String   @id @default(cuid())
-  studentCode    String   @unique
-  firstName      String
-  lastName       String
-  email          String?
-  phone          String
-  dob            String?
-  nationality    String?
-  passportNumber String?
-  passportExpiry String?
-  currentVisa    String?
-  visaExpiry     String?
-  onshoreStatus  String   @default("ONSHORE") // ONSHORE | OFFSHORE
-  paymentStatus  String   @default("PAID") // PAID | PENDING | PARTIAL
-  coeStatus      String   @default("RECEIVED") // RECEIVED | PENDING | NA
-  branchId       String
-  branch         Branch   @relation(fields: [branchId], references: [id])
-  counsellorId   String?
-  counsellor     User?    @relation(fields: [counsellorId], references: [id])
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                    String   @id @default(cuid())
+  studentCode           String   @unique
+  firstName             String
+  lastName              String
+  email                 String?
+  phone                 String
+  dob                   String?
+  gender                String?
+  maritalStatus         String?
+  nationality           String?
+  passportNumber        String?
+  passportExpiry        String?
+  streetAddress         String?
+  city                  String?
+  state                 String?
+  postcode              String?
+  broughtInBy           String?
+  highestQualification  String?
+  previousInstitution   String?
+  graduationYear        String?
+  gpaPercentage         String?
+  englishTestType       String?
+  overallScore          String?
+  listeningScore        String?
+  readingScore          String?
+  writingScore          String?
+  speakingScore         String?
+  englishTestDate       String?
+  collegeProvider       String?
+  courseName            String?
+  campusLocation        String?
+  intakeLabel           String?
+  courseStartDate       String?
+  courseEndDate         String?
+  tuitionFee            Float?
+  initialDeposit        Float?
+  scholarship           Float?
+  offerStatus           String?
+  offerDate             String?
+  coeNumber             String?
+  coeDate               String?
+  applicationSentTo     String?
+  applicationReceivedFrom String?
+  processedBy           String?
+  admissionNotes        String?
+  currentVisa           String?
+  visaExpiry            String?
+  onshoreStatus         String   @default("ONSHORE") // ONSHORE | OFFSHORE
+  paymentStatus         String   @default("PAID") // PAID | PENDING | PARTIAL
+  coeStatus             String   @default("RECEIVED") // RECEIVED | PENDING | NA
+  admissionStatus       String   @default("ALL") // Conditional Offer | Full Offer | COE | Enrolled | Cancelled | Deferred
+  branchId              String
+  branch                Branch   @relation(fields: [branchId], references: [id])
+  counsellorId          String?
+  counsellor            User?    @relation(fields: [counsellorId], references: [id])
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   counsellingNotes  CounsellingNote[]
   applications      Application[]
@@ -208,21 +254,57 @@ model UploadToken {
 }
 
 model MigrationCase {
-  id            String   @id @default(cuid())
-  caseNumber    String   @unique
-  studentId     String
-  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  visaSubclass  String   // 482 | 485 | 186 | 189 | 190 | 491 | 500 | 600 | 309/100
-  onshoreStatus String   @default("ONSHORE") // ONSHORE | OFFSHORE
-  stage         String   @default("INTAKE") // INTAKE | DOCS_COLLECTION | LODGED | RFI | GRANTED | REFUSED
-  paymentStatus String   @default("PENDING") // PAID | PENDING | PARTIAL
-  lodgedDate    String?
-  branchId      String
-  branch        Branch   @relation(fields: [branchId], references: [id])
-  officerId     String?
-  officer       User?    @relation(fields: [officerId], references: [id])
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  caseNumber          String   @unique
+  studentId           String
+  student             Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  visaSubclass        String
+  visaCategory        String?
+  visaStatus          String   @default("Working") // Working | Lodge | Grant | Visa Refusal
+  visaExpiryDate      String?
+  visaGrantDate       String?
+  visaRefusalDate     String?
+  visaLodgementDate   String?
+  trnNumber           String?
+  immiUsername        String?
+  immiPassword        String?
+  caseOfficerName     String?
+  firstName           String?
+  middleName          String?
+  lastName            String?
+  dob                 String?
+  gender              String?
+  maritalStatus       String?
+  nationality         String?
+  email               String?
+  mobile              String?
+  alternatePhone      String?
+  passportNumber      String?
+  passportCountry     String?
+  passportExpiryDate  String?
+  idType              String?
+  idNumber            String?
+  addressHistory      String?  // JSON array of address blocks
+  employmentHistory   String?  // JSON array of employment blocks
+  spouseDetails       String?  // JSON object
+  dependents          String?  // JSON array of child/dependent blocks
+  fullCharges         Float    @default(550)
+  depositPaid         Float    @default(0)
+  paymentMode         String?
+  paymentDate         String?
+  paymentNotes        String?
+  documentChecklist   String?  // JSON array of 27 checklist items
+  caseNotes           String?
+  onshoreStatus       String   @default("ONSHORE") // ONSHORE | OFFSHORE
+  stage               String   @default("INTAKE") // INTAKE | DOCS_COLLECTION | LODGED | RFI | GRANTED | REFUSED
+  paymentStatus       String   @default("PENDING") // PAID | PENDING | PARTIAL
+  lodgedDate          String?
+  branchId            String
+  branch              Branch   @relation(fields: [branchId], references: [id])
+  officerId           String?
+  officer             User?    @relation(fields: [officerId], references: [id])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   notes MigrationNote[]
 }
@@ -250,49 +332,168 @@ model VisaRecord {
 }
 
 model ArtCase {
-  id                 String   @id @default(cuid())
-  studentId          String
-  student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  tribunalRef        String   @unique
-  visaRefused        String
-  lodgementDate      String
-  hearingDate        String?
-  submissionDeadline String?
-  stage              String   @default("LODGED") // LODGED | AWAITING_HEARING | SUBMISSION_DUE | HEARING_COMPLETED | DECIDED
-  notes              String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  studentId            String
+  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tribunalRef          String   @unique
+  firstName            String?
+  lastName             String?
+  phone                String?
+  email                String?
+  dob                  String?
+  passportNumber       String?
+  nationality          String?
+  currentVisaStatus    String?
+  visaExpiryDate       String?
+  assignedStaff        String?
+  highestQualification String?
+  institution          String?
+  yearCompleted        String?
+  englishTestType      String?
+  englishScore         String?
+  englishTestDate      String?
+  streetAddress        String?
+  suburb               String?
+  state                String?
+  postcode             String?
+  country              String?  @default("Australia")
+  visaRefused          String
+  originalAppDate      String?
+  refusalDate          String?
+  lodgementDate        String
+  hearingDate          String?
+  submissionDeadline   String?
+  hearingLocation      String?
+  stage                String   @default("Lodged")
+  appealOutcome        String   @default("Pending")
+  representative       String?
+  groundsOfAppeal      String?
+  nextFollowUpDate     String?
+  totalCharges         Float    @default(0)
+  amountPaid           Float    @default(0)
+  paymentStatus        String   @default("Unpaid")
+  paymentDueDate       String?
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
 
 model JrpCase {
-  id          String   @id @default(cuid())
-  studentId   String
-  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  traRef      String   @unique
-  occupation  String
-  currentStep String   @default("PSA") // PSA | JRE | JRWA | JRFA | COMPLETED
-  psaStatus   String   @default("IN_PROGRESS")
-  jreStatus   String   @default("NOT_STARTED")
-  jrwaStatus  String   @default("NOT_STARTED")
-  jrfaStatus  String   @default("NOT_STARTED")
-  employer    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  studentId            String
+  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  traRef               String   @unique
+  firstName            String?
+  lastName             String?
+  phone                String?
+  email                String?
+  dob                  String?
+  passportNumber       String?
+  nationality          String?
+  assignedStaff        String?
+  candidateStatus      String   @default("Active")
+  branchName           String   @default("Melbourne")
+  nextFollowUpDate     String?
+  highestQualification String?
+  institution          String?
+  yearCompleted        String?
+  englishTestType      String?
+  englishScore         String?
+  englishTestDate      String?
+  traUsername          String?
+  traPassword          String?
+  streetAddress        String?
+  suburb               String?
+  state                String?
+  postcode             String?
+  country              String?  @default("Australia")
+  currentVisa          String   @default("485")
+  visaExpiry           String?
+  occupation           String
+  employer             String?
+  employerAbn          String?
+  employerAddress      String?
+  jobStartDate         String?
+  hoursPerWeek         String?
+  supervisorInfo       String?
+  currentStep          String   @default("PSA")
+  psaDate              String?
+  psaStatus            String   @default("Pending")
+  evrDate              String?
+  jreStatus            String   @default("Not Submitted")
+  jrwaDate             String?
+  jrwaStatus           String   @default("Not Submitted")
+  fsaDate              String?
+  jrfaStatus           String   @default("Not Submitted")
+  jrwaAssessmentDate   String?
+  assessorName         String?
+  workplaceVisitNotes  String?
+  totalCharges         Float    @default(1500)
+  amountPaid           Float    @default(0)
+  paymentStatus        String   @default("Unpaid")
+  paymentDueDate       String?
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
 
 model SkillsAssessment {
-  id            String   @id @default(cuid())
-  studentId     String
-  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  authority     String   // TRA | VETASSESS | ACS | ENGINEERS_AUSTRALIA | ANMAC
-  occupation    String
-  anzscoCode    String?
-  referenceNo   String?
-  status        String   @default("PREPARING") // PREPARING | SUBMITTED | ADDITIONAL_INFO | POSITIVE | NEGATIVE
-  submittedDate String?
-  outcomeDate   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  studentId           String
+  student             Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  firstName           String?
+  lastName            String?
+  phone               String?
+  email               String?
+  dob                 String?
+  passportNumber      String?
+  nationality         String?
+  countryOfResidence  String?
+  address             String?
+  assignedOfficer     String?
+  status              String   @default("Working")
+  nextFollowUpDate    String?
+  authority           String
+  occupation          String
+  anzscoCode          String?
+  pathwayStream       String?
+  referenceNo         String?
+  submittedDate       String?
+  outcomeDate         String?
+  outcome             String   @default("Pending")
+  outcomeLetterRef    String?
+  outcomeExpiry       String?
+  priorityProcessing  Boolean  @default(false)
+  priorityFee         Float    @default(0)
+  portalUrl           String?
+  portalUsername      String?
+  portalPassword      String?
+  securityQA          String?
+  linkedinUrl         String?
+  qualifications      String?
+  workExperience      String?
+  visaSubclass        String?
+  visaExpiry          String?
+  englishTestType     String?
+  englishTestDate     String?
+  overallScore        String?
+  listeningScore      String?
+  readingScore        String?
+  writingScore        String?
+  speakingScore       String?
+  trfNumber           String?
+  documentChecklist   String?
+  totalCharges        Float    @default(0)
+  authorityFee        Float    @default(0)
+  amountPaid          Float    @default(0)
+  paymentStatus       String   @default("Unpaid")
+  paymentDueDate      String?
+  invoiceNumber       String?
+  reminders           String?
+  followUpLogs        String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
 
 model Appointment {
@@ -344,11 +545,29 @@ model Invoice {
   dueDate       String
   totalAmount   Float    @default(0)
   paidAmount    Float    @default(0)
+  bankAccountId String?
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
   notes         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   items InvoiceItem[]
+}
+
+model BankAccount {
+  id            String   @id @default(cuid())
+  bankName      String
+  accountName   String
+  bsbOrIfsc     String
+  accountNumber String
+  payId         String?
+  currency      String   @default("AUD")
+  status        String   @default("LINKED") // LINKED | PENDING_VERIFICATION | DISCONNECTED
+  balance       Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  invoices Invoice[]
 }
 
 model InvoiceItem {

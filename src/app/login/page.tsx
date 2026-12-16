@@ -1,9 +1,14 @@
 'use client';
 
 import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ShieldCheck, Lock, Mail } from 'lucide-react';
+
+const ThreeBackdrop = dynamic(
+  () => import('@/components/ThreeBackdrop').then((m) => m.ThreeBackdrop),
+  { ssr: false }
+);
 
 const DEMO_ACCOUNTS = [
   { label: 'ADMIN (SUPER_ADMIN)', email: 'admin@nexgenconsultants.com.au', branch: 'ALL BRANCHES' },
@@ -14,7 +19,6 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('admin@nexgenconsultants.com.au');
   const [password, setPassword] = useState('NexGen@2026');
   const [error, setError] = useState('');
@@ -37,8 +41,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#334155] flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid md:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden border-t-4 border-[#D97706]">
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] flex items-center justify-center p-4">
+      <ThreeBackdrop className="absolute inset-0 w-full h-full z-0" />
+      <div className="relative z-10 w-full max-w-4xl grid md:grid-cols-2 bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl overflow-hidden border-t-4 border-[#D97706]">
         {/* Left Branding */}
         <div className="p-8 bg-[#0F172A] text-white flex flex-col justify-between">
           <div>

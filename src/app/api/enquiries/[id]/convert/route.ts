@@ -6,7 +6,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { target } = await req.json(); // 'ADMISSION' | 'MIGRATION'
+  const { target } = await req.json(); // ADMISSION | MIGRATION | ART | JRP | SKILLS_ASSESSMENT
   const enquiry = await prisma.enquiry.findUnique({ where: { id: params.id } });
   if (!enquiry) return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
 
@@ -18,16 +18,25 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       studentCode,
       firstName: enquiry.firstName,
       lastName: enquiry.lastName,
+      dob: enquiry.dob,
+      gender: enquiry.gender,
+      maritalStatus: enquiry.maritalStatus,
+      nationality: enquiry.nationality,
+      passportNumber: enquiry.passportNumber,
       email: enquiry.email,
       phone: enquiry.phone,
       currentVisa: enquiry.visaSubclass || '500',
-      onshoreStatus: enquiry.branchId ? 'ONSHORE' : 'OFFSHORE',
+      onshoreStatus: 'ONSHORE',
       paymentStatus: 'PENDING',
       coeStatus: target === 'ADMISSION' ? 'PENDING' : 'NA',
+      admissionStatus: target === 'ADMISSION' ? 'Conditional Offer' : 'ALL',
+      admissionNotes: enquiry.notes,
       branchId: enquiry.branchId,
       counsellorId: enquiry.assignedToId || user.id,
     },
   });
+
+  let newStatus = 'CONVERTED_TO_ADMISSION';
 
   if (target === 'MIGRATION') {
     const migCount = await prisma.migrationCase.count();
@@ -35,17 +44,83 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       data: {
         caseNumber: `MIG-2026-${100 + migCount + 1}`,
         studentId: student.id,
+        firstName: enquiry.firstName,
+        lastName: enquiry.lastName,
+        email: enquiry.email,
+        mobile: enquiry.phone,
         visaSubclass: enquiry.visaSubclass || '485',
         onshoreStatus: 'ONSHORE',
         stage: 'INTAKE',
         paymentStatus: 'PENDING',
+        caseNotes: enquiry.notes,
         branchId: enquiry.branchId,
         officerId: user.id,
+        caseOfficerName: user.name,
       },
     });
+    newStatus = 'CONVERTED_TO_MIGRATION';
+  } else if (target === 'ART') {
+    const artCount = await prisma.artCase.count();
+    await prisma.artCase.create({
+      data: {
+        studentId: student.id,
+        tribunalRef: `ART-2026-${4500 + artCount + 1}`,
+        firstName: enquiry.firstName,
+        lastName: enquiry.lastName,
+        phone: enquiry.phone,
+        email: enquiry.email,
+        dob: enquiry.dob,
+        passportNumber: enquiry.passportNumber,
+        nationality: enquiry.nationality,
+        assignedStaff: user.name,
+        visaRefused: enquiry.visaSubclass || '500',
+        lodgementDate: new Date().toISOString().slice(0, 10),
+        stage: 'Lodged',
+        notes: enquiry.notes,
+      },
+    });
+    newStatus = 'CONVERTED_TO_ART';
+  } else if (target === 'JRP') {
+    const jrpCount = await prisma.jrpCase.count();
+    await prisma.jrpCase.create({
+      data: {
+        studentId: student.id,
+        traRef: `TRA-JRP-${883000 + jrpCount + 1}`,
+        firstName: enquiry.firstName,
+        lastName: enquiry.lastName,
+        phone: enquiry.phone,
+        email: enquiry.email,
+        dob: enquiry.dob,
+        passportNumber: enquiry.passportNumber,
+        nationality: enquiry.nationality,
+        assignedStaff: user.name,
+        occupation: enquiry.visaSubclass || 'Chef (351311)',
+        currentStep: 'PSA',
+        notes: enquiry.notes,
+      },
+    });
+    newStatus = 'CONVERTED_TO_JRP';
+  } else if (target === 'SKILLS_ASSESSMENT') {
+    await prisma.skillsAssessment.create({
+      data: {
+        studentId: student.id,
+        firstName: enquiry.firstName,
+        lastName: enquiry.lastName,
+        phone: enquiry.phone,
+        email: enquiry.email,
+        dob: enquiry.dob,
+        passportNumber: enquiry.passportNumber,
+        nationality: enquiry.nationality,
+        assignedOfficer: user.name,
+        authority: 'ACS',
+        occupation: enquiry.visaSubclass || 'Software Engineer',
+        status: 'Working',
+        notes: enquiry.notes,
+      },
+    });
+    newStatus = 'CONVERTED_TO_SKILLS';
   }
 
-  const newStatus = target === 'MIGRATION' ? 'CONVERTED_TO_MIGRATION' : 'CONVERTED_TO_ADMISSION';
   await prisma.enquiry.update({
     where: { id: enquiry.id },
     data: { status: newStatus, convertedStudentId: student.id },
@@ -58,7 +133,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       action: 'CONVERT',
       entity: 'Enquiry',
       entityId: enquiry.id,
-      details: `CONVERTED ENQUIRY ${enquiry.firstName} ${enquiry.lastName} TO ${target} (${student.studentCode})`,
+      details: `Converted enquiry ${enquiry.firstName} ${enquiry.lastName} to ${target} (${student.studentCode})`,
     },
   });
 
