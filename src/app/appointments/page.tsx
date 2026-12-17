@@ -19,7 +19,7 @@ const STAFF_LIST = ['ADMIN', 'ALI', 'KOMAL', 'GURGIRAT'];
 
 export default function AppointmentsPage() {
   const [appts, setAppts] = useState<Appt[]>([]);
-  const [filter, setFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'NEXT7' | 'PAST'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'NEXT7' | 'PAST'>('TODAY');
   const [showNew, setShowNew] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
