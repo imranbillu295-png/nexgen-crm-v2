@@ -5,13 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { Users, GraduationCap, Plane, CheckSquare, Calendar, Scale, Briefcase, AlertTriangle } from 'lucide-react';
-
-const ThreeBackdrop = dynamic(
-  () => import('@/components/ThreeBackdrop').then((m) => m.ThreeBackdrop),
-  { ssr: false }
-);
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -20,24 +14,53 @@ export default async function DashboardPage() {
   const branchWhere = getBranchFilter(user);
 
   const [
-    enquiries,
+    activeEnquiriesCount,
+    enquiriesSourceGroups,
+    enquiriesStatusGroups,
     studentsCount,
     migrationsCount,
+    openTasksCount,
     openTasks,
+    appointmentsCount,
     appointmentsToday,
     artCount,
     jrpCount,
     pendingCoeCount,
   ] = await Promise.all([
-    prisma.enquiry.findMany({ where: branchWhere }),
-    prisma.student.count({ where: branchWhere }),
+    prisma.enquiry.count({
+      where: {
+        ...branchWhere,
+        status: {
+          notIn: [
+            'CONVERTED_TO_ADMISSION',
+            'CONVERTED_TO_MIGRATION',
+            'CONVERTED_TO_ART',
+            'CONVERTED_TO_JRP',
+            'CONVERTED_TO_SKILLS',
+          ],
+        },
+      },
+    }),
+    prisma.enquiry.groupBy({ by: ['source'], where: branchWhere, _count: { _all: true } }),
+    prisma.enquiry.groupBy({ by: ['status'], where: branchWhere, _count: { _all: true } }),
+    prisma.student.count({
+      where: {
+        ...branchWhere,
+        AND: [
+          { id: { not: { startsWith: 'mig_stu_' } } },
+          { id: { not: { startsWith: 'jrp_stu_' } } },
+        ],
+      },
+    }),
     prisma.migrationCase.count({ where: branchWhere }),
+    prisma.task.count({ where: { ...branchWhere, status: { not: 'DONE' } } }),
     prisma.task.findMany({
       where: { ...branchWhere, status: { not: 'DONE' } },
       include: { student: true },
       orderBy: { dueDate: 'asc' },
       take: 5,
     }),
+    prisma.appointment.count({ where: branchWhere }),
     prisma.appointment.findMany({
       where: branchWhere,
       orderBy: { scheduledAt: 'asc' },
@@ -45,39 +68,39 @@ export default async function DashboardPage() {
     }),
     prisma.artCase.count(),
     prisma.jrpCase.count(),
-    prisma.student.count({ where: { ...branchWhere, coeStatus: 'PENDING' } }),
+    prisma.application.count({
+      where: {
+        coeStatus: 'PENDING',
+        ...(user.role === 'SUPER_ADMIN' || !user.branchId ? {} : { student: { branchId: user.branchId } }),
+      },
+    }),
   ]);
 
-  const sourceMap = new Map<string, number>();
-  const statusMap = new Map<string, number>();
-  for (const e of enquiries) {
-    sourceMap.set(e.source, (sourceMap.get(e.source) ?? 0) + 1);
-    statusMap.set(e.status, (statusMap.get(e.status) ?? 0) + 1);
-  }
-
-  const enquiriesBySource = Array.from(sourceMap.entries()).map(([name, count]) => ({ name, count }));
-  const enquiriesByStatus = Array.from(statusMap.entries()).map(([name, count]) => ({ name, count }));
+  const enquiriesBySource = enquiriesSourceGroups.map((g) => ({ name: g.source, count: g._count._all }));
+  const enquiriesByStatus = enquiriesStatusGroups.map((g) => ({ name: g.status, count: g._count._all }));
 
   const kpis = [
-    { label: 'Total Enquiries', value: enquiries.length, href: '/enquiries', icon: Users, color: 'text-[#0176D3]' },
+    { label: 'Active Enquiries', value: activeEnquiriesCount, href: '/enquiries', icon: Users, color: 'text-[#0176D3]' },
     { label: 'Active Students', value: studentsCount, href: '/students', icon: GraduationCap, color: 'text-[#2E844A]' },
     { label: 'Migration Cases', value: migrationsCount, href: '/migration', icon: Plane, color: 'text-[#5867E8]' },
     { label: 'Pending CoE', value: pendingCoeCount, href: '/applications', icon: AlertTriangle, color: 'text-[#FE9339]' },
-    { label: 'Open Tasks', value: openTasks.length, href: '/tasks', icon: CheckSquare, color: 'text-[#BA0517]' },
+    { label: 'Open Tasks', value: openTasksCount, href: '/tasks', icon: CheckSquare, color: 'text-[#BA0517]' },
     { label: 'ART Appeals', value: artCount, href: '/art', icon: Scale, color: 'text-[#032D60]' },
     { label: 'TRA JRP Cases', value: jrpCount, href: '/jrp', icon: Briefcase, color: 'text-[#0176D3]' },
-    { label: 'Appointments', value: appointmentsToday.length, href: '/appointments', icon: Calendar, color: 'text-[#2E844A]' },
+    { label: 'Appointments', value: appointmentsCount, href: '/appointments', icon: Calendar, color: 'text-[#2E844A]' },
   ];
+
+  const cleanBranchCode = user.branchCode ? user.branchCode.replace(/_[a-z0-9]{4}$/i, '') : 'GLOBAL HQ';
 
   return (
     <LightningShell>
       <div className="space-y-5">
-        {/* NexGen Navy + Amber 3D Animated Hero Header */}
-        <div className="relative overflow-hidden bg-[#0F172A] border border-[#D97706]/50 border-l-4 border-l-[#D97706] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3 text-white">
-          <ThreeBackdrop className="absolute inset-0 w-full h-full opacity-80" />
+        {/* NexGen Navy + Amber Lightweight Hero Header */}
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#17253B] to-[#0B1324] border border-[#D97706]/50 border-l-4 border-l-[#D97706] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3 text-white">
+          <div className="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#D97706]/15 blur-3xl" />
           <div className="relative z-10">
             <div className="text-xs font-semibold text-[#FCD34D] uppercase tracking-wider">
-              Home • {user.branchCode || 'GLOBAL HQ'}
+              Home • {cleanBranchCode}
             </div>
             <h1 className="text-xl font-bold text-white">
               Welcome back, {user.name}

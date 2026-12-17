@@ -39,6 +39,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   superAdminOnly?: boolean;
+  adminOnly?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -65,8 +66,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/intakes', label: 'Intakes', icon: Calendar },
       { href: '/visas', label: 'Visa & Compliance', icon: ShieldCheck },
       { href: '/communications', label: 'Communication Log', icon: PhoneCall },
-      { href: '/social-integrations', label: 'Social Integrations', icon: Share2 },
-      { href: '/automations', label: 'Automations', icon: Zap },
+      { href: '/social-integrations', label: 'Social Integrations', icon: Share2, adminOnly: true },
+      { href: '/automations', label: 'Automations', icon: Zap, adminOnly: true },
+      { href: '/admin/users', label: 'Users & Access', icon: Users, superAdminOnly: true },
       { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
     ],
   },
@@ -97,10 +99,30 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
+    const cacheKey = 'nexgen_notifs_cache';
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Date.now() - parsed.ts < 60_000 && Array.isArray(parsed.items)) {
+          setNotifs(parsed.items);
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
     fetch('/api/notifications')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.items) setNotifs(d.items);
+        if (d?.items) {
+          setNotifs(d.items);
+          try {
+            sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items: d.items }));
+          } catch {
+            // ignore
+          }
+        }
       })
       .catch(() => {});
   }, [pathname]);
@@ -271,7 +293,11 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                 )}
                 <div className="space-y-1">
                   {group.items
-                    .filter((item) => !item.superAdminOnly || user?.role === 'SUPER_ADMIN')
+                    .filter(
+                      (item) =>
+                        (!item.superAdminOnly || user?.role === 'SUPER_ADMIN') &&
+                        (!item.adminOnly || user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER')
+                    )
                     .map((item) => {
                       const Icon = item.icon;
                       const active = pathname === item.href || pathname.startsWith(item.href + '/');

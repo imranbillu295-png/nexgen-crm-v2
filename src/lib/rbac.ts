@@ -26,6 +26,10 @@ export function isSuperAdmin(user?: SessionUser | null): boolean {
   return user?.role === 'SUPER_ADMIN';
 }
 
+export function isAdminRole(user?: SessionUser | null): boolean {
+  return user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
+}
+
 export function canAccessFinancials(user?: SessionUser | null): boolean {
   return user?.role === 'SUPER_ADMIN';
 }

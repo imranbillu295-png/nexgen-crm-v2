@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { isAdminRole } from '@/lib/rbac';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -15,6 +16,9 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAdminRole(user)) {
+    return NextResponse.json({ error: 'Forbidden: Admin or Branch Manager access required' }, { status: 403 });
+  }
   const body = await req.json();
   const updated = await prisma.application.update({
     where: { id: body.id },
@@ -31,6 +35,9 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAdminRole(user)) {
+    return NextResponse.json({ error: 'Forbidden: Admin or Branch Manager access required' }, { status: 403 });
+  }
   const id = req.nextUrl.searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Application id required' }, { status: 400 });
   await prisma.application.delete({ where: { id } });

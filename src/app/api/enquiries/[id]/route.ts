@@ -52,6 +52,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!['SUPER_ADMIN', 'BRANCH_MANAGER'].includes(user.role)) {
+    return NextResponse.json({ error: 'Forbidden: Only Admin or Branch Manager can delete enquiries' }, { status: 403 });
+  }
 
   await prisma.enquiry.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });

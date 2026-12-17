@@ -2,8 +2,10 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { FileText, Trash2 } from 'lucide-react';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
+import type { SessionUser } from '@/lib/rbac';
 
 interface AppRow {
   id: string;
@@ -18,6 +20,9 @@ interface AppRow {
 }
 
 export default function ApplicationsPage() {
+  const { data: session } = useSession();
+  const user = session?.user as SessionUser | undefined;
+  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
   const [apps, setApps] = useState<AppRow[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -67,7 +72,7 @@ export default function ApplicationsPage() {
                 <th className="p-3">Offer Status</th>
                 <th className="p-3">CoE Status</th>
                 <th className="p-3">Tuition</th>
-                <th className="p-3">Delete</th>
+                {isAdmin && <th className="p-3">Delete</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
@@ -83,48 +88,68 @@ export default function ApplicationsPage() {
                   </td>
                   <td className="p-3">{a.intake?.label || '--'}</td>
                   <td className="p-3">
-                    <select
-                      value={a.offerStatus}
-                      onChange={(e) => updateApp(a.id, { offerStatus: e.target.value })}
-                      className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
-                    >
-                      {['APPLIED', 'CONDITIONAL_OFFER', 'FULL_OFFER', 'REJECTED'].map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
+                    {isAdmin ? (
+                      <select
+                        value={a.offerStatus}
+                        onChange={(e) => updateApp(a.id, { offerStatus: e.target.value })}
+                        className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
+                      >
+                        {['APPLIED', 'CONDITIONAL_OFFER', 'FULL_OFFER', 'REJECTED'].map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-[11px]">
+                        {a.offerStatus}
+                      </span>
+                    )}
                   </td>
                   <td className="p-3">
-                    <select
-                      value={a.coeStatus}
-                      onChange={(e) => updateApp(a.id, { coeStatus: e.target.value })}
-                      className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
-                    >
-                      {['PENDING', 'RECEIVED', 'CANCELLED'].map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
+                    {isAdmin ? (
+                      <select
+                        value={a.coeStatus}
+                        onChange={(e) => updateApp(a.id, { coeStatus: e.target.value })}
+                        className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
+                      >
+                        {['PENDING', 'RECEIVED', 'CANCELLED'].map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-[11px]">
+                        {a.coeStatus}
+                      </span>
+                    )}
                   </td>
                   <td className="p-3">
-                    <select
-                      value={a.tuitionStatus}
-                      onChange={(e) => updateApp(a.id, { tuitionStatus: e.target.value })}
-                      className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
-                    >
-                      {['PENDING', 'PARTIAL', 'PAID'].map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
+                    {isAdmin ? (
+                      <select
+                        value={a.tuitionStatus}
+                        onChange={(e) => updateApp(a.id, { tuitionStatus: e.target.value })}
+                        className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px]"
+                      >
+                        {['PENDING', 'PARTIAL', 'PAID'].map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-[11px]">
+                        {a.tuitionStatus}
+                      </span>
+                    )}
                   </td>
-                  <td className="p-3">
-                    <button
-                      type="button"
-                      onClick={() => deleteApp(a.id)}
-                      title="Delete Application"
-                      className="text-red-600 hover:bg-red-50 p-1.5 rounded"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
+                  {isAdmin && (
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        onClick={() => deleteApp(a.id)}
+                        title="Delete Application"
+                        className="text-red-600 hover:bg-red-50 p-1.5 rounded"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
