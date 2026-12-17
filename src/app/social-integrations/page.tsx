@@ -2,15 +2,10 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useState } from 'react';
-import { useSession } from 'next-auth/react';
-import { Share2, CheckCircle2, MessageSquare, ShieldAlert } from 'lucide-react';
+import { Share2, CheckCircle2, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
-import type { SessionUser } from '@/lib/rbac';
 
 export default function SocialIntegrationsPage() {
-  const { data: session, status: sessionStatus } = useSession();
-  const user = session?.user as SessionUser | undefined;
-  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
   const [status, setStatus] = useState('');
   const [testing, setTesting] = useState(false);
 
@@ -56,20 +51,6 @@ export default function SocialIntegrationsPage() {
       setStatus(`WhatsApp Lead Captured! Enquiry ID: ${d.enquiryId} (AI Score: ${d.aiScore}/100, Priority: ${d.aiPriority}) — Check Enquiries & Notifications!`);
     }
   };
-
-  if (sessionStatus !== 'loading' && !isAdmin) {
-    return (
-      <LightningShell>
-        <div className="bg-white border border-rose-200 rounded-xl p-8 text-center max-w-lg mx-auto mt-10 shadow-sm">
-          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-3" />
-          <h1 className="text-lg font-bold text-slate-900">Access Restricted</h1>
-          <p className="text-xs text-slate-600 mt-1">
-            Social Integrations &amp; Webhook configuration is restricted to Super Admin and Branch Manager roles.
-          </p>
-        </div>
-      </LightningShell>
-    );
-  }
 
   return (
     <LightningShell>

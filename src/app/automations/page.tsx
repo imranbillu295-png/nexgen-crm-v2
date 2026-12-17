@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
 import { LightningShell } from '@/components/LightningShell';
-import type { SessionUser } from '@/lib/rbac';
 import {
   Zap,
   Play,
@@ -105,9 +103,6 @@ const RULE_ITEMS: {
 ];
 
 export default function AutomationsPage() {
-  const { data: session, status: sessionStatus } = useSession();
-  const user = session?.user as SessionUser | undefined;
-  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
   const [config, setConfig] = useState<AutomationConfig | null>(null);
   const [integrations, setIntegrations] = useState<IntegrationStatus | null>(null);
   const [stats, setStats] = useState<{ autoTasksCount: number; outboundLogsCount: number }>({
@@ -132,8 +127,8 @@ export default function AutomationsPage() {
   };
 
   useEffect(() => {
-    if (isAdmin) loadData();
-  }, [isAdmin]);
+    loadData();
+  }, []);
 
   const toggleRule = async (key: keyof Omit<AutomationConfig, 'staleLeadHours'>) => {
     if (!config) return;
@@ -199,20 +194,6 @@ export default function AutomationsPage() {
       setRunning(false);
     }
   };
-
-  if (sessionStatus !== 'loading' && !isAdmin) {
-    return (
-      <LightningShell>
-        <div className="bg-white border border-rose-200 rounded-xl p-8 text-center max-w-lg mx-auto mt-10 shadow-sm">
-          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-3" />
-          <h1 className="text-lg font-bold text-slate-900">Access Restricted</h1>
-          <p className="text-xs text-slate-600 mt-1">
-            Automation Control Center is restricted to Super Admin and Branch Manager roles.
-          </p>
-        </div>
-      </LightningShell>
-    );
-  }
 
   return (
     <LightningShell>

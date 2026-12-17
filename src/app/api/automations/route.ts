@@ -12,9 +12,6 @@ import { dispatchClientNotification } from '@/lib/messaging';
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (!['SUPER_ADMIN', 'BRANCH_MANAGER'].includes(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Admin or Branch Manager access required' }, { status: 403 });
-  }
 
   const [config, recentRuns, autoTasksCount, outboundLogsCount] = await Promise.all([
     getAutomationConfig(),
@@ -38,8 +35,8 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (!['SUPER_ADMIN', 'BRANCH_MANAGER'].includes(user.role)) {
-    return NextResponse.json({ error: 'Only Super Admin or Branch Manager can update automation rules' }, { status: 403 });
+  if (!['SUPER_ADMIN', 'BRANCH_MANAGER', 'COUNSELLOR'].includes(user.role)) {
+    return NextResponse.json({ error: 'Only Admin, Branch Manager, or Counsellor can update automation rules' }, { status: 403 });
   }
 
   const body = await req.json();
@@ -54,9 +51,6 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
 
   if (body.action === 'RUN_AUTOPILOT') {
-    if (!['SUPER_ADMIN', 'BRANCH_MANAGER'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden: Only Super Admin or Branch Manager can run Autopilot' }, { status: 403 });
-    }
     const branchId = user.role === 'SUPER_ADMIN' ? null : user.branchId;
     const result = await runFullAutopilot(branchId);
     await prisma.auditLog.create({
