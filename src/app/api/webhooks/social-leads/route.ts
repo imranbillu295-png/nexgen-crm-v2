@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { scoreEnquiryWithAI } from '@/lib/ai';
+import { getAutomationConfig } from '@/lib/automationConfig';
+import { assignNextCounsellor } from '@/lib/leadRouter';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -11,14 +13,20 @@ export async function POST(req: NextRequest) {
   const lastName = String(body.lastName || 'LEAD').toUpperCase();
   const source = String(body.source || 'Instagram');
 
-  const ai = await scoreEnquiryWithAI({
-    firstName,
-    lastName,
-    source,
-    interestedIn: String(body.interestedIn || 'ADMISSION').toUpperCase(),
-    visaSubclass: body.visaSubclass,
-    notes: body.notes,
-  });
+  const interestedIn = String(body.interestedIn || 'ADMISSION').toUpperCase();
+  const [ai, config] = await Promise.all([
+    scoreEnquiryWithAI({
+      firstName,
+      lastName,
+      source,
+      interestedIn,
+      visaSubclass: body.visaSubclass,
+      notes: body.notes,
+    }),
+    getAutomationConfig(),
+  ]);
+
+  const assignee = config.autoAssignLeads ? await assignNextCounsellor(branch.id, interestedIn) : null;
 
   const enquiry = await prisma.enquiry.create({
     data: {
@@ -28,15 +36,16 @@ export async function POST(req: NextRequest) {
       phone: String(body.phone || '+61 400 000 001'),
       source,
       status: 'NEW',
-      interestedIn: String(body.interestedIn || 'ADMISSION').toUpperCase(),
+      interestedIn,
       visaSubclass: body.visaSubclass || '500',
       notes: body.notes ? String(body.notes).toUpperCase() : `CAPTURED VIA ${source.toUpperCase()} WEBHOOK.`,
       aiScore: ai.score,
       aiPriority: ai.priority,
       aiFollowUpDraft: ai.followUpDraft,
       branchId: branch.id,
+      assignedToId: assignee?.id ?? null,
     },
   });
 
-  return NextResponse.json({ ok: true, enquiryId: enquiry.id, aiScore: ai.score }, { status: 201 });
+  return NextResponse.json({ ok: true, enquiryId: enquiry.id, assignedTo: assignee?.name ?? null, aiScore: ai.score }, { status: 201 });
 }

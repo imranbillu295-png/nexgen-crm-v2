@@ -30,6 +30,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { SessionUser } from '@/lib/rbac';
@@ -66,6 +67,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/visas', label: 'Visa & Compliance', icon: ShieldCheck },
       { href: '/communications', label: 'Communication Log', icon: PhoneCall },
       { href: '/social-integrations', label: 'Social Integrations', icon: Share2 },
+      { href: '/automations', label: 'Automations', icon: Zap },
       { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
     ],
   },

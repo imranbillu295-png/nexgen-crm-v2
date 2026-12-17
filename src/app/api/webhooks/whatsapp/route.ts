@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { scoreEnquiryWithAI } from '@/lib/ai';
 import { toTitleCase } from '@/lib/format';
+import { getAutomationConfig } from '@/lib/automationConfig';
+import { assignNextCounsellor } from '@/lib/leadRouter';
+import { sendWhatsAppMessage } from '@/lib/messaging';
 
 const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'nexgen-whatsapp-2026';
 
@@ -74,13 +77,18 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const ai = await scoreEnquiryWithAI({
-    firstName,
-    lastName,
-    source: 'WhatsApp',
-    interestedIn: 'Admission',
-    notes: messageText,
-  });
+  const [ai, config] = await Promise.all([
+    scoreEnquiryWithAI({
+      firstName,
+      lastName,
+      source: 'WhatsApp',
+      interestedIn: 'Admission',
+      notes: messageText,
+    }),
+    getAutomationConfig(),
+  ]);
+
+  const assignee = config.autoAssignLeads ? await assignNextCounsellor(branch.id, 'Admission') : null;
 
   // 1. Save in Enquiries (shows in Enquiries, Pipeline & Notifications Bell)
   const enquiry = await prisma.enquiry.create({
@@ -97,6 +105,7 @@ export async function POST(req: NextRequest) {
       aiPriority: ai.priority,
       aiFollowUpDraft: ai.followUpDraft,
       branchId: branch.id,
+      assignedToId: assignee?.id ?? null,
     },
   });
 
@@ -106,9 +115,9 @@ export async function POST(req: NextRequest) {
       clientName: `${firstName} ${lastName}`.trim(),
       phone,
       queryText: messageText,
-      quickNotes: `Auto-captured via WhatsApp Webhook (AI Score: ${ai.score})`,
+      quickNotes: `Auto-captured via WhatsApp Webhook (AI Score: ${ai.score}${assignee ? `, Assigned: ${assignee.name}` : ''})`,
       status: 'NEW',
-      assignedTo: 'Sabrina',
+      assignedTo: assignee?.name || 'Sabrina',
       branchCode: 'HYDERABAD',
     },
   });
@@ -123,34 +132,19 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // 4. Optional Auto-Reply via Meta WhatsApp Cloud API if token is configured
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  if (accessToken && phoneNumberId && entryMsg) {
-    try {
-      await fetch(`https://graph.facebook.com/v20.0/${phoneNumberId}/messages`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: phone,
-          type: 'text',
-          text: {
-            body: `Hi ${firstName}, thanks for messaging NexGen Education & Migration Consultants! Our counsellor has received your query and will contact you shortly.`,
-          },
-        }),
-      });
-    } catch (err) {
-      console.warn('WhatsApp auto-reply failed:', err);
-    }
+  // 4. Optional Auto-Reply via Meta WhatsApp Cloud API when enabled
+  if (config.autoReplyWhatsApp && entryMsg) {
+    await sendWhatsAppMessage({
+      to: phone,
+      message: `Hi ${firstName}, thanks for messaging NexGen Education & Migration Consultants! Our counsellor${assignee ? ` (${assignee.name})` : ''} has received your query and will contact you shortly.`,
+      subject: `WhatsApp Auto-Reply: ${firstName} ${lastName}`,
+    });
   }
 
   return NextResponse.json({
     ok: true,
     enquiryId: enquiry.id,
+    assignedTo: assignee?.name ?? null,
     aiScore: ai.score,
     aiPriority: ai.priority,
   }, { status: 201 });
