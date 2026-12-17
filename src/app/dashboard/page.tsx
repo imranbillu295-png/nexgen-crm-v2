@@ -7,11 +7,41 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Users, GraduationCap, Plane, CheckSquare, Calendar, Scale, Briefcase, AlertTriangle } from 'lucide-react';
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: { month?: string };
+}) {
   const user = await getCurrentUser();
   if (!user) redirect('/');
 
   const branchWhere = getBranchFilter(user);
+
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const selectedMonth = searchParams?.month || currentMonthKey;
+  const isAll = selectedMonth === 'ALL';
+
+  let dateFilter: { gte: Date; lt: Date } | undefined;
+  if (!isAll && /^\d{4}-\d{2}$/.test(selectedMonth)) {
+    const [y, m] = selectedMonth.split('-').map(Number);
+    dateFilter = {
+      gte: new Date(y, m - 1, 1),
+      lt: new Date(y, m, 1),
+    };
+  }
+  const createdFilter = dateFilter ? { createdAt: dateFilter } : {};
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+  const monthOptions: { key: string; label: string }[] = [];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('en-AU', { month: 'short', year: 'numeric' });
+    monthOptions.push({ key, label });
+  }
 
   const [
     activeEnquiriesCount,
@@ -21,7 +51,7 @@ export default async function DashboardPage() {
     migrationsCount,
     openTasksCount,
     openTasks,
-    appointmentsCount,
+    appointmentsTodayCount,
     appointmentsToday,
     artCount,
     jrpCount,
@@ -30,6 +60,7 @@ export default async function DashboardPage() {
     prisma.enquiry.count({
       where: {
         ...branchWhere,
+        ...createdFilter,
         status: {
           notIn: [
             'CONVERTED_TO_ADMISSION',
@@ -41,36 +72,40 @@ export default async function DashboardPage() {
         },
       },
     }),
-    prisma.enquiry.groupBy({ by: ['source'], where: branchWhere, _count: { _all: true } }),
-    prisma.enquiry.groupBy({ by: ['status'], where: branchWhere, _count: { _all: true } }),
+    prisma.enquiry.groupBy({ by: ['source'], where: { ...branchWhere, ...createdFilter }, _count: { _all: true } }),
+    prisma.enquiry.groupBy({ by: ['status'], where: { ...branchWhere, ...createdFilter }, _count: { _all: true } }),
     prisma.student.count({
       where: {
         ...branchWhere,
+        ...createdFilter,
         AND: [
           { id: { not: { startsWith: 'mig_stu_' } } },
           { id: { not: { startsWith: 'jrp_stu_' } } },
         ],
       },
     }),
-    prisma.migrationCase.count({ where: branchWhere }),
-    prisma.task.count({ where: { ...branchWhere, status: { not: 'DONE' } } }),
+    prisma.migrationCase.count({ where: { ...branchWhere, ...createdFilter } }),
+    prisma.task.count({ where: { ...branchWhere, ...createdFilter, status: { not: 'DONE' } } }),
     prisma.task.findMany({
-      where: { ...branchWhere, status: { not: 'DONE' } },
+      where: { ...branchWhere, ...createdFilter, status: { not: 'DONE' } },
       include: { student: true },
       orderBy: { dueDate: 'asc' },
       take: 5,
     }),
-    prisma.appointment.count({ where: branchWhere }),
+    prisma.appointment.count({
+      where: { ...branchWhere, scheduledAt: { gte: todayStart, lt: todayEnd } },
+    }),
     prisma.appointment.findMany({
-      where: branchWhere,
+      where: { ...branchWhere, scheduledAt: { gte: todayStart, lt: todayEnd } },
       orderBy: { scheduledAt: 'asc' },
       take: 5,
     }),
-    prisma.artCase.count(),
-    prisma.jrpCase.count(),
+    prisma.artCase.count({ where: createdFilter }),
+    prisma.jrpCase.count({ where: createdFilter }),
     prisma.application.count({
       where: {
-        coeStatus: 'PENDING',
+        ...createdFilter,
+        coeStatus: { equals: 'PENDING', mode: 'insensitive' },
         ...(user.role === 'SUPER_ADMIN' || !user.branchId ? {} : { student: { branchId: user.branchId } }),
       },
     }),
@@ -87,7 +122,7 @@ export default async function DashboardPage() {
     { label: 'Open Tasks', value: openTasksCount, href: '/tasks', icon: CheckSquare, color: 'text-[#BA0517]' },
     { label: 'ART Appeals', value: artCount, href: '/art', icon: Scale, color: 'text-[#032D60]' },
     { label: 'TRA JRP Cases', value: jrpCount, href: '/jrp', icon: Briefcase, color: 'text-[#0176D3]' },
-    { label: 'Appointments', value: appointmentsCount, href: '/appointments', icon: Calendar, color: 'text-[#2E844A]' },
+    { label: "Today's Appointments", value: appointmentsTodayCount, href: '/appointments', icon: Calendar, color: 'text-[#2E844A]' },
   ];
 
   const cleanBranchCode = user.branchCode ? user.branchCode.replace(/_[a-z0-9]{4}$/i, '') : 'GLOBAL HQ';
@@ -120,6 +155,36 @@ export default async function DashboardPage() {
               Run Auto-FollowUp
             </Link>
           </div>
+        </div>
+
+        {/* Month Filter Bar */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mr-1">
+            <Calendar className="w-3.5 h-3.5 text-[#D97706]" /> Month:
+          </span>
+          {monthOptions.map((m) => (
+            <Link
+              key={m.key}
+              href={`/dashboard?month=${m.key}`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                selectedMonth === m.key
+                  ? 'bg-[#D97706] text-white border-[#D97706]'
+                  : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-[#FFFBEB]'
+              }`}
+            >
+              {m.label}
+            </Link>
+          ))}
+          <Link
+            href="/dashboard?month=ALL"
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+              isAll
+                ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-slate-100'
+            }`}
+          >
+            All Time
+          </Link>
         </div>
 
         {/* KPI Cards */}
@@ -179,7 +244,7 @@ export default async function DashboardPage() {
 
           <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-[#032D60]">Upcoming Appointments</h3>
+              <h3 className="text-sm font-bold text-[#032D60]">Today&apos;s Appointments</h3>
               <Link href="/appointments" className="text-xs text-[#0176D3] font-semibold hover:underline">
                 View Schedule
               </Link>
