@@ -61,7 +61,7 @@ export default function WhatsAppQueriesPage() {
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-[#2E844A] uppercase">
-              Hyderabad Offshore Office (Sabrina) • Isolated Module
+              Hyderabad Offshore Office • Isolated Module
             </div>
             <h1 className="text-xl font-bold flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-[#2E844A]" /> WhatsApp Queries

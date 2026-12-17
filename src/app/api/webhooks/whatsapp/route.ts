@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
       queryText: messageText,
       quickNotes: `Auto-captured via WhatsApp Webhook (AI Score: ${ai.score}${assignee ? `, Assigned: ${assignee.name}` : ''})`,
       status: 'NEW',
-      assignedTo: assignee?.name || 'Sabrina',
+      assignedTo: assignee?.name || 'Front Desk',
       branchCode: 'HYDERABAD',
     },
   });

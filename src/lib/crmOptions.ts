@@ -2,7 +2,7 @@ export const GENDERS = ['Male', 'Female', 'Other'];
 export const MARITAL_STATUSES_ADMISSION = ['Single', 'Married', 'Divorced', 'Widowed'];
 export const MARITAL_STATUSES_MIGRATION = ['Single', 'Married', 'Divorced', 'Widowed', 'De Facto'];
 export const BROUGHT_IN_BY_OPTIONS = ['ALI', 'KOMAL KAUR', 'MUQTHAR ALI'];
-export const STAFF_OPTIONS = ['ADMIN', 'ALI', 'KOMAL KAUR', 'GURGIRAT', 'MUQTHAR ALI', 'SABRINA'];
+export const STAFF_OPTIONS = ['ADMIN', 'ALI', 'KOMAL KAUR', 'GURGIRAT', 'MUQTHAR ALI'];
 
 export const ENGLISH_TEST_TYPES = ['IELTS', 'PTE', 'TOEFL', 'Duolingo', 'OET', 'Other'];
 export const QUALIFICATIONS = [

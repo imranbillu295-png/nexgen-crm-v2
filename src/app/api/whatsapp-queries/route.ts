@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       queryText: String(body.queryText || '').toUpperCase(),
       quickNotes: body.quickNotes ? String(body.quickNotes).toUpperCase() : null,
       status: String(body.status || 'NEW').toUpperCase(),
-      assignedTo: 'SABRINA',
+      assignedTo: user?.name || 'FRONT DESK',
       branchCode: 'HYDERABAD',
     },
   });

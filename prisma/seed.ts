@@ -94,10 +94,10 @@ async function main() {
     },
   });
 
-  const sabrina = await prisma.user.create({
+  const frontDesk = await prisma.user.create({
     data: {
-      name: 'SABRINA',
-      email: 'sabrina@nexgenconsultants.com.au',
+      name: 'FRONT DESK',
+      email: 'frontdesk@nexgenconsultants.com.au',
       passwordHash,
       role: 'FRONT_DESK',
       branchId: hyderabad.id,
@@ -169,7 +169,7 @@ async function main() {
         aiPriority: 'High',
         aiFollowUpDraft: 'Hi Zainab, checking in on your IELTS score card so we can submit your Bachelor of Nursing application.',
         branchId: hyderabad.id,
-        assignedToId: sabrina.id,
+        assignedToId: frontDesk.id,
       },
       {
         firstName: 'HARPREET',
@@ -204,7 +204,7 @@ async function main() {
     ],
   });
 
-  // 4. WhatsApp Queries (Offshore Only - Hyderabad / Sabrina)
+  // 4. WhatsApp Queries (Offshore Only - Hyderabad)
   await prisma.whatsAppQuery.createMany({
     data: [
       {
@@ -213,7 +213,7 @@ async function main() {
         queryText: 'ASKING ABOUT FEB 2027 MBA FEES & GTE REQUIREMENTS FOR MELBOURNE.',
         quickNotes: 'SENT FEE STRUCTURE BROCHURE ON WHATSAPP.',
         status: 'IN_PROGRESS',
-        assignedTo: 'SABRINA',
+        assignedTo: 'FRONT DESK',
         branchCode: 'HYDERABAD',
       },
       {
@@ -222,7 +222,7 @@ async function main() {
         queryText: 'INQUIRED ABOUT BACHELOR OF NURSING + PTE 65 REQUIREMENT.',
         quickNotes: 'FOLLOW UP AFTER PTE EXAM ON FRIDAY.',
         status: 'FOLLOW_UP',
-        assignedTo: 'SABRINA',
+        assignedTo: 'FRONT DESK',
         branchCode: 'HYDERABAD',
       },
       {
@@ -231,7 +231,7 @@ async function main() {
         queryText: 'SUBCLASS 500 DEPENDENT SPOUSE VISA CHECKLIST.',
         quickNotes: 'RESOLVED & BOOKED CALL WITH MELBOURNE TEAM.',
         status: 'RESOLVED',
-        assignedTo: 'SABRINA',
+        assignedTo: 'FRONT DESK',
         branchCode: 'HYDERABAD',
       },
     ],
@@ -379,7 +379,7 @@ async function main() {
       paymentStatus: 'PARTIAL',
       coeStatus: 'PENDING',
       branchId: hyderabad.id,
-      counsellorId: sabrina.id,
+      counsellorId: frontDesk.id,
     },
   });
 

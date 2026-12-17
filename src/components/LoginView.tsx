@@ -27,7 +27,6 @@ const DEMO_ACCOUNTS = [
   { label: 'ALI', role: 'BRANCH_MANAGER', email: 'ali@nexgenconsultants.com.au', branch: 'MELBOURNE' },
   { label: 'KOMAL', role: 'COUNSELLOR', email: 'komal@nexgenconsultants.com.au', branch: 'MELBOURNE' },
   { label: 'GURGIRAT', role: 'VISA_OFFICER', email: 'gurgirat@nexgenconsultants.com.au', branch: 'MELBOURNE' },
-  { label: 'SABRINA', role: 'FRONT_DESK', email: 'sabrina@nexgenconsultants.com.au', branch: 'HYDERABAD' },
 ];
 
 export function LoginView() {

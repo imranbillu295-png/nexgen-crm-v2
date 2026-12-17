@@ -37,7 +37,7 @@ export function canAccessAudit(user?: SessionUser | null): boolean {
 export function canAccessWhatsAppOffshore(user?: SessionUser | null): boolean {
   if (!user) return false;
   if (user.role === 'SUPER_ADMIN') return true;
-  return user.branchCode === 'HYDERABAD' || user.name.toUpperCase() === 'SABRINA';
+  return user.branchCode === 'HYDERABAD' || user.role === 'FRONT_DESK';
 }
 
 export function getBranchFilter(user?: SessionUser | null) {

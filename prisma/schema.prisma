@@ -85,7 +85,7 @@ model WhatsAppQuery {
   queryText  String
   quickNotes String?
   status     String   @default("NEW") // NEW | IN_PROGRESS | FOLLOW_UP | RESOLVED
-  assignedTo String   @default("Sabrina")
+  assignedTo String   @default("Front Desk")
   branchCode String   @default("HYDERABAD")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

@@ -401,7 +401,7 @@ async function main() {
         queryText: w.interestedCountry || 'WhatsApp Query',
         quickNotes: w.notes || null,
         status: w.callStatus === 'Pending' ? 'NEW' : w.callStatus || 'NEW',
-        assignedTo: 'Sabrina',
+        assignedTo: 'Front Desk',
         branchCode: 'HYDERABAD',
       },
     });
