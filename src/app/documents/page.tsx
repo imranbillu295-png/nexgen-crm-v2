@@ -7,7 +7,7 @@ import { FileText, Link2 } from 'lucide-react';
 
 export default async function DocumentsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const [docs, tokens] = await Promise.all([
     prisma.document.findMany({

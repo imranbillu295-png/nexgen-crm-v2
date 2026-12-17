@@ -6,7 +6,7 @@ import { ClipboardList } from 'lucide-react';
 
 export default async function AuditPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: 'desc' },

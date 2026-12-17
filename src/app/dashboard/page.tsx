@@ -15,7 +15,7 @@ const ThreeBackdrop = dynamic(
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const branchWhere = getBranchFilter(user);
 

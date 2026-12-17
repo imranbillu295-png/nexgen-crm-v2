@@ -6,7 +6,7 @@ import { PhoneCall } from 'lucide-react';
 
 export default async function CommunicationsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const logs = await prisma.communicationLog.findMany({
     include: { student: true, user: { select: { name: true } } },

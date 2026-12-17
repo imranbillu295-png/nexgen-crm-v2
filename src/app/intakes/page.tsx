@@ -6,7 +6,7 @@ import { Calendar } from 'lucide-react';
 
 export default async function IntakesPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const intakes = await prisma.intake.findMany({
     include: { course: { include: { provider: true } } },

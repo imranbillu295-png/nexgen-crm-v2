@@ -6,7 +6,7 @@ import { BarChart3 } from 'lucide-react';
 
 export default async function ReportsPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const [
     applications,

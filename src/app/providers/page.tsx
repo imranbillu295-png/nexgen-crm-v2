@@ -6,7 +6,7 @@ import { Building2 } from 'lucide-react';
 
 export default async function ProvidersPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const providers = await prisma.provider.findMany({
     include: { _count: { select: { courses: true, applications: true } } },

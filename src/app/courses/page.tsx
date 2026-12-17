@@ -6,7 +6,7 @@ import { BookOpen } from 'lucide-react';
 
 export default async function CoursesPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const courses = await prisma.course.findMany({
     include: { provider: true, intakes: true },

@@ -323,7 +323,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                 {!collapsed && (
                   <button
                     type="button"
-                    onClick={() => signOut({ callbackUrl: '/login' })}
+                    onClick={() => signOut({ callbackUrl: '/' })}
                     title="Sign Out"
                     className="p-1.5 rounded-lg bg-white border border-[#DDDBDA] hover:bg-red-50 text-slate-600 hover:text-red-600 transition shrink-0"
                   >

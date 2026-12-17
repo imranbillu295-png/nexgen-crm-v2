@@ -8,7 +8,7 @@ const SUBCLASSES = ['482', '485', '186', '189', '190', '491', '500', '600', '309
 
 export default async function VisasPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/');
 
   const visas = await prisma.visaRecord.findMany({
     include: { student: true },
