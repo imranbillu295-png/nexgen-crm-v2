@@ -69,9 +69,13 @@ export function LoginView() {
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#D97706]" />
 
           <div>
-            <div className="inline-flex items-center gap-2 bg-[#D97706]/20 border border-[#F59E0B]/40 text-[#FCD34D] px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase mb-7">
+            <div className="mb-5 inline-block bg-white/95 px-4 py-2.5 rounded-xl shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/nexgen-logo.png" alt="NexGen Education & Migration Consultants" className="h-10 w-auto object-contain" />
+            </div>
+            <div className="inline-flex items-center gap-2 bg-[#D97706]/20 border border-[#F59E0B]/40 text-[#FCD34D] px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase mb-6 ml-2 align-middle">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>NexGen Consultants • Lightning CRM</span>
+              <span>Lightning CRM</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">

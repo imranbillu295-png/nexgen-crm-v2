@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import PDFDocument from 'pdfkit';
+import fs from 'fs';
+import path from 'path';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -21,7 +23,12 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
   const pdfBuffer = await new Promise<Buffer>((resolve) => {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.fontSize(20).fillColor('#032D60').text('NEXGEN EDUCATION & MIGRATION CONSULTANTS', { align: 'left' });
+    const logoPath = path.join(process.cwd(), 'public', 'nexgen-logo.png');
+    if (fs.existsSync(logoPath)) {
+      doc.image(logoPath, { width: 180 });
+      doc.moveDown(0.5);
+    }
+    doc.fontSize(16).fillColor('#032D60').text('NEXGEN EDUCATION & MIGRATION CONSULTANTS', { align: 'left' });
     doc.fontSize(10).fillColor('#555').text(`Branch: ${invoice.branch.name} | Invoice #: ${invoice.invoiceNumber}`);
     doc.moveDown();
     doc.fontSize(12).fillColor('#000').text(`Bill To: ${invoice.student.firstName} ${invoice.student.lastName} (${invoice.student.studentCode})`);

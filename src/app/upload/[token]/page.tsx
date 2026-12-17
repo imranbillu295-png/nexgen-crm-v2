@@ -32,9 +32,12 @@ export default function ClientUploadPortalPage() {
   return (
     <div className="min-h-screen bg-[#F3F3F3] flex items-center justify-center p-4">
       <div className="bg-white border border-[#DDDBDA] rounded-xl max-w-md w-full p-6 shadow-lg space-y-4">
-        <div className="flex items-center gap-2 text-[#032D60] font-bold text-lg">
-          <ShieldCheck className="w-6 h-6 text-[#0176D3]" />
-          <span>NexGen Client Document Portal</span>
+        <div className="pb-2 border-b border-slate-100 flex items-center justify-between gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/nexgen-logo.png" alt="NexGen Consultants" className="h-9 w-auto object-contain" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0176D3] bg-sky-50 px-2.5 py-1 rounded-full">
+            <ShieldCheck className="w-3.5 h-3.5" /> Secure Portal
+          </span>
         </div>
 
         {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded">{error}</div>}

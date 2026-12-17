@@ -19,7 +19,6 @@ import {
   ShieldCheck,
   PhoneCall,
   Share2,
-  Grid,
   Search,
   LogOut,
   Sparkles,
@@ -144,12 +143,12 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
           </button>
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 font-bold tracking-tight text-base hover:opacity-90"
+            className="flex items-center gap-2.5 font-bold tracking-tight text-base hover:opacity-90"
           >
-            <span className="bg-[#D97706] p-1.5 rounded-md shadow-sm">
-              <Grid className="w-4 h-4 text-white" />
+            <span className="bg-white px-2 py-1 rounded-md shadow-sm flex items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/nexgen-logo.png" alt="NexGen CRM" className="h-7 w-auto object-contain" />
             </span>
-            <span>NEXGEN CRM</span>
           </Link>
           <span className="hidden md:inline-block text-[10px] bg-[#D97706]/20 text-[#FCD34D] border border-[#D97706]/40 px-2 py-0.5 rounded-full font-semibold tracking-wide">
             LIGHTNING EDITION
