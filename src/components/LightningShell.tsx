@@ -305,6 +305,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                         <Link
                           key={item.href}
                           href={item.href}
+                          prefetch={true}
                           onClick={() => setMobileMenuOpen(false)}
                           title={collapsed ? item.label : undefined}
                           className={`group flex items-center ${
