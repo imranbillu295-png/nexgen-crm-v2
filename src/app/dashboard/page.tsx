@@ -18,8 +18,7 @@ export default async function DashboardPage({
   const branchWhere = getBranchFilter(user);
 
   const now = new Date();
-  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const selectedMonth = searchParams?.month || currentMonthKey;
+  const selectedMonth = searchParams?.month || 'ALL';
   const isAll = selectedMonth === 'ALL';
 
   let dateFilter: { gte: Date; lt: Date } | undefined;
@@ -162,6 +161,16 @@ export default async function DashboardPage({
           <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mr-1">
             <Calendar className="w-3.5 h-3.5 text-[#D97706]" /> Month:
           </span>
+          <Link
+            href="/dashboard?month=ALL"
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+              isAll
+                ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-slate-100'
+            }`}
+          >
+            All Time
+          </Link>
           {monthOptions.map((m) => (
             <Link
               key={m.key}
@@ -175,16 +184,6 @@ export default async function DashboardPage({
               {m.label}
             </Link>
           ))}
-          <Link
-            href="/dashboard?month=ALL"
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-              isAll
-                ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-slate-100'
-            }`}
-          >
-            All Time
-          </Link>
         </div>
 
         {/* KPI Cards */}

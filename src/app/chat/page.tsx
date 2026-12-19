@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { Bot, Send } from 'lucide-react';
 
 export default function AiChatPage() {
-  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
+  const [messages, setMessages] = useState<
+    { role: 'user' | 'ai'; text: string; toolsUsed?: string[] }[]
+  >([
     {
       role: 'ai',
-      text: 'Hello! I am NexGen Einstein AI Copilot (powered by Claude). Ask me about your leads, pending CoEs, ART deadlines, or follow-up drafts.',
+      text: 'Hello! I am NexGen Einstein AI Agent (powered by Claude). Ask me about any student, pending CoEs, expiring visas, ART/JRP/Migration cases, or tell me to create tasks and add counselling notes!',
     },
   ]);
   const [input, setInput] = useState('');
@@ -16,19 +18,34 @@ export default function AiChatPage() {
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || loading) return;
     const prompt = input.trim();
-    setMessages((m) => [...m, { role: 'user', text: prompt }]);
+    const nextMessages = [...messages, { role: 'user' as const, text: prompt }];
+    setMessages(nextMessages);
     setInput('');
     setLoading(true);
-    const res = await fetch('/api/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-    });
-    const data = await res.json();
-    setMessages((m) => [...m, { role: 'ai', text: data.reply || 'No response.' }]);
-    setLoading(false);
+    try {
+      const history = nextMessages.slice(1).map((m) => ({
+        role: m.role === 'ai' ? 'assistant' : 'user',
+        content: m.text,
+      }));
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, history }),
+      });
+      const data = await res.json();
+      setMessages((m) => [
+        ...m,
+        {
+          role: 'ai',
+          text: data.reply || 'No response.',
+          toolsUsed: Array.isArray(data.toolsUsed) ? data.toolsUsed : [],
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -48,6 +65,18 @@ export default function AiChatPage() {
                   : 'bg-white border border-[#DDDBDA] text-[#181818]'
               }`}
             >
+              {m.toolsUsed && m.toolsUsed.length > 0 && (
+                <div className="flex flex-wrap gap-1 mb-1.5">
+                  {m.toolsUsed.map((t) => (
+                    <span
+                      key={t}
+                      className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono border border-slate-200"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
               {m.text}
             </div>
           ))}
