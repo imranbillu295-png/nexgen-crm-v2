@@ -25,7 +25,6 @@ import {
   X,
   Send,
   Bell,
-  DollarSign,
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
