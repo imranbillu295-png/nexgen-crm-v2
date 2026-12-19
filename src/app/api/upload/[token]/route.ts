@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { getAutomationConfig } from '@/lib/automationConfig';
+import { scanAndAutoFillStudentDoc } from '@/lib/docScanner';
 
 export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const tokenRow = await prisma.uploadToken.findUnique({
@@ -78,6 +79,15 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     data: { usedCount: { increment: 1 } },
   });
 
+  // AI Document Reader (Claude Vision) — auto-fills passport / CoE / IELTS fields
+  const scanned = await scanAndAutoFillStudentDoc({
+    studentId: tokenRow.studentId,
+    buffer,
+    mimeType: file.type || '',
+    category,
+    fileName: file.name,
+  });
+
   const config = await getAutomationConfig();
   if (config.autoNotifyOnDocUpload) {
     const student = await prisma.student.findUnique({ where: { id: tokenRow.studentId } });
@@ -108,5 +118,5 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     }
   }
 
-  return NextResponse.json(doc, { status: 201 });
+  return NextResponse.json({ ...doc, scanned }, { status: 201 });
 }

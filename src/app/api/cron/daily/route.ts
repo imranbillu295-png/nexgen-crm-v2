@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { runFullAutopilot } from '@/lib/automationEngine';
+import { sendDailyMorningBriefing } from '@/lib/morningBriefing';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
@@ -10,16 +11,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const result = await runFullAutopilot(null);
+  const [result, briefing] = await Promise.all([
+    runFullAutopilot(null),
+    sendDailyMorningBriefing(false),
+  ]);
   await prisma.auditLog.create({
     data: {
       userName: 'CRON_AUTOPILOT',
       action: 'CREATE',
       entity: 'Automation',
-      details: `Daily Cron ran: ${result.createdTitles.length} tasks created, ${result.skippedDuplicates} skipped.`,
+      details: `Daily Cron ran: ${result.createdTitles.length} tasks created, ${result.skippedDuplicates} skipped, briefing sent=${briefing.sent}.`,
     },
   });
-  return NextResponse.json(result);
+  return NextResponse.json({ ...result, briefing });
 }
 
 export async function POST() {

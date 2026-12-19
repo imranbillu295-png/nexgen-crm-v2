@@ -5,7 +5,7 @@ import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { FileText, Link2, CheckSquare, GraduationCap } from 'lucide-react';
+import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink } from 'lucide-react';
 
 interface StudentDetail {
   id: string;
@@ -42,6 +42,8 @@ export default function StudentWorkspacePage() {
   const params = useParams<{ id: string }>();
   const [student, setStudent] = useState<StudentDetail | null>(null);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [notifyStatus, setNotifyStatus] = useState<string | null>(null);
+  const [notifying, setNotifying] = useState(false);
 
   const load = async () => {
     const res = await fetch(`/api/students/${params.id}`);
@@ -81,6 +83,28 @@ export default function StudentWorkspacePage() {
       body: JSON.stringify({ coeStatus }),
     });
     load();
+  };
+
+  const sendQuickNotify = async (template: 'UPLOAD_LINK' | 'COE_UPDATE' | 'VISA_REMINDER' | 'STATUS_PORTAL') => {
+    setNotifying(true);
+    setNotifyStatus(null);
+    try {
+      const res = await fetch(`/api/students/${params.id}/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (data.link) setGeneratedLink(data.link);
+        setNotifyStatus(`Sent ${template.replace('_', ' ')} via WhatsApp & Email!`);
+        load();
+      } else {
+        setNotifyStatus(data.error || 'Failed to send notification');
+      }
+    } finally {
+      setNotifying(false);
+    }
   };
 
   if (!student) {
@@ -150,6 +174,51 @@ export default function StudentWorkspacePage() {
               <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
               <div><span className="text-slate-400">Visa Expiry:</span> <span className="font-semibold">{student.visaExpiry || '--'}</span></div>
               <div><span className="text-slate-400">Counsellor:</span> <span className="font-semibold">{student.counsellor?.name || '--'}</span></div>
+            </div>
+
+            {/* 1-Click WhatsApp & Email + Self-Service Portal */}
+            <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2 text-xs">
+              <h3 className="font-bold text-sm text-[#0F172A] border-b border-[#F3F3F3] pb-2 flex items-center gap-1.5">
+                <Send className="w-3.5 h-3.5 text-[#C59326]" /> 1-Click Notify &amp; Portal
+              </h3>
+              <button
+                type="button"
+                disabled={notifying}
+                onClick={() => sendQuickNotify('UPLOAD_LINK')}
+                className="w-full text-left px-3 py-2 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold transition disabled:opacity-50"
+              >
+                Send Upload Link (WA + Email)
+              </button>
+              <button
+                type="button"
+                disabled={notifying}
+                onClick={() => sendQuickNotify('COE_UPDATE')}
+                className="w-full text-left px-3 py-2 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold transition disabled:opacity-50"
+              >
+                Send CoE Update (WA + Email)
+              </button>
+              <button
+                type="button"
+                disabled={notifying}
+                onClick={() => sendQuickNotify('VISA_REMINDER')}
+                className="w-full text-left px-3 py-2 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold transition disabled:opacity-50"
+              >
+                Send Visa Reminder (WA + Email)
+              </button>
+              <button
+                type="button"
+                disabled={notifying}
+                onClick={() => sendQuickNotify('STATUS_PORTAL')}
+                className="w-full text-left px-3 py-2 rounded-md bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold flex items-center justify-between transition disabled:opacity-50"
+              >
+                <span>Send Status Portal Link</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#FCD34D]" />
+              </button>
+              {notifyStatus && (
+                <div className="p-2 rounded bg-slate-100 text-slate-700 text-[11px] font-medium">
+                  {notifyStatus}
+                </div>
+              )}
             </div>
           </div>
 
