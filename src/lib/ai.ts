@@ -67,6 +67,114 @@ export async function scoreEnquiryWithAI(input: {
   return { score, priority, followUpDraft, provider: 'local-engine' };
 }
 
+export interface WhatsAppQualificationResult {
+  reply: string;
+  interestedIn?: string;
+  visaSubclass?: string;
+  onshoreStatus?: string;
+  englishScore?: string;
+  summaryNote?: string;
+  qualified: boolean;
+  provider: 'claude' | 'local-engine';
+}
+
+export async function qualifyWhatsAppLeadWithAI(input: {
+  senderName: string;
+  messageText: string;
+  existingNotes?: string | null;
+  existingInterestedIn?: string | null;
+  existingVisaSubclass?: string | null;
+  recentHistory?: string[];
+}): Promise<WhatsAppQualificationResult> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+
+  if (apiKey) {
+    try {
+      const client = new Anthropic({ apiKey });
+      const msg = await client.messages.create({
+        model: CLAUDE_MODEL,
+        max_tokens: 450,
+        system: `You are NexGen Education & Migration Consultants' friendly WhatsApp Qualification Assistant (Australia).
+Your goal is to reply briefly (2-3 sentences max, warm and professional) to the lead's WhatsApp message and politely ask for any missing qualification details among:
+1. Preferred Course or Visa Subclass (e.g. 500, 485, 189/190/491, JRP, ART)
+2. Current location: Onshore (in Australia) or Offshore
+3. IELTS / PTE English score (if applicable)
+
+Return STRICT JSON only:
+{
+  "reply": "string",
+  "interestedIn": "Admission|Migration|ART|JRP|Skills Assessment|null",
+  "visaSubclass": "string or null",
+  "onshoreStatus": "ONSHORE|OFFSHORE|null",
+  "englishScore": "string or null",
+  "summaryNote": "short 1-line CRM note summarizing what we learned from this message",
+  "qualified": boolean
+}`,
+        messages: [
+          {
+            role: 'user',
+            content: JSON.stringify({
+              senderName: input.senderName,
+              latestMessage: input.messageText,
+              knownInterestedIn: input.existingInterestedIn || null,
+              knownVisaSubclass: input.existingVisaSubclass || null,
+              existingNotes: input.existingNotes || null,
+              recentHistory: input.recentHistory || [],
+            }),
+          },
+        ],
+      });
+
+      const text = msg.content[0]?.type === 'text' ? msg.content[0].text : '';
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        return {
+          reply: String(parsed.reply || ''),
+          interestedIn: parsed.interestedIn || undefined,
+          visaSubclass: parsed.visaSubclass || undefined,
+          onshoreStatus: parsed.onshoreStatus || undefined,
+          englishScore: parsed.englishScore || undefined,
+          summaryNote: parsed.summaryNote || undefined,
+          qualified: Boolean(parsed.qualified),
+          provider: 'claude',
+        };
+      }
+    } catch (err) {
+      console.warn('Claude WhatsApp qualification fallback triggered:', err);
+    }
+  }
+
+  // Deterministic fallback when ANTHROPIC_API_KEY is not set
+  const lower = input.messageText.toLowerCase();
+  const visaMatch = input.messageText.match(/\b(500|485|482|189|190|491|407|600|309|820)\b/);
+  const interestedIn = lower.includes('jrp')
+    ? 'JRP'
+    : lower.includes('art') || lower.includes('appeal')
+      ? 'ART'
+      : lower.includes('skill')
+        ? 'Skills Assessment'
+        : lower.includes('visa') || lower.includes('pr') || lower.includes('migration') || visaMatch
+          ? 'Migration'
+          : 'Admission';
+
+  const onshoreStatus = lower.includes('offshore')
+    ? 'OFFSHORE'
+    : lower.includes('onshore') || lower.includes('melbourne') || lower.includes('sydney') || lower.includes('australia')
+      ? 'ONSHORE'
+      : undefined;
+
+  return {
+    reply: `Hi ${input.senderName}, thanks for messaging NexGen Education & Migration Consultants! To help you best, could you please share your preferred course or visa subclass, whether you are currently onshore in Australia or offshore, and your IELTS/PTE score (if taken)?`,
+    interestedIn,
+    visaSubclass: visaMatch ? visaMatch[1] : undefined,
+    onshoreStatus,
+    summaryNote: `WhatsApp query (${interestedIn}${visaMatch ? `, Subclass ${visaMatch[1]}` : ''}): ${input.messageText.slice(0, 120)}`,
+    qualified: false,
+    provider: 'local-engine',
+  };
+}
+
 export interface ChatMessageInput {
   role: 'user' | 'assistant';
   content: string;

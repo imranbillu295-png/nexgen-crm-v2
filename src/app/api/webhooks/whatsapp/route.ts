@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { scoreEnquiryWithAI } from '@/lib/ai';
+import { qualifyWhatsAppLeadWithAI, scoreEnquiryWithAI } from '@/lib/ai';
 import { toTitleCase } from '@/lib/format';
 import { getAutomationConfig } from '@/lib/automationConfig';
 import { assignNextCounsellor } from '@/lib/leadRouter';
@@ -69,6 +69,49 @@ export async function POST(req: NextRequest) {
         summary: messageText,
       },
     });
+
+    // Two-way smart qualification for existing Enquiries
+    if (existingEnquiry && !existingStudent) {
+      const [config, recentLogs] = await Promise.all([
+        getAutomationConfig(),
+        prisma.communicationLog.findMany({
+          where: { channel: 'WHATSAPP', subject: { contains: existingEnquiry.firstName } },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        }),
+      ]);
+
+      const qual = await qualifyWhatsAppLeadWithAI({
+        senderName: `${existingEnquiry.firstName} ${existingEnquiry.lastName}`,
+        messageText,
+        existingNotes: existingEnquiry.notes,
+        existingInterestedIn: existingEnquiry.interestedIn,
+        existingVisaSubclass: existingEnquiry.visaSubclass,
+        recentHistory: recentLogs.map((l) => `${l.direction}: ${l.summary}`),
+      });
+
+      const noteLine = qual.summaryNote || `WA: ${messageText}`;
+      const updatedNotes = [existingEnquiry.notes, noteLine].filter(Boolean).join('\n');
+
+      await prisma.enquiry.update({
+        where: { id: existingEnquiry.id },
+        data: {
+          ...(qual.interestedIn ? { interestedIn: qual.interestedIn } : {}),
+          ...(qual.visaSubclass && !existingEnquiry.visaSubclass ? { visaSubclass: qual.visaSubclass } : {}),
+          ...(qual.qualified && existingEnquiry.status === 'NEW' ? { status: 'QUALIFIED' } : {}),
+          notes: updatedNotes,
+        },
+      });
+
+      if (config.autoReplyWhatsApp && entryMsg && qual.reply) {
+        await sendWhatsAppMessage({
+          to: phone,
+          message: qual.reply,
+          subject: `WhatsApp AI Qualification Reply: ${existingEnquiry.firstName}`,
+        });
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       deduplicated: true,
@@ -77,7 +120,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const [ai, config] = await Promise.all([
+  const [ai, qual, config] = await Promise.all([
     scoreEnquiryWithAI({
       firstName,
       lastName,
@@ -85,10 +128,16 @@ export async function POST(req: NextRequest) {
       interestedIn: 'Admission',
       notes: messageText,
     }),
+    qualifyWhatsAppLeadWithAI({
+      senderName: `${firstName} ${lastName}`,
+      messageText,
+    }),
     getAutomationConfig(),
   ]);
 
-  const assignee = config.autoAssignLeads ? await assignNextCounsellor(branch.id, 'Admission') : null;
+  const interestedIn = qual.interestedIn || 'Admission';
+  const assignee = config.autoAssignLeads ? await assignNextCounsellor(branch.id, interestedIn) : null;
+  const qualNotes = [toTitleCase(messageText), qual.summaryNote].filter(Boolean).join('\n');
 
   // 1. Save in Enquiries (shows in Enquiries, Pipeline & Notifications Bell)
   const enquiry = await prisma.enquiry.create({
@@ -97,13 +146,14 @@ export async function POST(req: NextRequest) {
       lastName,
       phone,
       source: 'WhatsApp',
-      status: 'NEW',
+      status: qual.qualified ? 'QUALIFIED' : 'NEW',
       priority: ai.priority === 'High' ? 'High' : 'Medium',
-      interestedIn: 'Admission',
-      notes: toTitleCase(messageText),
+      interestedIn,
+      visaSubclass: qual.visaSubclass || null,
+      notes: qualNotes,
       aiScore: ai.score,
       aiPriority: ai.priority,
-      aiFollowUpDraft: ai.followUpDraft,
+      aiFollowUpDraft: qual.reply || ai.followUpDraft,
       branchId: branch.id,
       assignedToId: assignee?.id ?? null,
     },
@@ -115,7 +165,7 @@ export async function POST(req: NextRequest) {
       clientName: `${firstName} ${lastName}`.trim(),
       phone,
       queryText: messageText,
-      quickNotes: `Auto-captured via WhatsApp Webhook (AI Score: ${ai.score}${assignee ? `, Assigned: ${assignee.name}` : ''})`,
+      quickNotes: `AI Qualified (${interestedIn}${qual.visaSubclass ? ` / ${qual.visaSubclass}` : ''}, Score: ${ai.score}${assignee ? `, Assigned: ${assignee.name}` : ''})`,
       status: 'NEW',
       assignedTo: assignee?.name || 'Front Desk',
       branchCode: 'HYDERABAD',
@@ -132,12 +182,15 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // 4. Optional Auto-Reply via Meta WhatsApp Cloud API when enabled
+  // 4. Smart Two-Way AI Qualification Reply via Meta WhatsApp Cloud API
   if (config.autoReplyWhatsApp && entryMsg) {
+    const replyText =
+      qual.reply ||
+      `Hi ${firstName}, thanks for messaging NexGen Education & Migration Consultants! Our counsellor${assignee ? ` (${assignee.name})` : ''} has received your query and will contact you shortly.`;
     await sendWhatsAppMessage({
       to: phone,
-      message: `Hi ${firstName}, thanks for messaging NexGen Education & Migration Consultants! Our counsellor${assignee ? ` (${assignee.name})` : ''} has received your query and will contact you shortly.`,
-      subject: `WhatsApp Auto-Reply: ${firstName} ${lastName}`,
+      message: replyText,
+      subject: `WhatsApp AI Reply: ${firstName} ${lastName}`,
     });
   }
 

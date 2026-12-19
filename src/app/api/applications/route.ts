@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdminRole } from '@/lib/rbac';
+import { sendCoeReceivedOnboarding } from '@/lib/onboardingAutomation';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -29,6 +30,19 @@ export async function PATCH(req: NextRequest) {
     },
     include: { student: true, provider: true, course: true, intake: true },
   });
+  if (updated.coeStatus === 'RECEIVED') {
+    await sendCoeReceivedOnboarding({
+      studentId: updated.studentId,
+      firstName: updated.student.firstName,
+      lastName: updated.student.lastName,
+      phone: updated.student.phone,
+      email: updated.student.email,
+      collegeProvider: updated.provider.name,
+      courseName: updated.course.name,
+      coeNumber: updated.referenceNo,
+    });
+  }
+
   return NextResponse.json(updated);
 }
 

@@ -5,6 +5,7 @@ import { getBranchFilter } from '@/lib/rbac';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 import { runAutoFollowUpEngine } from '@/lib/followUpEngine';
 import { findDuplicates } from '@/lib/duplicateCheck';
+import { sendVisaGrantOnboarding } from '@/lib/onboardingAutomation';
 import crypto from 'crypto';
 
 export async function GET() {
@@ -233,5 +234,22 @@ export async function PATCH(req: NextRequest) {
     },
     include: { student: true, notes: { orderBy: { createdAt: 'desc' } } },
   });
+
+  if (
+    updated.stage === 'GRANTED' ||
+    updated.visaStatus?.toLowerCase() === 'grant' ||
+    updated.visaStatus?.toLowerCase() === 'granted'
+  ) {
+    await sendVisaGrantOnboarding({
+      migrationCaseId: updated.id,
+      studentId: updated.studentId,
+      firstName: updated.firstName || updated.student.firstName,
+      lastName: updated.lastName || updated.student.lastName,
+      phone: updated.mobile || updated.student.phone,
+      email: updated.email || updated.student.email,
+      visaSubclass: updated.visaSubclass,
+    });
+  }
+
   return NextResponse.json(updated);
 }

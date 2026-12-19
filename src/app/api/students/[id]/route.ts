@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 import { getAutomationConfig } from '@/lib/automationConfig';
+import { sendCoeReceivedOnboarding } from '@/lib/onboardingAutomation';
 import crypto from 'crypto';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -165,6 +166,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         });
       }
     }
+  }
+
+  if (updated.coeStatus === 'RECEIVED' || updated.admissionStatus === 'COE') {
+    await sendCoeReceivedOnboarding({
+      studentId: updated.id,
+      firstName: updated.firstName,
+      lastName: updated.lastName,
+      phone: updated.phone,
+      email: updated.email,
+      collegeProvider: updated.collegeProvider,
+      courseName: updated.courseName,
+      coeNumber: updated.coeNumber,
+    });
   }
 
   return NextResponse.json(updated);
