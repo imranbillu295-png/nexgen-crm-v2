@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import bcrypt from 'bcryptjs';
+import { toLowerEmail, toTitleCase } from '@/lib/format';
 
 const VALID_ROLES = ['SUPER_ADMIN', 'BRANCH_MANAGER', 'COUNSELLOR', 'FRONT_DESK', 'VISA_OFFICER'];
 
@@ -32,6 +34,70 @@ export async function GET() {
   ]);
 
   return NextResponse.json({ users, branches });
+}
+
+export async function POST(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (user.role !== 'SUPER_ADMIN') {
+    return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
+  }
+
+  const body = await req.json();
+  const name = toTitleCase(String(body.name || '').trim());
+  const email = toLowerEmail(String(body.email || '').trim());
+  const password = String(body.password || '');
+  const role = String(body.role || 'COUNSELLOR');
+  const branchId = body.branchId ? String(body.branchId) : null;
+
+  if (!name || !email || password.length < 6) {
+    return NextResponse.json(
+      { error: 'Name, valid email, and password (min 6 characters) are required.' },
+      { status: 400 }
+    );
+  }
+  if (!VALID_ROLES.includes(role)) {
+    return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    return NextResponse.json({ error: 'A staff account with this email already exists.' }, { status: 409 });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const created = await prisma.user.create({
+    data: {
+      name,
+      email,
+      passwordHash,
+      role,
+      branchId,
+      active: true,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      active: true,
+      branchId: true,
+      branch: { select: { id: true, code: true, name: true } },
+    },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      userName: user.name,
+      action: 'CREATE',
+      entity: 'User',
+      entityId: created.id,
+      details: `Added new staff ${created.name} (${created.email}) as ${created.role}`,
+    },
+  });
+
+  return NextResponse.json(created, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {

@@ -6,7 +6,10 @@ export default withAuth(
     const token = req.nextauth.token;
     const { pathname } = req.nextUrl;
 
-    if (pathname.startsWith('/admin/financials') && token?.role !== 'SUPER_ADMIN') {
+    if (
+      (pathname.startsWith('/admin/financials') || pathname.startsWith('/admin/users')) &&
+      token?.role !== 'SUPER_ADMIN'
+    ) {
       return NextResponse.redirect(new URL('/dashboard?error=forbidden', req.url));
     }
 

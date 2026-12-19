@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { LightningShell } from '@/components/LightningShell';
-import { Users, ShieldAlert, AlertTriangle, CheckCircle2, UserX, UserCheck } from 'lucide-react';
+import { Users, ShieldAlert, AlertTriangle, CheckCircle2, UserX, UserCheck, UserPlus, X } from 'lucide-react';
 import type { SessionUser } from '@/lib/rbac';
 
 interface BranchOption {
@@ -35,6 +35,15 @@ export default function AdminUsersPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newUser, setNewUser] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'COUNSELLOR',
+    branchId: '',
+  });
 
   const load = async () => {
     const res = await fetch('/api/admin/users');
@@ -71,6 +80,37 @@ export default function AdminUsersPage() {
     }
   };
 
+  const createStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    setBanner(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newUser.name,
+          email: newUser.email,
+          password: newUser.password,
+          role: newUser.role,
+          branchId: newUser.branchId || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Failed to add staff');
+      } else {
+        setBanner(`New staff added: ${data.name} (${data.email}) as ${data.role}`);
+        setNewUser({ name: '', email: '', password: '', role: 'COUNSELLOR', branchId: '' });
+        setShowAddModal(false);
+        await load();
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
   if (sessionStatus !== 'loading' && !isSuperAdmin) {
     return (
       <LightningShell>
@@ -94,14 +134,21 @@ export default function AdminUsersPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#0176D3] uppercase">Administration</div>
+            <div className="text-xs font-semibold text-[#C59326] uppercase">Administration</div>
             <h1 className="text-xl font-bold flex items-center gap-2 text-slate-900">
-              <Users className="w-5 h-5 text-[#0176D3]" /> Users &amp; Access Control ({users.length})
+              <Users className="w-5 h-5 text-[#C59326]" /> Users &amp; Access Control ({users.length})
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Manage migrated staff roles, branch assignments, and active/inactive access.
+              Super Admin only: add new staff, assign roles/branches, and activate or deactivate access.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="bg-[#C59326] hover:bg-[#A67919] text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition"
+          >
+            <UserPlus className="w-4 h-4" /> Add New Staff
+          </button>
         </div>
 
         {flaggedSabrina.length > 0 && (
@@ -222,6 +269,105 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#DDDBDA] rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#C59326]">
+              <div className="font-bold text-sm flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#FCD34D]" /> Add New Staff Account
+              </div>
+              <button type="button" onClick={() => setShowAddModal(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={createStaff} className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
+                <input
+                  required
+                  value={newUser.name}
+                  onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                  placeholder="e.g. Ayesha Khan"
+                  className="w-full border border-[#DDDBDA] rounded-md px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email *</label>
+                <input
+                  required
+                  type="email"
+                  data-nocaps="true"
+                  value={newUser.email}
+                  onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                  placeholder="staff@nexgenconsultants.com.au"
+                  className="w-full border border-[#DDDBDA] rounded-md px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password (min 6 chars) *</label>
+                <input
+                  required
+                  type="password"
+                  minLength={6}
+                  data-nocaps="true"
+                  value={newUser.password}
+                  onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                  placeholder="Set initial login password"
+                  className="w-full border border-[#DDDBDA] rounded-md px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Role</label>
+                  <select
+                    value={newUser.role}
+                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                    className="w-full border border-[#DDDBDA] rounded-md px-2.5 py-2"
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Branch</label>
+                  <select
+                    value={newUser.branchId}
+                    onChange={(e) => setNewUser({ ...newUser, branchId: e.target.value })}
+                    className="w-full border border-[#DDDBDA] rounded-md px-2.5 py-2"
+                  >
+                    <option value="">All / Global</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.code.replace(/_[a-z0-9]{4}$/i, '')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-3 py-2 rounded-md border border-[#DDDBDA] text-slate-600 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="bg-[#C59326] hover:bg-[#A67919] text-white px-4 py-2 rounded-md font-semibold disabled:opacity-50"
+                >
+                  {creating ? 'Creating...' : 'Create Staff Access'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </LightningShell>
   );
 }
