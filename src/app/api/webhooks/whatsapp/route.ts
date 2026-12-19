@@ -46,7 +46,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: 'No message/phone in payload' });
   }
 
-  const branch = await prisma.branch.findFirst({ where: { code: 'MELBOURNE' } });
+  const branch =
+    (await prisma.branch.findFirst({ where: { code: { startsWith: 'MELBOURNE' } } })) ||
+    (await prisma.branch.findFirst());
   if (!branch) return NextResponse.json({ error: 'Default branch missing' }, { status: 500 });
 
   const parts = senderName.trim().split(/\s+/);

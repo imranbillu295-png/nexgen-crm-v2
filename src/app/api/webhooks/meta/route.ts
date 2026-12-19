@@ -22,12 +22,56 @@ export async function GET(req: NextRequest) {
 // Meta Lead Ads Capture (POST)
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const branch = await prisma.branch.findFirst({ where: { code: 'MELBOURNE' } });
+  const branch =
+    (await prisma.branch.findFirst({ where: { code: { startsWith: 'MELBOURNE' } } })) ||
+    (await prisma.branch.findFirst());
   if (!branch) return NextResponse.json({ error: 'Default branch missing' }, { status: 500 });
 
-  const firstName = toTitleCase(body.firstName || body.full_name?.split(' ')[0] || 'Meta');
-  const lastName = toTitleCase(body.lastName || body.full_name?.split(' ').slice(1).join(' ') || 'Lead');
-  const source = String(body.platform || 'Facebook');
+  let rawFullName = body.full_name || '';
+  let rawFirstName = body.firstName || '';
+  let rawLastName = body.lastName || '';
+  let rawEmail = body.email || '';
+  let rawPhone = body.phone || body.phone_number || '';
+  let rawNotes = body.notes || '';
+  const source = String(body.platform || (body?.entry?.[0] ? 'Facebook' : 'Facebook'));
+
+  // Handle real Meta Lead Ads Webhook payload (contains leadgen_id)
+  const leadgenValue = body?.entry?.[0]?.changes?.[0]?.value;
+  const leadgenId = leadgenValue?.leadgen_id;
+  if (leadgenId) {
+    const pageToken = process.env.META_PAGE_ACCESS_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+    if (pageToken) {
+      try {
+        const graphRes = await fetch(
+          `https://graph.facebook.com/v20.0/${leadgenId}?fields=full_name,email,phone_number,field_data&access_token=${encodeURIComponent(pageToken)}`
+        );
+        if (graphRes.ok) {
+          const leadData = await graphRes.json();
+          const fieldMap: Record<string, string> = {};
+          if (Array.isArray(leadData.field_data)) {
+            for (const f of leadData.field_data) {
+              if (f?.name && Array.isArray(f.values) && f.values[0]) {
+                fieldMap[String(f.name).toLowerCase()] = String(f.values[0]);
+              }
+            }
+          }
+          rawFullName = leadData.full_name || fieldMap.full_name || fieldMap.name || rawFullName;
+          rawFirstName = fieldMap.first_name || rawFirstName;
+          rawLastName = fieldMap.last_name || rawLastName;
+          rawEmail = leadData.email || fieldMap.email || rawEmail;
+          rawPhone = leadData.phone_number || fieldMap.phone_number || fieldMap.phone || rawPhone;
+          rawNotes = `Meta Leadgen ID: ${leadgenId}` + (fieldMap.course || fieldMap.visa ? ` (${fieldMap.course || fieldMap.visa})` : '');
+        }
+      } catch (err) {
+        console.warn('Meta Graph API lead fetch failed:', err);
+      }
+    } else {
+      rawNotes = `Meta Leadgen ID: ${leadgenId} (Set META_PAGE_ACCESS_TOKEN to fetch contact details)`;
+    }
+  }
+
+  const firstName = toTitleCase(rawFirstName || rawFullName.split(' ')[0] || 'Meta');
+  const lastName = toTitleCase(rawLastName || rawFullName.split(' ').slice(1).join(' ') || 'Lead');
 
   const interestedIn = String(body.interestedIn || 'Admission');
   const [ai, config] = await Promise.all([
@@ -37,7 +81,7 @@ export async function POST(req: NextRequest) {
       source,
       interestedIn,
       visaSubclass: body.visaSubclass,
-      notes: body.notes,
+      notes: rawNotes,
     }),
     getAutomationConfig(),
   ]);
@@ -48,14 +92,14 @@ export async function POST(req: NextRequest) {
     data: {
       firstName,
       lastName,
-      email: toLowerEmail(body.email),
-      phone: String(body.phone || '+61 400 000 000'),
+      email: toLowerEmail(rawEmail),
+      phone: String(rawPhone || '+61 400 000 000'),
       source,
       status: 'NEW',
       priority: ai.priority === 'High' ? 'High' : 'Medium',
       interestedIn,
       visaSubclass: body.visaSubclass || '500',
-      notes: body.notes ? toTitleCase(body.notes) : 'Captured via Meta Lead Ads Webhook.',
+      notes: rawNotes ? toTitleCase(rawNotes) : 'Captured via Meta Lead Ads Webhook.',
       aiScore: ai.score,
       aiPriority: ai.priority,
       aiFollowUpDraft: ai.followUpDraft,
