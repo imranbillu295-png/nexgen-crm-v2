@@ -25,6 +25,7 @@ import {
   X,
   Send,
   Bell,
+  DollarSign,
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
@@ -68,6 +69,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/social-integrations', label: 'Social Integrations', icon: Share2 },
       { href: '/automations', label: 'Automations', icon: Zap },
       { href: '/admin/users', label: 'Users & Access', icon: Users, superAdminOnly: true },
+      { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
     ],
   },
 ];
