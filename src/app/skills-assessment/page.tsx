@@ -186,6 +186,59 @@ export default function SkillsAssessmentPage() {
 
   const openNew = () => {
     setEditingId(null);
+    setForm((prev) => ({
+      ...prev,
+      firstName: '',
+      lastName: '',
+      phone: '',
+      email: '',
+      dob: '',
+      passportNumber: '',
+      nationality: 'India',
+      countryOfResidence: 'Australia',
+      address: '',
+      assignedOfficer: 'ADMIN',
+      status: 'Working',
+      nextFollowUpDate: '',
+      referenceNo: '',
+      submittedDate: '',
+      outcomeDate: '',
+      outcome: 'Pending',
+      outcomeLetterRef: '',
+      outcomeExpiry: '',
+      priorityProcessing: false,
+      priorityFee: 0,
+      portalUrl: '',
+      portalUsername: '',
+      portalPassword: '',
+      securityQA: '',
+      linkedinUrl: '',
+      visaSubclass: '485',
+      visaExpiry: '',
+      englishTestType: 'PTE',
+      englishTestDate: '',
+      overallScore: '',
+      listeningScore: '',
+      readingScore: '',
+      writingScore: '',
+      speakingScore: '',
+      trfNumber: '',
+      totalCharges: 0,
+      authorityFee: 0,
+      amountPaid: 0,
+      paymentStatus: 'Unpaid',
+      paymentDueDate: '',
+      invoiceNumber: '',
+      notes: '',
+    }));
+    setQualifications([
+      { level: 'Bachelor Degree', courseTitle: '', institution: '', country: 'Australia', startDate: '', completionDate: '', gpa: '', cricos: '', notes: '' },
+    ]);
+    setWorkExperience([
+      { employer: '', jobTitle: '', country: 'Australia', startDate: '', endDate: '', hoursPerWeek: '38', type: 'Full-time', duties: '', referee: '' },
+    ]);
+    setReminders([]);
+    setFollowUpLogs([]);
     selectAuthority('ACS');
     setShowModal(true);
   };
@@ -240,8 +293,16 @@ export default function SkillsAssessmentPage() {
       invoiceNumber: row.invoiceNumber || '',
       notes: row.notes || '',
     });
-    setQualifications(safeParse(row.qualifications, qualifications));
-    setWorkExperience(safeParse(row.workExperience, workExperience));
+    setQualifications(
+      safeParse(row.qualifications, [
+        { level: 'Bachelor Degree', courseTitle: '', institution: '', country: 'Australia', startDate: '', completionDate: '', gpa: '', cricos: '', notes: '' },
+      ])
+    );
+    setWorkExperience(
+      safeParse(row.workExperience, [
+        { employer: '', jobTitle: '', country: 'Australia', startDate: '', endDate: '', hoursPerWeek: '38', type: 'Full-time', duties: '', referee: '' },
+      ])
+    );
     setDocChecklist(
       safeParse(
         row.documentChecklist,

@@ -37,14 +37,33 @@ interface MigrationRow {
   firstName: string | null;
   middleName: string | null;
   lastName: string | null;
+  dob?: string | null;
+  gender?: string | null;
+  maritalStatus?: string | null;
+  nationality?: string | null;
   email: string | null;
   mobile: string | null;
+  alternatePhone?: string | null;
+  passportNumber?: string | null;
+  passportCountry?: string | null;
+  passportExpiryDate?: string | null;
+  idType?: string | null;
+  idNumber?: string | null;
+  immiUsername?: string | null;
+  immiPassword?: string | null;
   onshoreStatus: string;
   stage: string;
   paymentStatus: string;
   fullCharges: number;
   depositPaid: number;
   paymentMode: string | null;
+  paymentDate?: string | null;
+  paymentNotes?: string | null;
+  addressHistory?: string | null;
+  employmentHistory?: string | null;
+  spouseDetails?: string | null;
+  dependents?: string | null;
+  documentChecklist?: string | null;
   caseNotes: string | null;
   caseOfficerName: string | null;
   createdAt: string;
@@ -189,6 +208,14 @@ export default function MigrationPage() {
   };
 
   const openEdit = (c: MigrationRow) => {
+    const parseJson = <T,>(raw: string | null | undefined, fallback: T): T => {
+      if (!raw) return fallback;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return fallback;
+      }
+    };
     setEditingId(c.id);
     setForm((f) => ({
       ...f,
@@ -200,17 +227,51 @@ export default function MigrationPage() {
       visaRefusalDate: c.visaRefusalDate || '',
       visaLodgementDate: c.visaLodgementDate || '',
       trnNumber: c.trnNumber || '',
+      immiUsername: c.immiUsername || '',
+      immiPassword: c.immiPassword || '',
       caseOfficerName: c.caseOfficerName || staff[0]?.name || '',
       firstName: c.firstName || c.student.firstName || '',
       middleName: c.middleName || '',
       lastName: c.lastName || c.student.lastName || '',
+      dob: c.dob || '',
+      gender: c.gender || 'Male',
+      maritalStatus: c.maritalStatus || 'Single',
+      nationality: c.nationality || 'India',
       email: c.email || c.student.email || '',
       mobile: c.mobile || c.student.phone || '',
+      alternatePhone: c.alternatePhone || '',
+      passportNumber: c.passportNumber || '',
+      passportCountry: c.passportCountry || 'India',
+      passportExpiryDate: c.passportExpiryDate || '',
+      idType: c.idType || 'Driver License',
+      idNumber: c.idNumber || '',
       fullCharges: c.fullCharges ?? 550,
       depositPaid: c.depositPaid ?? 0,
       paymentMode: c.paymentMode || 'Bank Transfer',
+      paymentDate: c.paymentDate || '',
+      paymentNotes: c.paymentNotes || '',
       caseNotes: c.caseNotes || '',
     }));
+    setAddresses(parseJson(c.addressHistory, [EMPTY_ADDRESS()]));
+    setJobs(parseJson(c.employmentHistory, [EMPTY_JOB()]));
+    setSpouse(
+      parseJson(c.spouseDetails, {
+        firstName: '',
+        lastName: '',
+        dob: '',
+        nationality: 'India',
+        passportNumber: '',
+        email: '',
+        mobile: '',
+      })
+    );
+    setDependents(parseJson(c.dependents, []));
+    setChecklist(
+      parseJson(
+        c.documentChecklist,
+        MIGRATION_DOCUMENT_CHECKLIST.map((label) => ({ label, checked: false, fileName: '' }))
+      )
+    );
     setShowModal(true);
   };
 

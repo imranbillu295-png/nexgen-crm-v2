@@ -82,12 +82,16 @@ export default function AppointmentsPage() {
 
   const openEditAppt = (a: Appt) => {
     setEditingId(a.id);
+    const d = new Date(a.scheduledAt);
+    const localDt = isNaN(d.getTime())
+      ? ''
+      : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     setForm({
       clientName: a.clientName,
       clientPhone: a.clientPhone,
       mode: a.mode,
       staffName: a.staffName,
-      scheduledAt: new Date(a.scheduledAt).toISOString().slice(0, 16),
+      scheduledAt: localDt,
     });
     setShowNew(true);
   };
@@ -267,7 +271,7 @@ export default function AppointmentsPage() {
                   Cancel
                 </button>
                 <button type="submit" className="px-3 py-1.5 text-xs bg-[#0176D3] text-white rounded font-semibold">
-                  Book
+                  {editingId ? 'Save Changes' : 'Book'}
                 </button>
               </div>
             </form>

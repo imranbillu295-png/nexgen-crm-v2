@@ -33,6 +33,9 @@ interface JrpRow {
   candidateStatus: string;
   branchName: string;
   nextFollowUpDate: string | null;
+  highestQualification?: string | null;
+  englishTestType?: string | null;
+  state?: string | null;
   traUsername: string | null;
   traPassword: string | null;
   currentVisa: string;
@@ -159,6 +162,9 @@ export default function JrpPage() {
       candidateStatus: c.candidateStatus || 'Active',
       branchName: c.branchName || 'Melbourne',
       nextFollowUpDate: c.nextFollowUpDate || '',
+      highestQualification: c.highestQualification || QUALIFICATIONS[0],
+      englishTestType: c.englishTestType || ART_ENGLISH_TYPES[0],
+      state: c.state || AU_STATES[0],
       traUsername: c.traUsername || '',
       traPassword: c.traPassword || '',
       currentVisa: c.currentVisa || '485',

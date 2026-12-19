@@ -22,11 +22,17 @@ export default function ClientUploadPortalPage() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
+    setError('');
     const fd = new FormData();
     fd.append('file', file);
     fd.append('category', category);
     const res = await fetch(`/api/upload/${params.token}`, { method: 'POST', body: fd });
-    if (res.ok) setDone(true);
+    if (res.ok) {
+      setDone(true);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || 'Upload failed. Please try again.');
+    }
   };
 
   return (

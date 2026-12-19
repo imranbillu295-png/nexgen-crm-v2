@@ -32,7 +32,7 @@ export default function EnquiryPipelinePage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
 
   const load = async () => {
-    const res = await fetch('/api/enquiries');
+    const res = await fetch('/api/enquiries?includeConverted=true');
     if (res.ok) setEnquiries(await res.json());
   };
 

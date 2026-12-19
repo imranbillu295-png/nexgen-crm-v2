@@ -197,9 +197,15 @@ export default function StudentsAdmissionPage() {
       offerStatus: s.offerStatus || 'Conditional Offer',
       offerDate: s.offerDate || '',
       coeNumber: s.coeNumber || '',
-      coeStatus: s.coeStatus || 'Pending',
+      coeStatus: s.coeStatus
+        ? s.coeStatus.toUpperCase() === 'NA'
+          ? 'NA'
+          : s.coeStatus.charAt(0).toUpperCase() + s.coeStatus.slice(1).toLowerCase()
+        : 'Pending',
       coeDate: s.coeDate || '',
-      paymentStatus: s.paymentStatus || 'Pending',
+      paymentStatus: s.paymentStatus
+        ? s.paymentStatus.charAt(0).toUpperCase() + s.paymentStatus.slice(1).toLowerCase()
+        : 'Pending',
       applicationSentTo: s.applicationSentTo || '',
       applicationReceivedFrom: s.applicationReceivedFrom || '',
       processedBy: s.processedBy || '',

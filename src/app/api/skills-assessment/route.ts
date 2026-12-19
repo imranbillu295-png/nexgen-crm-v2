@@ -169,13 +169,20 @@ async function syncSkillsFollowUps(
   if (Array.isArray(followUpLogs)) {
     for (const log of followUpLogs) {
       if (!log?.summary?.trim()) continue;
+      const subject = `${authority} Skills Follow-up (${log.date || 'Today'})`;
+      const summary = log.summary.trim();
+      const exists = await prisma.communicationLog.findFirst({
+        where: { studentId, subject, summary },
+        select: { id: true },
+      });
+      if (exists) continue;
       await prisma.communicationLog.create({
         data: {
           studentId,
           channel: String(log.type || 'PHONE').toUpperCase(),
           direction: 'OUTBOUND',
-          subject: `${authority} Skills Follow-up (${log.date || 'Today'})`,
-          summary: log.summary.trim(),
+          subject,
+          summary,
           userId,
         },
       });

@@ -74,14 +74,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   let admissionStatus = body.admissionStatus;
   if (!admissionStatus && (body.coeStatus || body.offerStatus)) {
-    const coeStat = String(body.coeStatus || '');
-    const offStat = String(body.offerStatus || '');
-    if (coeStat === 'Enrolled') admissionStatus = 'Enrolled';
-    else if (coeStat === 'Cancelled') admissionStatus = 'Cancelled';
-    else if (coeStat === 'Deferred') admissionStatus = 'Deferred';
-    else if (coeStat === 'Received') admissionStatus = 'COE';
-    else if (offStat === 'VOE') admissionStatus = 'VOE';
-    else if (offStat === 'Conditional Offer') admissionStatus = 'Conditional Offer';
+    const coeStat = String(body.coeStatus || '').toLowerCase();
+    const offStat = String(body.offerStatus || '').toLowerCase();
+    if (coeStat === 'enrolled') admissionStatus = 'Enrolled';
+    else if (coeStat === 'cancelled') admissionStatus = 'Cancelled';
+    else if (coeStat === 'deferred') admissionStatus = 'Deferred';
+    else if (coeStat === 'received') admissionStatus = 'COE';
+    else if (offStat === 'voe') admissionStatus = 'VOE';
+    else if (offStat === 'conditional offer') admissionStatus = 'Conditional Offer';
   }
 
   const updated = await prisma.student.update({

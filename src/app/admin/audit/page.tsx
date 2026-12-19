@@ -1,12 +1,14 @@
 import { LightningShell } from '@/components/LightningShell';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { canAccessAudit } from '@/lib/rbac';
 import { redirect } from 'next/navigation';
 import { ClipboardList } from 'lucide-react';
 
 export default async function AuditPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/');
+  if (!canAccessAudit(user)) redirect('/dashboard?error=forbidden');
 
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: 'desc' },
