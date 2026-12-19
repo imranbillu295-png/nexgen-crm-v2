@@ -114,13 +114,13 @@ export default async function DashboardPage({
   const enquiriesByStatus = enquiriesStatusGroups.map((g) => ({ name: g.status, count: g._count._all }));
 
   const kpis = [
-    { label: 'Active Enquiries', value: activeEnquiriesCount, href: '/enquiries', icon: Users, color: 'text-[#0176D3]' },
-    { label: 'Active Students', value: studentsCount, href: '/students', icon: GraduationCap, color: 'text-[#2E844A]' },
-    { label: 'Migration Cases', value: migrationsCount, href: '/migration', icon: Plane, color: 'text-[#5867E8]' },
-    { label: 'Pending CoE', value: pendingCoeCount, href: '/applications', icon: AlertTriangle, color: 'text-[#D4A843]' },
+    { label: 'Active Enquiries', value: activeEnquiriesCount, href: `/enquiries?month=${selectedMonth}`, icon: Users, color: 'text-[#0176D3]' },
+    { label: 'Active Students', value: studentsCount, href: `/students?month=${selectedMonth}`, icon: GraduationCap, color: 'text-[#2E844A]' },
+    { label: 'Migration Cases', value: migrationsCount, href: `/migration?month=${selectedMonth}`, icon: Plane, color: 'text-[#5867E8]' },
+    { label: 'Pending CoE', value: pendingCoeCount, href: `/applications?month=${selectedMonth}&coeStatus=PENDING`, icon: AlertTriangle, color: 'text-[#D4A843]' },
     { label: 'Open Tasks', value: openTasksCount, href: '/tasks', icon: CheckSquare, color: 'text-[#BA0517]' },
-    { label: 'ART Appeals', value: artCount, href: '/art', icon: Scale, color: 'text-[#032D60]' },
-    { label: 'TRA JRP Cases', value: jrpCount, href: '/jrp', icon: Briefcase, color: 'text-[#0176D3]' },
+    { label: 'ART Appeals', value: artCount, href: `/art?month=${selectedMonth}`, icon: Scale, color: 'text-[#032D60]' },
+    { label: 'TRA JRP Cases', value: jrpCount, href: `/jrp?month=${selectedMonth}`, icon: Briefcase, color: 'text-[#0176D3]' },
     { label: "Today's Appointments", value: appointmentsTodayCount, href: '/appointments', icon: Calendar, color: 'text-[#2E844A]' },
   ];
 

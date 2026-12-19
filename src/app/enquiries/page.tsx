@@ -6,7 +6,7 @@ import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/M
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
 import { useEffect, useState } from 'react';
-import { Plus, Download, Sparkles, GitBranch, X, Trash2, Pencil } from 'lucide-react';
+import { Plus, Download, GitBranch, X, Trash2, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import {
   GENDERS,
@@ -96,6 +96,8 @@ export default function EnquiriesPage() {
   };
 
   useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get('month');
+    if (m) setMonthFilter(m);
     load();
   }, []);
 
@@ -232,8 +234,6 @@ export default function EnquiriesPage() {
                 <th className="p-3">Source / Priority</th>
                 <th className="p-3">Category / Visa</th>
                 <th className="p-3">Counsellor</th>
-                <th className="p-3">Claude AI Score</th>
-                <th className="p-3">Status</th>
                 <th className="p-3">1-Click Convert</th>
                 <th className="p-3">Actions</th>
               </tr>
@@ -259,17 +259,6 @@ export default function EnquiriesPage() {
                   </td>
                   <td className="p-3">{e.assignedTo?.name || '--'}</td>
                   <td className="p-3">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#A67919] font-bold">
-                      <Sparkles className="w-3 h-3" />
-                      {e.aiScore ?? '--'}/100 ({e.aiPriority ?? 'Medium'})
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    <span className="px-2 py-0.5 rounded bg-slate-100 font-semibold text-[11px]">
-                      {e.status}
-                    </span>
-                  </td>
-                  <td className="p-3">
                     <select
                       defaultValue=""
                       onChange={(ev) => {
@@ -282,7 +271,7 @@ export default function EnquiriesPage() {
                           | '';
                         if (val) convertLead(e.id, val);
                       }}
-                      className="border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 font-medium rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-[#C59326] cursor-pointer"
+                      className="border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-slate-300 cursor-pointer"
                     >
                       <option value="" disabled className="bg-white text-slate-500">
                         Send to Module...

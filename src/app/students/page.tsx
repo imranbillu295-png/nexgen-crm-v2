@@ -146,8 +146,11 @@ export default function StudentsAdmissionPage() {
   };
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q') || '';
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q') || '';
+    const m = params.get('month');
     if (q) setMonthFilter('ALL');
+    else if (m) setMonthFilter(m);
     load(activeTab);
   }, [activeTab]);
 
@@ -333,6 +336,7 @@ export default function StudentsAdmissionPage() {
                     <Link href={`/students/${s.id}`} className="hover:underline">
                       {s.firstName} {s.lastName}
                     </Link>
+                    <div className="text-[11px] font-normal text-slate-500 mt-0.5">{s.phone}</div>
                   </td>
                   <td className="p-3">
                     <div className="font-semibold">{s.courseName || '--'}</div>

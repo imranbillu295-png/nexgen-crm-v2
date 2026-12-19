@@ -123,6 +123,8 @@ export default function ArtPage() {
   };
 
   useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get('month');
+    if (m) setMonthFilter(m);
     load();
   }, []);
 

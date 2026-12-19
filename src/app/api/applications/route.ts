@@ -7,7 +7,10 @@ import { sendCoeReceivedOnboarding } from '@/lib/onboardingAutomation';
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const branchWhere =
+    user.role === 'SUPER_ADMIN' || !user.branchId ? {} : { student: { branchId: user.branchId } };
   const items = await prisma.application.findMany({
+    where: branchWhere,
     include: { student: true, provider: true, course: true, intake: true },
     orderBy: { updatedAt: 'desc' },
   });

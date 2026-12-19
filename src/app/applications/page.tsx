@@ -4,6 +4,7 @@ import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { FileText, Trash2 } from 'lucide-react';
+import { MonthFilterBar, matchesMonth } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import type { SessionUser } from '@/lib/rbac';
 
@@ -13,6 +14,7 @@ interface AppRow {
   coeStatus: string;
   tuitionStatus: string;
   referenceNo: string | null;
+  createdAt: string;
   student: { firstName: string; lastName: string; studentCode: string };
   provider: { name: string };
   course: { name: string };
@@ -24,6 +26,8 @@ export default function ApplicationsPage() {
   const user = session?.user as SessionUser | undefined;
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
   const [apps, setApps] = useState<AppRow[]>([]);
+  const [coeFilter, setCoeFilter] = useState('ALL');
+  const [monthFilter, setMonthFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
@@ -33,6 +37,11 @@ export default function ApplicationsPage() {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const coe = params.get('coeStatus');
+    const m = params.get('month');
+    if (coe) setCoeFilter(coe.toUpperCase());
+    if (m) setMonthFilter(m);
     load();
   }, []);
 
@@ -51,15 +60,51 @@ export default function ApplicationsPage() {
     load();
   };
 
+  const filteredApps = apps.filter((a) => {
+    if (coeFilter !== 'ALL' && a.coeStatus.toUpperCase() !== coeFilter) return false;
+    return matchesMonth(a.createdAt, monthFilter);
+  });
+
   return (
     <LightningShell>
       <div className="space-y-4">
-        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
-          <div className="text-xs font-semibold text-[#0176D3] uppercase">College Operations</div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[#0176D3]" /> Applications &amp; CoE Tracker
-          </h1>
+        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[#0176D3] uppercase">College Operations</div>
+            <h1 className="text-xl font-bold flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[#0176D3]" /> Applications &amp; CoE Tracker ({filteredApps.length})
+            </h1>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {['ALL', 'PENDING', 'RECEIVED', 'CANCELLED'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => {
+                  setCoeFilter(st);
+                  setPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                  coeFilter === st
+                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                    : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-slate-50'
+                }`}
+              >
+                {st === 'ALL' ? 'All CoE' : `CoE: ${st}`}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <MonthFilterBar
+          items={apps}
+          getDate={(a) => a.createdAt}
+          selectedMonth={monthFilter}
+          onSelectMonth={(m) => {
+            setMonthFilter(m);
+            setPage(1);
+          }}
+        />
 
         <div className="bg-white border border-[#DDDBDA] rounded-lg shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -76,7 +121,7 @@ export default function ApplicationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
-              {paginate(apps, page, pageSize).map((a) => (
+              {paginate(filteredApps, page, pageSize).map((a) => (
                 <tr key={a.id} className="hover:bg-[#F8FAFC]">
                   <td className="p-3 font-mono font-semibold">{a.referenceNo || '--'}</td>
                   <td className="p-3 font-bold text-[#032D60]">
@@ -157,7 +202,7 @@ export default function ApplicationsPage() {
         </div>
 
         <PaginationBar
-          total={apps.length}
+          total={filteredApps.length}
           page={page}
           pageSize={pageSize}
           onPageChange={setPage}
