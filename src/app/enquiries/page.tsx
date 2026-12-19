@@ -248,10 +248,7 @@ export default function EnquiriesPage() {
                   <td className="p-3 font-bold text-[#0F172A]">
                     {e.firstName} {e.lastName}
                   </td>
-                  <td className="p-3">
-                    <div>{e.phone}</div>
-                    <div className="text-slate-400">{e.email}</div>
-                  </td>
+                  <td className="p-3 font-medium text-slate-800">{e.phone}</td>
                   <td className="p-3">
                     <div>{e.source}</div>
                     <div className="text-[10px] font-bold text-[#A67919]">{e.priority}</div>
@@ -285,16 +282,16 @@ export default function EnquiriesPage() {
                           | '';
                         if (val) convertLead(e.id, val);
                       }}
-                      className="border border-[#EAB308]/45 bg-[#FEF9E7] hover:bg-[#FEF3C7] text-[#854D0E] font-semibold rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-[#CA8A04] cursor-pointer shadow-sm"
+                      className="border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 font-medium rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-[#C59326] cursor-pointer"
                     >
-                      <option value="" disabled>
+                      <option value="" disabled className="bg-white text-slate-500">
                         Send to Module...
                       </option>
-                      <option value="ADMISSION">Admission</option>
-                      <option value="MIGRATION">Migration</option>
-                      <option value="ART">ART</option>
-                      <option value="JRP">JRP</option>
-                      <option value="SKILLS_ASSESSMENT">Skills Assessment</option>
+                      <option value="ADMISSION" className="bg-white text-slate-700">Admission</option>
+                      <option value="MIGRATION" className="bg-white text-slate-700">Migration</option>
+                      <option value="ART" className="bg-white text-slate-700">ART</option>
+                      <option value="JRP" className="bg-white text-slate-700">JRP</option>
+                      <option value="SKILLS_ASSESSMENT" className="bg-white text-slate-700">Skills Assessment</option>
                     </select>
                   </td>
                   <td className="p-3">
