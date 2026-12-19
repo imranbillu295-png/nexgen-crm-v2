@@ -130,7 +130,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    router.push(`/students?q=${encodeURIComponent(searchQuery.trim())}`);
+    router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   const askCopilot = async (e: React.FormEvent) => {

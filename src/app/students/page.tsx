@@ -146,6 +146,8 @@ export default function StudentsAdmissionPage() {
   };
 
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q') || '';
+    if (q) setMonthFilter('ALL');
     load(activeTab);
   }, [activeTab]);
 
