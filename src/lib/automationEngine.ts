@@ -11,6 +11,7 @@ export interface AutopilotResult {
   enquiryFollowUpTasks: number;
   staleLeadTasks: number;
   missingDocChasers: number;
+  googleReviewRequests: number;
   remindersDispatched: number;
   skippedDuplicates: number;
   createdTitles: string[];
@@ -27,6 +28,7 @@ export async function runFullAutopilot(branchId?: string | null): Promise<Autopi
   let enquiryFollowUpTasks = 0;
   let staleLeadTasks = 0;
   let missingDocChasers = 0;
+  let googleReviewRequests = 0;
   let remindersDispatched = 0;
 
   const now = new Date();
@@ -470,6 +472,77 @@ export async function runFullAutopilot(branchId?: string | null): Promise<Autopi
     }
   }
 
+  // 11. Automated Google Review Request (3 days after CoE Received or Visa Grant)
+  const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const reviewUrl = process.env.GOOGLE_REVIEW_URL || 'https://g.page/r/nexgen-consultants/review';
+
+  const onboardedLogs = await prisma.auditLog.findMany({
+    where: {
+      entity: 'AutomationReminder',
+      OR: [
+        { entityId: { startsWith: 'ONBOARD_COE_' } },
+        { entityId: { startsWith: 'ONBOARD_VISA_' } },
+      ],
+      createdAt: { lte: threeDaysAgo, gte: thirtyDaysAgo },
+    },
+  });
+
+  for (const log of onboardedLogs) {
+    if (!log.entityId) continue;
+    const revKey = `GOOGLE_REVIEW_${log.entityId}`;
+    const alreadySent = await prisma.auditLog.findFirst({
+      where: { entity: 'AutomationReminder', entityId: revKey },
+    });
+    if (alreadySent) continue;
+
+    let studentInfo: { id: string; firstName: string; lastName: string; phone: string; email: string | null; branchId: string } | null = null;
+    if (log.entityId.startsWith('ONBOARD_COE_')) {
+      const sid = log.entityId.replace('ONBOARD_COE_', '');
+      studentInfo = await prisma.student.findUnique({
+        where: { id: sid },
+        select: { id: true, firstName: true, lastName: true, phone: true, email: true, branchId: true },
+      });
+    } else if (log.entityId.startsWith('ONBOARD_VISA_')) {
+      const mid = log.entityId.replace('ONBOARD_VISA_', '');
+      const mig = await prisma.migrationCase.findUnique({
+        where: { id: mid },
+        include: { student: { select: { id: true, firstName: true, lastName: true, phone: true, email: true, branchId: true } } },
+      });
+      if (mig?.student) {
+        studentInfo = {
+          ...mig.student,
+          firstName: mig.firstName || mig.student.firstName,
+          phone: mig.mobile || mig.student.phone,
+          email: mig.email || mig.student.email,
+        };
+      }
+    }
+
+    if (!studentInfo) continue;
+    if (branchId && studentInfo.branchId !== branchId) continue;
+
+    await dispatchClientNotification({
+      phone: studentInfo.phone,
+      email: studentInfo.email,
+      studentId: studentInfo.id,
+      subject: `Share Your Experience with NexGen Consultants!`,
+      message: `Hi ${studentInfo.firstName}, we hope you're celebrating your recent milestone with NexGen Education & Migration Consultants! If you loved our service, please take 30 seconds to leave us a quick Google Review: ${reviewUrl} — it means a lot to our team!`,
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userName: 'AUTOPILOT',
+        action: 'REMINDER',
+        entity: 'AutomationReminder',
+        entityId: revKey,
+        details: `3-day Google Review request sent to ${studentInfo.firstName} ${studentInfo.lastName}`,
+      },
+    });
+    googleReviewRequests++;
+    remindersDispatched++;
+  }
+
   return {
     paymentAndCoeTasks: followUp.createdCount,
     visaExpiryTasks,
@@ -478,6 +551,7 @@ export async function runFullAutopilot(branchId?: string | null): Promise<Autopi
     enquiryFollowUpTasks,
     staleLeadTasks,
     missingDocChasers,
+    googleReviewRequests,
     remindersDispatched,
     skippedDuplicates,
     createdTitles,
