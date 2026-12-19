@@ -6,9 +6,13 @@ export default withAuth(
     const token = req.nextauth.token;
     const { pathname } = req.nextUrl;
 
+    const isStrictSuperAdmin =
+      token?.role === 'SUPER_ADMIN' &&
+      String(token?.email || '').toLowerCase() !== 'ali@nexgenconsultants.com.au';
+
     if (
       (pathname.startsWith('/admin/financials') || pathname.startsWith('/admin/users')) &&
-      token?.role !== 'SUPER_ADMIN'
+      !isStrictSuperAdmin
     ) {
       return NextResponse.redirect(new URL('/dashboard?error=forbidden', req.url));
     }

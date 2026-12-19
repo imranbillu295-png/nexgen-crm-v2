@@ -32,7 +32,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { SessionUser } from '@/lib/rbac';
+import { isSuperAdmin, type SessionUser } from '@/lib/rbac';
 
 interface NavItem {
   href: string;
@@ -295,7 +295,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                   {group.items
                     .filter(
                       (item) =>
-                        (!item.superAdminOnly || user?.role === 'SUPER_ADMIN') &&
+                        (!item.superAdminOnly || isSuperAdmin(user)) &&
                         (!item.adminOnly || user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER')
                     )
                     .map((item) => {

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { LightningShell } from '@/components/LightningShell';
 import { Users, ShieldAlert, AlertTriangle, CheckCircle2, UserX, UserCheck, UserPlus, X, Trash2 } from 'lucide-react';
-import type { SessionUser } from '@/lib/rbac';
+import { isSuperAdmin as checkStrictSuperAdmin, type SessionUser } from '@/lib/rbac';
 
 interface BranchOption {
   id: string;
@@ -28,7 +28,7 @@ const ROLES = ['SUPER_ADMIN', 'BRANCH_MANAGER', 'COUNSELLOR', 'VISA_OFFICER', 'F
 export default function AdminUsersPage() {
   const { data: session, status: sessionStatus } = useSession();
   const currentUser = session?.user as SessionUser | undefined;
-  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const isSuperAdmin = checkStrictSuperAdmin(currentUser);
 
   const [users, setUsers] = useState<UserRow[]>([]);
   const [branches, setBranches] = useState<BranchOption[]>([]);

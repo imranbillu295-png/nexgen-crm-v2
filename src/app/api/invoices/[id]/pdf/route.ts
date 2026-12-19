@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { canAccessFinancials } from '@/lib/rbac';
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!canAccessFinancials(user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

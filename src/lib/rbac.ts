@@ -22,16 +22,18 @@ export const ROLE_LABELS: Record<Role, string> = {
   VISA_OFFICER: 'Visa Officer',
 };
 
-export function isSuperAdmin(user?: SessionUser | null): boolean {
-  return user?.role === 'SUPER_ADMIN';
+export function isSuperAdmin(user?: { role?: string | null; email?: string | null } | null): boolean {
+  if (!user) return false;
+  if (String(user.email || '').toLowerCase() === 'ali@nexgenconsultants.com.au') return false;
+  return user.role === 'SUPER_ADMIN';
 }
 
 export function isAdminRole(user?: SessionUser | null): boolean {
   return user?.role === 'SUPER_ADMIN' || user?.role === 'BRANCH_MANAGER';
 }
 
-export function canAccessFinancials(user?: SessionUser | null): boolean {
-  return user?.role === 'SUPER_ADMIN';
+export function canAccessFinancials(user?: { role?: string | null; email?: string | null } | null): boolean {
+  return isSuperAdmin(user);
 }
 
 export function canAccessAudit(user?: SessionUser | null): boolean {

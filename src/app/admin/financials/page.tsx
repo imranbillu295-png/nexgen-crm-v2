@@ -2,6 +2,8 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { canAccessFinancials, type SessionUser } from '@/lib/rbac';
 import {
   DollarSign,
   FileDown,
@@ -11,6 +13,7 @@ import {
   Landmark,
   X,
   TrendingUp,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   BarChart,
@@ -86,6 +89,10 @@ const AU_BANKS = [
 ];
 
 export default function FinancialsPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const currentUser = session?.user as SessionUser | undefined;
+  const allowed = canAccessFinancials(currentUser);
+
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [summary, setSummary] = useState<Summary>({
     totalBilled: 0,
@@ -149,8 +156,22 @@ export default function FinancialsPage() {
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    if (allowed) load();
+  }, [allowed]);
+
+  if (sessionStatus !== 'loading' && !allowed) {
+    return (
+      <LightningShell>
+        <div className="bg-white border border-rose-200 rounded-xl p-8 text-center max-w-lg mx-auto mt-10 shadow-sm">
+          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-3" />
+          <h1 className="text-lg font-bold text-slate-900">Super Admin Only</h1>
+          <p className="text-xs text-slate-600 mt-1">
+            Invoices &amp; Financials are restricted to Super Admin accounts.
+          </p>
+        </div>
+      </LightningShell>
+    );
+  }
 
   const saveInvoice = async (e: React.FormEvent) => {
     e.preventDefault();

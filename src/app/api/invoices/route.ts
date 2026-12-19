@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { canAccessFinancials } from '@/lib/rbac';
 import { toTitleCase } from '@/lib/format';
 
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || !canAccessFinancials(user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -51,7 +52,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || !canAccessFinancials(user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || !canAccessFinancials(user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -159,7 +160,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || !canAccessFinancials(user)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

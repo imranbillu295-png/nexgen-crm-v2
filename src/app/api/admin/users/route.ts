@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { isSuperAdmin } from '@/lib/rbac';
 import bcrypt from 'bcryptjs';
 import { toLowerEmail, toTitleCase } from '@/lib/format';
 
@@ -9,7 +10,7 @@ const VALID_ROLES = ['SUPER_ADMIN', 'BRANCH_MANAGER', 'COUNSELLOR', 'FRONT_DESK'
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SUPER_ADMIN') {
+  if (!isSuperAdmin(user)) {
     return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
   }
 
@@ -39,7 +40,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SUPER_ADMIN') {
+  if (!isSuperAdmin(user)) {
     return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
   }
 
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SUPER_ADMIN') {
+  if (!isSuperAdmin(user)) {
     return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
   }
 
@@ -154,7 +155,7 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SUPER_ADMIN') {
+  if (!isSuperAdmin(user)) {
     return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
   }
 
