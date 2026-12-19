@@ -36,7 +36,7 @@ export function PaginationBar({
             onPageSizeChange(Number(e.target.value));
             onPageChange(1);
           }}
-          className="border border-[#DDDBDA] rounded px-2 py-1 text-[11px] bg-white font-semibold"
+          className="text-[11px] font-semibold min-w-[96px]"
         >
           <option value={15}>15 / page</option>
           <option value={20}>20 / page</option>

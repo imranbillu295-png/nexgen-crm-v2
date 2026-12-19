@@ -271,16 +271,16 @@ export default function EnquiriesPage() {
                           | '';
                         if (val) convertLead(e.id, val);
                       }}
-                      className="border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-slate-300 cursor-pointer"
+                      className="text-[11px] font-semibold min-w-[145px] w-full sm:w-auto"
                     >
-                      <option value="" disabled className="bg-white text-slate-500">
+                      <option value="" disabled>
                         Send to Module...
                       </option>
-                      <option value="ADMISSION" className="bg-white text-slate-700">Admission</option>
-                      <option value="MIGRATION" className="bg-white text-slate-700">Migration</option>
-                      <option value="ART" className="bg-white text-slate-700">ART</option>
-                      <option value="JRP" className="bg-white text-slate-700">JRP</option>
-                      <option value="SKILLS_ASSESSMENT" className="bg-white text-slate-700">Skills Assessment</option>
+                      <option value="ADMISSION">Admission</option>
+                      <option value="MIGRATION">Migration</option>
+                      <option value="ART">ART</option>
+                      <option value="JRP">JRP</option>
+                      <option value="SKILLS_ASSESSMENT">Skills Assessment</option>
                     </select>
                   </td>
                   <td className="p-3">
