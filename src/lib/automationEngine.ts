@@ -475,7 +475,7 @@ export async function runFullAutopilot(branchId?: string | null): Promise<Autopi
   // 11. Automated Google Review Request (3 days after CoE Received or Visa Grant)
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-  const reviewUrl = process.env.GOOGLE_REVIEW_URL || 'https://g.page/r/nexgen-consultants/review';
+  const reviewUrl = process.env.GOOGLE_REVIEW_URL || 'https://share.google/zuhEIaVEQFEpbnGgv';
 
   const onboardedLogs = await prisma.auditLog.findMany({
     where: {
