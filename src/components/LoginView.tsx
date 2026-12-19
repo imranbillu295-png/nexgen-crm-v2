@@ -212,6 +212,10 @@ export function LoginView() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
+                  data-nocaps="true"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
