@@ -150,3 +150,47 @@ export async function PATCH(req: NextRequest) {
 
   return NextResponse.json(updated);
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (user.role !== 'SUPER_ADMIN') {
+    return NextResponse.json({ error: 'Forbidden: Super Admin only' }, { status: 403 });
+  }
+
+  const targetId = req.nextUrl.searchParams.get('id');
+  if (!targetId) return NextResponse.json({ error: 'User id required' }, { status: 400 });
+  if (targetId === user.id) {
+    return NextResponse.json({ error: 'Cannot delete your own Super Admin account' }, { status: 400 });
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetId },
+    select: { id: true, name: true, email: true },
+  });
+  if (!target) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+
+  await prisma.$transaction([
+    prisma.enquiry.updateMany({ where: { assignedToId: targetId }, data: { assignedToId: null } }),
+    prisma.student.updateMany({ where: { counsellorId: targetId }, data: { counsellorId: null } }),
+    prisma.migrationCase.updateMany({ where: { officerId: targetId }, data: { officerId: null } }),
+    prisma.appointment.updateMany({ where: { staffId: targetId }, data: { staffId: null } }),
+    prisma.task.updateMany({ where: { assignedToId: targetId }, data: { assignedToId: null } }),
+    prisma.auditLog.updateMany({ where: { userId: targetId }, data: { userId: null } }),
+    prisma.communicationLog.updateMany({ where: { userId: targetId }, data: { userId: null } }),
+    prisma.user.delete({ where: { id: targetId } }),
+  ]);
+
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      userName: user.name,
+      action: 'DELETE',
+      entity: 'User',
+      entityId: target.id,
+      details: `Deleted staff account ${target.name} (${target.email})`,
+    },
+  });
+
+  return NextResponse.json({ ok: true });
+}

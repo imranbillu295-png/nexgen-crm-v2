@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { LightningShell } from '@/components/LightningShell';
-import { Users, ShieldAlert, AlertTriangle, CheckCircle2, UserX, UserCheck, UserPlus, X } from 'lucide-react';
+import { Users, ShieldAlert, AlertTriangle, CheckCircle2, UserX, UserCheck, UserPlus, X, Trash2 } from 'lucide-react';
 import type { SessionUser } from '@/lib/rbac';
 
 interface BranchOption {
@@ -111,6 +111,25 @@ export default function AdminUsersPage() {
     }
   };
 
+  const deleteStaff = async (u: UserRow) => {
+    if (!confirm(`Delete staff account "${u.name}" (${u.email}) permanently?`)) return;
+    setSavingId(u.id);
+    setBanner(null);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/users?id=${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Failed to delete user');
+      } else {
+        setBanner(`Deleted staff account: ${u.name} (${u.email}).`);
+        await load();
+      }
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   if (sessionStatus !== 'loading' && !isSuperAdmin) {
     return (
       <LightningShell>
@@ -147,7 +166,7 @@ export default function AdminUsersPage() {
             onClick={() => setShowAddModal(true)}
             className="bg-[#C59326] hover:bg-[#A67919] text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition"
           >
-            <UserPlus className="w-4 h-4" /> Add New Staff
+            <UserPlus className="w-4 h-4" /> Create Staff
           </button>
         </div>
 
@@ -241,26 +260,37 @@ export default function AdminUsersPage() {
                       </span>
                     </td>
                     <td className="p-3">
-                      <button
-                        type="button"
-                        disabled={savingId === u.id || u.id === currentUser?.id}
-                        onClick={() => updateUser(u.id, { active: !u.active })}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold disabled:opacity-40 ${
-                          u.active
-                            ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
-                      >
-                        {u.active ? (
-                          <>
-                            <UserX className="w-3.5 h-3.5" /> Deactivate
-                          </>
-                        ) : (
-                          <>
-                            <UserCheck className="w-3.5 h-3.5" /> Reactivate
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={savingId === u.id || u.id === currentUser?.id}
+                          onClick={() => updateUser(u.id, { active: !u.active })}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold disabled:opacity-40 ${
+                            u.active
+                              ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {u.active ? (
+                            <>
+                              <UserX className="w-3.5 h-3.5" /> Deactivate
+                            </>
+                          ) : (
+                            <>
+                              <UserCheck className="w-3.5 h-3.5" /> Reactivate
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete Staff"
+                          disabled={savingId === u.id || u.id === currentUser?.id}
+                          onClick={() => deleteStaff(u)}
+                          className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
