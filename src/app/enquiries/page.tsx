@@ -184,7 +184,7 @@ export default function EnquiriesPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#D97706] uppercase">Leads &amp; Enquiries</div>
+            <div className="text-xs font-semibold text-[#C59326] uppercase">Leads &amp; Enquiries</div>
             <h1 className="text-xl font-bold">Enquiries Directory ({enquiries.length})</h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -192,7 +192,7 @@ export default function EnquiriesPage() {
               href="/enquiries/pipeline"
               className="border border-[#DDDBDA] bg-white hover:bg-[#F3F3F3] px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
-              <GitBranch className="w-3.5 h-3.5 text-[#D97706]" />
+              <GitBranch className="w-3.5 h-3.5 text-[#C59326]" />
               Kanban Pipeline
             </Link>
             <a
@@ -205,7 +205,7 @@ export default function EnquiriesPage() {
             <button
               type="button"
               onClick={openCreate}
-              className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
+              className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               New Student Enquiry
@@ -254,7 +254,7 @@ export default function EnquiriesPage() {
                   </td>
                   <td className="p-3">
                     <div>{e.source}</div>
-                    <div className="text-[10px] font-bold text-[#B45309]">{e.priority}</div>
+                    <div className="text-[10px] font-bold text-[#A67919]">{e.priority}</div>
                   </td>
                   <td className="p-3">
                     <span className="font-semibold">{e.interestedIn}</span>
@@ -262,7 +262,7 @@ export default function EnquiriesPage() {
                   </td>
                   <td className="p-3">{e.assignedTo?.name || '--'}</td>
                   <td className="p-3">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#A67919] font-bold">
                       <Sparkles className="w-3 h-3" />
                       {e.aiScore ?? '--'}/100 ({e.aiPriority ?? 'Medium'})
                     </span>
@@ -338,7 +338,7 @@ export default function EnquiriesPage() {
               onSubmit={createEnquiry}
               className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
             >
-              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#D97706]">
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#C59326]">
                 <h2 className="text-base font-bold">
                   {editingId ? 'Edit Student Enquiry' : 'New Student Enquiry (19 Fields)'}
                 </h2>
@@ -457,7 +457,7 @@ export default function EnquiriesPage() {
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border border-[#DDDBDA] rounded-md bg-white">
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 text-xs bg-[#D97706] hover:bg-[#B45309] text-white font-semibold rounded-md">
+                <button type="submit" className="px-4 py-2 text-xs bg-[#C59326] hover:bg-[#A67919] text-white font-semibold rounded-md">
                   Save Enquiry &amp; AI Score
                 </button>
               </div>

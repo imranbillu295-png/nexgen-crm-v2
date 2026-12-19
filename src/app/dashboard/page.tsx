@@ -117,7 +117,7 @@ export default async function DashboardPage({
     { label: 'Active Enquiries', value: activeEnquiriesCount, href: '/enquiries', icon: Users, color: 'text-[#0176D3]' },
     { label: 'Active Students', value: studentsCount, href: '/students', icon: GraduationCap, color: 'text-[#2E844A]' },
     { label: 'Migration Cases', value: migrationsCount, href: '/migration', icon: Plane, color: 'text-[#5867E8]' },
-    { label: 'Pending CoE', value: pendingCoeCount, href: '/applications', icon: AlertTriangle, color: 'text-[#FE9339]' },
+    { label: 'Pending CoE', value: pendingCoeCount, href: '/applications', icon: AlertTriangle, color: 'text-[#D4A843]' },
     { label: 'Open Tasks', value: openTasksCount, href: '/tasks', icon: CheckSquare, color: 'text-[#BA0517]' },
     { label: 'ART Appeals', value: artCount, href: '/art', icon: Scale, color: 'text-[#032D60]' },
     { label: 'TRA JRP Cases', value: jrpCount, href: '/jrp', icon: Briefcase, color: 'text-[#0176D3]' },
@@ -130,8 +130,8 @@ export default async function DashboardPage({
     <LightningShell>
       <div className="space-y-5">
         {/* NexGen Navy + Amber Lightweight Hero Header */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#17253B] to-[#0B1324] border border-[#D97706]/50 border-l-4 border-l-[#D97706] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3 text-white">
-          <div className="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#D97706]/15 blur-3xl" />
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#17253B] to-[#0B1324] border border-[#C59326]/50 border-l-4 border-l-[#C59326] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3 text-white">
+          <div className="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#C59326]/15 blur-3xl" />
           <div className="relative z-10">
             <div className="text-xs font-semibold text-[#FCD34D] uppercase tracking-wider">
               Home • {cleanBranchCode}
@@ -143,7 +143,7 @@ export default async function DashboardPage({
           <div className="relative z-10 flex flex-wrap gap-2">
             <Link
               href="/enquiries/pipeline"
-              className="bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold px-3 py-2 rounded-md shadow-sm transition"
+              className="bg-[#C59326] hover:bg-[#A67919] text-white text-xs font-semibold px-3 py-2 rounded-md shadow-sm transition"
             >
               Open Lead Pipeline
             </Link>
@@ -159,7 +159,7 @@ export default async function DashboardPage({
         {/* Month Filter Bar */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#D97706]" /> Month:
+            <Calendar className="w-3.5 h-3.5 text-[#C59326]" /> Month:
           </span>
           <Link
             href="/dashboard?month=ALL"
@@ -177,7 +177,7 @@ export default async function DashboardPage({
               href={`/dashboard?month=${m.key}`}
               className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
                 selectedMonth === m.key
-                  ? 'bg-[#D97706] text-white border-[#D97706]'
+                  ? 'bg-[#C59326] text-white border-[#C59326]'
                   : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-[#FFFBEB]'
               }`}
             >

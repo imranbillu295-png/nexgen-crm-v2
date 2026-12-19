@@ -154,20 +154,20 @@ export function NotesStreamEditor({
   };
 
   return (
-    <div className="bg-white border border-[#F59E0B]/60 rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-[#D4A843]/60 rounded-xl shadow-sm overflow-hidden">
       {/* Soft Cream/Amber Header Strip */}
-      <div className="bg-[#FFFBEB] border-b border-[#F59E0B]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#FFFBEB] border-b border-[#D4A843]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="font-bold text-sm text-[#0F172A] flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#D97706]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#C59326]" />
           <span>{heading}</span>
-          {saving && <span className="text-[11px] font-medium text-[#B45309]">Saving...</span>}
+          {saving && <span className="text-[11px] font-medium text-[#A67919]">Saving...</span>}
         </div>
         <div className="flex items-center gap-1 bg-white border border-[#DDDBDA] rounded-lg p-0.5">
           <button
             type="button"
             onClick={() => setView('CARDS')}
             className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition ${
-              view === 'CARDS' ? 'bg-[#D97706] text-white' : 'text-slate-600 hover:bg-[#F8FAFC]'
+              view === 'CARDS' ? 'bg-[#C59326] text-white' : 'text-slate-600 hover:bg-[#F8FAFC]'
             }`}
           >
             <LayoutList className="w-3.5 h-3.5" /> Cards Stream
@@ -197,14 +197,14 @@ export function NotesStreamEditor({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Write a note... Tip: use [URGENT] or [FOLLOW-UP] for auto colored tags"
-              className="w-full border border-[#DDDBDA] rounded-lg p-3 text-xs focus:outline-none focus:border-[#D97706]"
+              className="w-full border border-[#DDDBDA] rounded-lg p-3 text-xs focus:outline-none focus:border-[#C59326]"
             />
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleAddNote}
                 disabled={saving || !draft.trim()}
-                className="bg-[#D97706] hover:bg-[#B45309] text-white px-3.5 py-1.5 rounded-md text-xs font-semibold disabled:opacity-50"
+                className="bg-[#C59326] hover:bg-[#A67919] text-white px-3.5 py-1.5 rounded-md text-xs font-semibold disabled:opacity-50"
               >
                 Add Note
               </button>
@@ -213,7 +213,7 @@ export function NotesStreamEditor({
                 onClick={insertDateTime}
                 className="bg-white border border-[#DDDBDA] hover:bg-[#FFFBEB] text-[#0F172A] px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
               >
-                <Clock className="w-3.5 h-3.5 text-[#D97706]" />
+                <Clock className="w-3.5 h-3.5 text-[#C59326]" />
                 Insert Current Date &amp; Time
               </button>
             </div>
@@ -221,11 +221,11 @@ export function NotesStreamEditor({
 
           {/* Timeline Cards (newest at top, left vertical line + amber dot) */}
           {notes.length > 0 ? (
-            <div className="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#F59E0B]/40">
+            <div className="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D4A843]/40">
               {notes.map((n, idx) => (
                 <div key={idx} className="relative bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg p-3 text-xs">
                   {/* Left Timeline Dot */}
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#D97706] ring-4 ring-white absolute -left-[17px] top-3.5" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#C59326] ring-4 ring-white absolute -left-[17px] top-3.5" />
 
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[11px] text-slate-400">
@@ -261,7 +261,7 @@ export function NotesStreamEditor({
                         data-nocaps="true"
                         value={editingBody}
                         onChange={(e) => setEditingBody(e.target.value)}
-                        className="w-full border border-[#D97706] rounded p-2 text-xs bg-white"
+                        className="w-full border border-[#C59326] rounded p-2 text-xs bg-white"
                       />
                       <div className="flex gap-1.5">
                         <button
@@ -301,7 +301,7 @@ export function NotesStreamEditor({
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             placeholder="All notes stored as a single text block separated by ---"
-            className="w-full border border-[#DDDBDA] rounded-lg p-3 text-xs font-mono focus:outline-none focus:border-[#D97706]"
+            className="w-full border border-[#DDDBDA] rounded-lg p-3 text-xs font-mono focus:outline-none focus:border-[#C59326]"
           />
           <div className="flex justify-end">
             <button

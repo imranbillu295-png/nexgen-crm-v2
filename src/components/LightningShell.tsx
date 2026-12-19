@@ -153,7 +153,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F3F3F3] text-[#181818] flex flex-col">
       {/* NexGen Navy Global Header */}
-      <header className="h-14 bg-[#0F172A] text-white px-4 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-md border-b-2 border-[#D97706]">
+      <header className="h-14 bg-[#0F172A] text-white px-4 flex items-center justify-between gap-4 sticky top-0 z-40 shadow-md border-b-2 border-[#C59326]">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -172,7 +172,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               <img src="/nexgen-logo.png" alt="NexGen CRM" className="h-7 w-auto object-contain" />
             </span>
           </Link>
-          <span className="hidden md:inline-block text-[10px] bg-[#D97706]/20 text-[#FCD34D] border border-[#D97706]/40 px-2 py-0.5 rounded-full font-semibold tracking-wide">
+          <span className="hidden md:inline-block text-[10px] bg-[#C59326]/20 text-[#FCD34D] border border-[#C59326]/40 px-2 py-0.5 rounded-full font-semibold tracking-wide">
             LIGHTNING EDITION
           </span>
         </div>
@@ -202,7 +202,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
           >
             <Bell className="w-4 h-4" />
             {notifs.length > 0 && (
-              <span className="absolute -top-1 -right-1 bg-[#D97706] text-white text-[10px] font-bold px-1.5 rounded-full">
+              <span className="absolute -top-1 -right-1 bg-[#C59326] text-white text-[10px] font-bold px-1.5 rounded-full">
                 {notifs.length}
               </span>
             )}
@@ -224,7 +224,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setNotifOpen(false)}
                     className="block p-2.5 text-xs hover:bg-[#FFFBEB]"
                   >
-                    <span className="text-[10px] font-bold text-[#D97706] mr-1.5">[{n.type}]</span>
+                    <span className="text-[10px] font-bold text-[#C59326] mr-1.5">[{n.type}]</span>
                     <span className="font-medium">{n.title}</span>
                   </Link>
                 ))}
@@ -238,7 +238,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setAiOpen(!aiOpen)}
-            className="flex items-center gap-1.5 bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold px-3 py-1.5 rounded-md transition"
+            className="flex items-center gap-1.5 bg-[#C59326] hover:bg-[#A67919] text-white text-xs font-semibold px-3 py-1.5 rounded-md transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Einstein AI</span>
@@ -340,7 +340,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                   {!collapsed && (
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0F172A] truncate">{user.name}</div>
-                      <div className="text-[10px] font-semibold text-[#B45309] truncate flex items-center gap-1">
+                      <div className="text-[10px] font-semibold text-[#A67919] truncate flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#2E844A] inline-block" />
                         {user.role} • {user.branchCode || 'GLOBAL'}
                       </div>
@@ -369,7 +369,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
       {/* Einstein AI Side Drawer */}
       {aiOpen && (
         <div className="fixed right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] bg-white border border-[#DDDBDA] rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden">
-          <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#D97706]">
+          <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#C59326]">
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Sparkles className="w-4 h-4 text-[#FCD34D]" />
               <span>NexGen Einstein AI (Claude)</span>
@@ -394,12 +394,12 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               placeholder="Ask Einstein AI..."
-              className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#D97706]"
+              className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#C59326]"
             />
             <button
               type="submit"
               disabled={aiLoading}
-              className="bg-[#D97706] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
+              className="bg-[#C59326] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

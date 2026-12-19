@@ -29,7 +29,7 @@ export function SalesPath({ stages, currentStage, onSelectStage, compact = false
                 isCompleted
                   ? 'bg-[#2E844A] text-white hover:bg-[#236B3B]'
                   : isCurrent
-                  ? 'bg-[#D97706] text-white ring-1 ring-[#D97706]/30'
+                  ? 'bg-[#C59326] text-white ring-1 ring-[#C59326]/30'
                   : 'bg-[#F3F3F3] text-[#444] hover:bg-[#E5E5E5]'
               }`}
             >

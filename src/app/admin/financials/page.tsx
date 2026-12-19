@@ -206,7 +206,7 @@ export default function FinancialsPage() {
         {/* Header */}
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#D97706] uppercase">
+            <div className="text-xs font-semibold text-[#C59326] uppercase">
               Company Revenue • Invoices • Bank Linking (SUPER_ADMIN)
             </div>
             <h1 className="text-xl font-bold flex items-center gap-2">
@@ -241,7 +241,7 @@ export default function FinancialsPage() {
                 setInvItems([{ description: 'Consultancy Processing Fee', quantity: 1, unitPrice: 550 }]);
                 setShowInvModal(true);
               }}
-              className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
+              className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> Create Invoice
             </button>
@@ -264,7 +264,7 @@ export default function FinancialsPage() {
           </div>
           <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
             <div className="text-xs text-slate-500 font-semibold">Pending / Due</div>
-            <div className="text-2xl font-bold text-[#B45309] mt-1">
+            <div className="text-2xl font-bold text-[#A67919] mt-1">
               ${summary.totalPending.toLocaleString()} AUD
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function FinancialsPage() {
         {/* Monthly Revenue Chart */}
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
           <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A] mb-3">
-            <TrendingUp className="w-4 h-4 text-[#D97706]" /> Monthly Company Revenue (Billed vs Collected)
+            <TrendingUp className="w-4 h-4 text-[#C59326]" /> Monthly Company Revenue (Billed vs Collected)
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -290,7 +290,7 @@ export default function FinancialsPage() {
                 <Legend />
                 <Bar dataKey="billed" name="Billed ($)" fill="#0F172A" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="collected" name="Collected ($)" fill="#2E844A" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="pending" name="Pending ($)" fill="#D97706" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" name="Pending ($)" fill="#C59326" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -325,7 +325,7 @@ export default function FinancialsPage() {
               <div key={inv.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2 text-xs">
                 <div className="flex flex-wrap justify-between items-center gap-2">
                   <div>
-                    <span className="font-mono font-bold text-[#B45309]">{inv.invoiceNumber}</span>
+                    <span className="font-mono font-bold text-[#A67919]">{inv.invoiceNumber}</span>
                     <span className="mx-2">•</span>
                     <span className="font-bold text-[#0F172A]">
                       {inv.student.firstName} {inv.student.lastName}
@@ -395,7 +395,7 @@ export default function FinancialsPage() {
         {/* Linked Bank Accounts Tab */}
         {tab === 'BANKS' && (
           <div className="space-y-3">
-            <div className="p-3 bg-[#FFFBEB] border border-[#F59E0B] rounded-lg text-xs text-[#92400E]">
+            <div className="p-3 bg-[#FFFBEB] border border-[#D4A843] rounded-lg text-xs text-[#92400E]">
               <strong>Australian Bank Linking (BSB + Account # + NPP PayID):</strong> Apne Australian business bank accounts (CBA, ANZ, Westpac, NAB, etc.) link karein aur har AUD Invoice payment ke saath reconcile karein. Live automatic Australian bank feed ke liye <strong>Basiq / Xero / Stripe AU</strong> connect kiya ja sakta hai.
             </div>
             <div className="grid md:grid-cols-2 gap-4">
@@ -517,7 +517,7 @@ export default function FinancialsPage() {
 
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowInvModal(false)} className="px-3 py-1.5 border rounded">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 bg-[#D97706] text-white rounded font-semibold">Save Invoice</button>
+                <button type="submit" className="px-4 py-1.5 bg-[#C59326] text-white rounded font-semibold">Save Invoice</button>
               </div>
             </form>
           </div>

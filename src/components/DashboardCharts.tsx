@@ -12,7 +12,7 @@ import {
   Cell,
 } from 'recharts';
 
-const COLORS = ['#D97706', '#0F172A', '#2E844A', '#F59E0B', '#64748B', '#B45309'];
+const COLORS = ['#C59326', '#0F172A', '#2E844A', '#D4A843', '#64748B', '#A67919'];
 
 export function DashboardCharts({
   enquiriesBySource,
@@ -31,7 +31,7 @@ export function DashboardCharts({
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="count" fill="#D97706" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" fill="#C59326" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

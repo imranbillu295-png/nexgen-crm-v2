@@ -254,9 +254,9 @@ export default function MigrationPage() {
       <div className="space-y-2.5">
         <div className="bg-white border border-[#DDDBDA] rounded-lg px-4 py-3 shadow-sm flex flex-wrap justify-between items-center gap-2">
           <div>
-            <div className="text-[11px] font-semibold text-[#D97706] uppercase">Migration &amp; Visas</div>
+            <div className="text-[11px] font-semibold text-[#C59326] uppercase">Migration &amp; Visas</div>
             <h1 className="text-lg font-bold flex items-center gap-2">
-              <Plane className="w-4 h-4 text-[#D97706]" /> Migration Cases ({cases.length})
+              <Plane className="w-4 h-4 text-[#C59326]" /> Migration Cases ({cases.length})
             </h1>
           </div>
           <button
@@ -265,7 +265,7 @@ export default function MigrationPage() {
               setEditingId(null);
               setShowModal(true);
             }}
-            className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
+            className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> New Migration Application
           </button>
@@ -301,7 +301,7 @@ export default function MigrationPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#B45309] border border-[#F59E0B]/40 px-1.5 py-0.5 rounded font-bold">
+                  <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#A67919] border border-[#D4A843]/40 px-1.5 py-0.5 rounded font-bold">
                     {c.caseNumber}
                   </span>
                   <span className="text-sm font-bold text-[#0F172A]">
@@ -363,7 +363,7 @@ export default function MigrationPage() {
               onSubmit={submitMigration}
               className="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
             >
-              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#D97706]">
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#C59326]">
                 <h2 className="text-base font-bold">
                   {editingId ? 'Edit Migration Application' : 'New Migration Application (~70 Fields)'}
                 </h2>
@@ -381,7 +381,7 @@ export default function MigrationPage() {
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
                 {/* 1. Visa Details (11) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     1. Visa Details (11)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -421,7 +421,7 @@ export default function MigrationPage() {
 
                 {/* 2. Personal Details (10) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     2. Personal Details (10)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -440,7 +440,7 @@ export default function MigrationPage() {
 
                 {/* 3. Identity Documents (5) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     3. Identity Documents (5)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
@@ -454,8 +454,8 @@ export default function MigrationPage() {
 
                 {/* 4. Address History — past 10 years (repeatable) */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#F59E0B]/40 pb-1 mb-3">
-                    <h3 className="font-bold text-sm text-[#B45309]">4. Address History — Past 10 Years</h3>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <h3 className="font-bold text-sm text-[#A67919]">4. Address History — Past 10 Years</h3>
                     <button type="button" onClick={() => setAddresses([...addresses, EMPTY_ADDRESS()])} className="text-xs bg-[#0F172A] text-white px-2.5 py-1 rounded font-semibold">
                       + Add Another Address
                     </button>
@@ -493,8 +493,8 @@ export default function MigrationPage() {
 
                 {/* 5. Employment History — past 10 years (repeatable) */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#F59E0B]/40 pb-1 mb-3">
-                    <h3 className="font-bold text-sm text-[#B45309]">5. Employment History — Past 10 Years</h3>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <h3 className="font-bold text-sm text-[#A67919]">5. Employment History — Past 10 Years</h3>
                     <button type="button" onClick={() => setJobs([...jobs, EMPTY_JOB()])} className="text-xs bg-[#0F172A] text-white px-2.5 py-1 rounded font-semibold">
                       + Add Another Employment
                     </button>
@@ -538,7 +538,7 @@ export default function MigrationPage() {
 
                 {/* 6. Spouse / Partner Details (7) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     6. Spouse / Partner Details (7)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -554,11 +554,11 @@ export default function MigrationPage() {
 
                 {/* 7. Children / Dependents */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#F59E0B]/40 pb-1 mb-3">
-                    <h3 className="font-bold text-sm text-[#B45309]">7. Children / Dependents</h3>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <h3 className="font-bold text-sm text-[#A67919]">7. Children / Dependents</h3>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setDependents([...dependents, { ...EMPTY_DEPENDENT(), type: 'Child' }])} className="text-xs bg-[#0F172A] text-white px-2.5 py-1 rounded font-semibold">+ Add Child</button>
-                      <button type="button" onClick={() => setDependents([...dependents, { ...EMPTY_DEPENDENT(), type: 'Dependent' }])} className="text-xs bg-[#D97706] text-white px-2.5 py-1 rounded font-semibold">+ Add Dependent</button>
+                      <button type="button" onClick={() => setDependents([...dependents, { ...EMPTY_DEPENDENT(), type: 'Dependent' }])} className="text-xs bg-[#C59326] text-white px-2.5 py-1 rounded font-semibold">+ Add Dependent</button>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -577,13 +577,13 @@ export default function MigrationPage() {
 
                 {/* 8. Financial Details (6) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     8. Financial Details (6)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <div><label className="font-semibold block mb-1">Full Charges ($) *</label><input type="number" required value={form.fullCharges} onChange={(e) => setForm({ ...form, fullCharges: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Deposit Paid ($)</label><input type="number" value={form.depositPaid} onChange={(e) => setForm({ ...form, depositPaid: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
-                    <div><label className="font-semibold block mb-1">Pending / Remaining</label><div className="p-2 bg-[#FFFBEB] border border-[#F59E0B] rounded font-bold text-[#B45309]">${pendingAmount.toFixed(2)} Due</div></div>
+                    <div><label className="font-semibold block mb-1">Pending / Remaining</label><div className="p-2 bg-[#FFFBEB] border border-[#D4A843] rounded font-bold text-[#A67919]">${pendingAmount.toFixed(2)} Due</div></div>
                     <div><label className="font-semibold block mb-1">Payment Mode</label><select value={form.paymentMode} onChange={(e) => setForm({ ...form, paymentMode: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Payment Date</label><input type="date" value={form.paymentDate} onChange={(e) => setForm({ ...form, paymentDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Payment Notes</label><input value={form.paymentNotes} onChange={(e) => setForm({ ...form, paymentNotes: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
@@ -601,7 +601,7 @@ export default function MigrationPage() {
 
                 {/* 10. Documents Checklist (27 items, each with checkbox + Upload) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     10. Documents Checklist (27 Items)
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -642,7 +642,7 @@ export default function MigrationPage() {
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border border-[#DDDBDA] rounded-md bg-white">
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 text-xs bg-[#D97706] hover:bg-[#B45309] text-white font-semibold rounded-md">
+                <button type="submit" className="px-4 py-2 text-xs bg-[#C59326] hover:bg-[#A67919] text-white font-semibold rounded-md">
                   Save Migration Application
                 </button>
               </div>

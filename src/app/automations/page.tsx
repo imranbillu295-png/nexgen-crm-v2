@@ -201,7 +201,7 @@ export default function AutomationsPage() {
         {/* Header */}
         <div className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
           <div>
-            <div className="flex items-center gap-2 text-[#D97706] text-xs font-bold uppercase tracking-wider mb-1">
+            <div className="flex items-center gap-2 text-[#C59326] text-xs font-bold uppercase tracking-wider mb-1">
               <Zap className="w-4 h-4" />
               <span>NexGen Autopilot Engine</span>
             </div>

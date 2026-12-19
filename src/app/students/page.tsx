@@ -244,9 +244,9 @@ export default function StudentsAdmissionPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#D97706] uppercase">Admissions &amp; Student Profiles</div>
+            <div className="text-xs font-semibold text-[#C59326] uppercase">Admissions &amp; Student Profiles</div>
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-[#D97706]" /> Admission ({students.length})
+              <GraduationCap className="w-5 h-5 text-[#C59326]" /> Admission ({students.length})
             </h1>
           </div>
           <div className="flex gap-2">
@@ -259,7 +259,7 @@ export default function StudentsAdmissionPage() {
             <button
               type="button"
               onClick={openCreate}
-              className="bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
+              className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> New Student Admission
             </button>
@@ -316,7 +316,7 @@ export default function StudentsAdmissionPage() {
                 pageSize
               ).map((s) => (
                 <tr key={s.id} className="hover:bg-[#F8FAFC]">
-                  <td className="p-3 font-mono font-semibold text-[#B45309]">
+                  <td className="p-3 font-mono font-semibold text-[#A67919]">
                     <Link href={`/students/${s.id}`} className="hover:underline">
                       {s.studentCode}
                     </Link>
@@ -388,7 +388,7 @@ export default function StudentsAdmissionPage() {
               onSubmit={submitAdmission}
               className="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
             >
-              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#D97706]">
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#C59326]">
                 <h2 className="text-base font-bold">
                   {editingId ? 'Edit Student Admission' : 'New Student Admission Form (41 Fields — Only First & Last Name Required)'}
                 </h2>
@@ -406,7 +406,7 @@ export default function StudentsAdmissionPage() {
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
                 {/* Section 1: Basic Information (11) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     1. Basic Information (11)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -429,7 +429,7 @@ export default function StudentsAdmissionPage() {
 
                 {/* Section 2: Academic Background & English Proficiency (11) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     2. Academic Background &amp; English Proficiency (11)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -449,7 +449,7 @@ export default function StudentsAdmissionPage() {
 
                 {/* Section 3: Course & Provider Details (14) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     3. Course &amp; Provider Details (14)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -472,7 +472,7 @@ export default function StudentsAdmissionPage() {
 
                 {/* Section 4: Application & Processing Details (5) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#B45309] border-b border-[#F59E0B]/40 pb-1 mb-3">
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
                     4. Application &amp; Processing Details (5)
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -495,7 +495,7 @@ export default function StudentsAdmissionPage() {
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border border-[#DDDBDA] rounded-md bg-white">
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 text-xs bg-[#D97706] hover:bg-[#B45309] text-white font-semibold rounded-md">
+                <button type="submit" className="px-4 py-2 text-xs bg-[#C59326] hover:bg-[#A67919] text-white font-semibold rounded-md">
                   Save Student Admission
                 </button>
               </div>

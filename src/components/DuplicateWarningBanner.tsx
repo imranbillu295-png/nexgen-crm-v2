@@ -33,7 +33,7 @@ export function DuplicateWarningBanner({
           <button
             type="button"
             onClick={onForceSave}
-            className="bg-[#D97706] hover:bg-[#B45309] text-white px-2.5 py-1 rounded font-semibold"
+            className="bg-[#C59326] hover:bg-[#A67919] text-white px-2.5 py-1 rounded font-semibold"
           >
             Save Anyway
           </button>

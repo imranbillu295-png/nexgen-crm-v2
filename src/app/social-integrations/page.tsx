@@ -57,9 +57,9 @@ export default function SocialIntegrationsPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-xs font-semibold text-[#D97706] uppercase">Webhooks &amp; Channels</div>
+            <div className="text-xs font-semibold text-[#C59326] uppercase">Webhooks &amp; Channels</div>
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <Share2 className="w-5 h-5 text-[#D97706]" /> Social Integrations
+              <Share2 className="w-5 h-5 text-[#C59326]" /> Social Integrations
             </h1>
           </div>
           <Link
@@ -128,7 +128,7 @@ export default function SocialIntegrationsPage() {
               type="button"
               disabled={testing}
               onClick={() => sendTestLead('Instagram')}
-              className="bg-[#D97706] text-white px-3 py-1.5 rounded font-semibold"
+              className="bg-[#C59326] text-white px-3 py-1.5 rounded font-semibold"
             >
               Simulate Instagram Lead
             </button>

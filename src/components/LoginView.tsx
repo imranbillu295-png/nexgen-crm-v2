@@ -59,27 +59,27 @@ export function LoginView() {
       <ThreeBackdrop className="absolute inset-0 w-full h-full z-0 opacity-85" />
 
       {/* Ambient radial glow */}
-      <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#D97706]/15 blur-3xl z-0" />
+      <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#C59326]/15 blur-3xl z-0" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl z-0" />
 
       <div className="relative z-10 w-full max-w-5xl grid lg:grid-cols-12 rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.65)] border border-white/15 backdrop-blur-xl">
         {/* Left Brand Showcase */}
         <div className="lg:col-span-6 p-8 sm:p-10 bg-gradient-to-br from-[#0F172A]/95 via-[#17253B]/95 to-[#0B1324]/95 text-white flex flex-col justify-between relative">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#D97706]" />
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#C59326] via-[#D4A843] to-[#C59326]" />
 
           <div>
             <div className="mb-5 inline-block bg-white/95 px-4 py-2.5 rounded-xl shadow-md">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/nexgen-logo.png" alt="NexGen Education & Migration Consultants" className="h-10 w-auto object-contain" />
             </div>
-            <div className="inline-flex items-center gap-2 bg-[#D97706]/20 border border-[#F59E0B]/40 text-[#FCD34D] px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase mb-6 ml-2 align-middle">
+            <div className="inline-flex items-center gap-2 bg-[#C59326]/20 border border-[#D4A843]/40 text-[#FCD34D] px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase mb-6 ml-2 align-middle">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Lightning CRM</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
               Education &amp; Migration
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-[#F59E0B] to-[#FDE68A]">
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-[#D4A843] to-[#FDE68A]">
                 Command Center
               </span>
             </h1>
@@ -91,28 +91,28 @@ export function LoginView() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-                <Globe2 className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <Globe2 className="w-4 h-4 text-[#D4A843] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-white">Multi-Branch</div>
                   <div className="text-slate-400 text-[11px]">Melbourne HQ &amp; Hyderabad</div>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-                <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <Sparkles className="w-4 h-4 text-[#D4A843] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-white">Einstein AI</div>
                   <div className="text-slate-400 text-[11px]">Smart Lead Scoring &amp; Notes</div>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-                <Building2 className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <Building2 className="w-4 h-4 text-[#D4A843] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-white">5-Role RBAC</div>
                   <div className="text-slate-400 text-[11px]">Strict Data &amp; Audit Control</div>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10">
-                <ShieldCheck className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#D4A843] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-white">Live Sync</div>
                   <div className="text-slate-400 text-[11px]">WhatsApp &amp; Meta Leads</div>
@@ -143,7 +143,7 @@ export function LoginView() {
                       setPassword('NexGen@2026');
                       doLogin(acc.email, 'NexGen@2026');
                     }}
-                    className="text-left px-3 py-2 rounded-lg bg-white/10 hover:bg-[#D97706]/25 border border-white/10 hover:border-[#F59E0B]/40 transition flex items-center justify-between text-xs"
+                    className="text-left px-3 py-2 rounded-lg bg-white/10 hover:bg-[#C59326]/25 border border-white/10 hover:border-[#D4A843]/40 transition flex items-center justify-between text-xs"
                   >
                     <div>
                       <span className="font-bold text-white">{acc.label}</span>
@@ -160,8 +160,8 @@ export function LoginView() {
         {/* Right Sign-In Form */}
         <div className="lg:col-span-6 p-8 sm:p-12 bg-white flex flex-col justify-center">
           <div className="mb-8">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#B45309] mb-2">
-              <span className="w-2 h-2 rounded-full bg-[#D97706]" />
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A67919] mb-2">
+              <span className="w-2 h-2 rounded-full bg-[#C59326]" />
               Staff Portal
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
@@ -198,7 +198,7 @@ export function LoginView() {
                   placeholder="name@nexgenconsultants.com.au"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/30 focus:border-[#D97706] transition"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C59326]/30 focus:border-[#C59326] transition"
                 />
               </div>
             </div>
@@ -216,7 +216,7 @@ export function LoginView() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-11 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/30 focus:border-[#D97706] transition"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-11 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C59326]/30 focus:border-[#C59326] transition"
                 />
                 <button
                   type="button"
@@ -232,7 +232,7 @@ export function LoginView() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white font-semibold py-3 rounded-xl text-sm shadow-lg shadow-[#D97706]/25 transition flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full bg-gradient-to-r from-[#C59326] to-[#A67919] hover:from-[#A67919] hover:to-[#92400E] text-white font-semibold py-3 rounded-xl text-sm shadow-lg shadow-[#C59326]/25 transition flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <span>{loading ? 'Signing in...' : 'Sign In to NexGen CRM'}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}

@@ -46,7 +46,7 @@ export function MonthFilterBar<T>({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mr-1">
-        <Calendar className="w-3.5 h-3.5 text-[#D97706]" /> Month:
+        <Calendar className="w-3.5 h-3.5 text-[#C59326]" /> Month:
       </span>
       {months.map((ym) => (
         <button
@@ -55,7 +55,7 @@ export function MonthFilterBar<T>({
           onClick={() => onSelectMonth(ym)}
           className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
             selectedMonth === ym
-              ? 'bg-[#D97706] text-white border-[#D97706]'
+              ? 'bg-[#C59326] text-white border-[#C59326]'
               : 'bg-white text-slate-700 border-[#DDDBDA] hover:bg-[#FFFBEB]'
           }`}
         >
