@@ -33,6 +33,20 @@ interface StudentRow {
   passportNumber: string | null;
   email: string | null;
   phone: string;
+  whatsapp?: string | null;
+  abnNumber?: string | null;
+  usiNumber?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  emergencyContactRelation?: string | null;
+  currentVisa?: string | null;
+  visaGrantDate?: string | null;
+  visaExpiry?: string | null;
+  driveLink?: string | null;
+  voeStatus?: string | null;
+  paymentMethod?: string | null;
+  paymentDate?: string | null;
+  invoiceNumber?: string | null;
   streetAddress: string | null;
   city: string | null;
   state: string | null;
@@ -85,6 +99,20 @@ const EMPTY_ADMISSION = {
   passportNumber: '',
   email: '',
   phone: '',
+  whatsapp: '',
+  abnNumber: '',
+  usiNumber: '',
+  emergencyContactName: '',
+  emergencyContactPhone: '',
+  emergencyContactRelation: '',
+  currentVisa: '',
+  visaGrantDate: '',
+  visaExpiry: '',
+  driveLink: '',
+  voeStatus: '',
+  paymentMethod: '',
+  paymentDate: '',
+  invoiceNumber: '',
   streetAddress: '',
   city: '',
   state: '',
@@ -174,6 +202,20 @@ export default function StudentsAdmissionPage() {
       passportNumber: s.passportNumber || '',
       email: s.email || '',
       phone: s.phone || '',
+      whatsapp: s.whatsapp || '',
+      abnNumber: s.abnNumber || '',
+      usiNumber: s.usiNumber || '',
+      emergencyContactName: s.emergencyContactName || '',
+      emergencyContactPhone: s.emergencyContactPhone || '',
+      emergencyContactRelation: s.emergencyContactRelation || '',
+      currentVisa: s.currentVisa || '',
+      visaGrantDate: s.visaGrantDate || '',
+      visaExpiry: s.visaExpiry || '',
+      driveLink: s.driveLink || '',
+      voeStatus: s.voeStatus || '',
+      paymentMethod: s.paymentMethod || '',
+      paymentDate: s.paymentDate || '',
+      invoiceNumber: s.invoiceNumber || '',
       streetAddress: s.streetAddress || '',
       city: s.city || '',
       state: s.state || '',
@@ -431,6 +473,12 @@ export default function StudentsAdmissionPage() {
                     <div><label className="font-semibold block mb-1">Passport Number</label><input value={form.passportNumber} onChange={(e) => setForm({ ...form, passportNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Email Address</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Mobile Number</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">WhatsApp Number</label><input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">ABN Number (ABN No)</label><input placeholder="e.g. 51 824 753 556" value={form.abnNumber} onChange={(e) => setForm({ ...form, abnNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">USI Number</label><input value={form.usiNumber} onChange={(e) => setForm({ ...form, usiNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Emergency Contact Name</label><input value={form.emergencyContactName} onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Emergency Contact Phone</label><input value={form.emergencyContactPhone} onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Emergency Contact Relation</label><input value={form.emergencyContactRelation} onChange={(e) => setForm({ ...form, emergencyContactRelation: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Brought In By (Optional)</label><select value={form.broughtInBy} onChange={(e) => setForm({ ...form, broughtInBy: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2"><option value="">-- Select --</option>{BROUGHT_IN_BY_OPTIONS.map((b) => <option key={b}>{b}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Street Address</label><input value={form.streetAddress} onChange={(e) => setForm({ ...form, streetAddress: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">City</label><input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
@@ -456,6 +504,18 @@ export default function StudentsAdmissionPage() {
                     <div><label className="font-semibold block mb-1">Writing</label><input value={form.writingScore} onChange={(e) => setForm({ ...form, writingScore: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Speaking</label><input value={form.speakingScore} onChange={(e) => setForm({ ...form, speakingScore: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Test Date</label><input type="date" value={form.englishTestDate} onChange={(e) => setForm({ ...form, englishTestDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                {/* Section 2b: Visa & Compliance Information */}
+                <div>
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
+                    Visa &amp; Compliance Information
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div><label className="font-semibold block mb-1">Visa Subclass / Type</label><input placeholder="e.g. 500, 485, 600" value={form.currentVisa} onChange={(e) => setForm({ ...form, currentVisa: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Visa Granted Date</label><input type="date" value={form.visaGrantDate} onChange={(e) => setForm({ ...form, visaGrantDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Visa Expiry Date</label><input type="date" value={form.visaExpiry} onChange={(e) => setForm({ ...form, visaExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                   </div>
                 </div>
 
@@ -489,9 +549,14 @@ export default function StudentsAdmissionPage() {
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label className="font-semibold block mb-1">Payments</label><select value={form.paymentStatus} onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{PAYMENT_OPTIONS.map((p) => <option key={p}>{p}</option>)}</select></div>
+                    <div><label className="font-semibold block mb-1">Payment Method</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2"><option value="">-- Select --</option><option value="BANK_TRANSFER">Bank Transfer</option><option value="CASH">Cash</option><option value="SPLIT">Split</option></select></div>
+                    <div><label className="font-semibold block mb-1">Payment Date</label><input type="date" value={form.paymentDate} onChange={(e) => setForm({ ...form, paymentDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Invoice Number</label><input value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">VOE Status</label><input placeholder="e.g. Received / Pending" value={form.voeStatus} onChange={(e) => setForm({ ...form, voeStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Application Sent To</label><input value={form.applicationSentTo} onChange={(e) => setForm({ ...form, applicationSentTo: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Application Received From</label><input value={form.applicationReceivedFrom} onChange={(e) => setForm({ ...form, applicationReceivedFrom: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Processed By</label><select value={form.processedBy} onChange={(e) => setForm({ ...form, processedBy: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2"><option value="">-- Select --</option>{STAFF_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
+                    <div className="sm:col-span-2 md:col-span-4"><label className="font-semibold block mb-1">Google Drive Link</label><input placeholder="https://drive.google.com/..." value={form.driveLink} onChange={(e) => setForm({ ...form, driveLink: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div className="sm:col-span-2 md:col-span-4">
                       <NotesStreamEditor
                         heading="Notes"

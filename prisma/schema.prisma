@@ -161,7 +161,10 @@ model Student {
   processedBy           String?
   admissionNotes        String?
   currentVisa           String?
+  visaGrantDate         String?
   visaExpiry            String?
+  driveLink             String?
+  voeStatus             String?
   onshoreStatus         String   @default("ONSHORE") // ONSHORE | OFFSHORE
   paymentStatus         String   @default("PAID") // PAID | PENDING | PARTIAL
   coeStatus             String   @default("RECEIVED") // RECEIVED | PENDING | NA
