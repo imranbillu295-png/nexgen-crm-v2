@@ -80,6 +80,8 @@ export default async function DashboardPage({
         AND: [
           { id: { not: { startsWith: 'mig_stu_' } } },
           { id: { not: { startsWith: 'jrp_stu_' } } },
+          { id: { not: { startsWith: 'art_stu_' } } },
+          { id: { not: { startsWith: 'skills_stu_' } } },
         ],
       },
     }),

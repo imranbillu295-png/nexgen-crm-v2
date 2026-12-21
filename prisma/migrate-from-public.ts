@@ -1,4 +1,23 @@
+import fs from 'fs';
+import path from 'path';
 import { PrismaClient } from '@prisma/client';
+
+// Load .env if DATABASE_URL is not already in process.env
+if (!process.env.DATABASE_URL) {
+  const envPath = path.resolve(__dirname, '../.env');
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([^#=]+?)\s*=\s*(.*)\s*$/);
+      if (m) {
+        let val = m[2];
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        process.env[m[1]] = val;
+      }
+    }
+  }
+}
 
 const prisma = new PrismaClient();
 
@@ -216,8 +235,10 @@ async function main() {
   }
   console.log(`Documents copied: ${oldDocs.length}`);
 
-  // 10. Migration Cases
-  const oldMigs = await prisma.$queryRawUnsafe<any[]>(`SELECT * FROM public.migration_cases`);
+  // 10. Migration Cases (exclude SKILLS_ASSESSMENT which goes to SkillsAssessment)
+  const oldMigs = await prisma.$queryRawUnsafe<any[]>(
+    `SELECT * FROM public.migration_cases WHERE COALESCE(category::text, '') != 'SKILLS_ASSESSMENT'`
+  );
   let migIdx = 100;
   for (const m of oldMigs) {
     const parts = String(m.name || 'Client').trim().split(/\s+/);
@@ -326,6 +347,105 @@ async function main() {
     });
   }
   console.log(`JRP Records copied: ${oldJrps.length}`);
+
+  // 11b. ART Cases (from public.enquiries where category = 'ART')
+  const oldArts = await prisma.$queryRawUnsafe<any[]>(
+    `SELECT * FROM public.enquiries WHERE LOWER(COALESCE(category::text, '')) = 'art'`
+  );
+  let artIdx = 1;
+  for (const a of oldArts) {
+    const parts = String(a.name || 'Client').trim().split(/\s+/);
+    const fn = toTitle(parts[0] || 'Client');
+    const ln = toTitle(parts.slice(1).join(' ') || '');
+    const studentId = `art_stu_${a.id}`;
+    await prisma.student.upsert({
+      where: { id: studentId },
+      update: {},
+      create: {
+        id: studentId,
+        studentCode: `NXG-ART-${artIdx++}`,
+        firstName: fn,
+        lastName: ln,
+        email: a.email ? String(a.email).toLowerCase() : null,
+        phone: a.phone || '',
+        branchId: a.branchId || defaultBranchId,
+        counsellorId: a.counsellorId || null,
+      },
+    });
+
+    await prisma.artCase.upsert({
+      where: { id: a.id },
+      update: {},
+      create: {
+        id: a.id,
+        studentId,
+        tribunalRef: `ART-${a.id.slice(-6).toUpperCase()}`,
+        firstName: fn,
+        lastName: ln,
+        phone: a.phone || null,
+        email: a.email ? String(a.email).toLowerCase() : null,
+        visaRefused: a.courseInterest || '500 — Student Visa',
+        lodgementDate: isoDate(a.enquiryDate || a.createdAt) || new Date().toISOString().slice(0, 10),
+        stage: a.status === 'CONVERTED_TO_ART' ? 'Hearing' : 'Lodged',
+        notes: a.remarks || null,
+      },
+    });
+  }
+  console.log(`ART Cases copied: ${oldArts.length}`);
+
+  // 11c. Skills Assessment Cases (from public.migration_cases where category = 'SKILLS_ASSESSMENT')
+  const oldSkills = await prisma.$queryRawUnsafe<any[]>(
+    `SELECT * FROM public.migration_cases WHERE category::text = 'SKILLS_ASSESSMENT'`
+  );
+  let skillsIdx = 1;
+  for (const s of oldSkills) {
+    const parts = String(s.name || 'Applicant').trim().split(/\s+/);
+    const fn = toTitle(s.firstName || parts[0] || 'Applicant');
+    const ln = toTitle(s.lastName || parts.slice(1).join(' ') || '');
+    const studentId = `skills_stu_${s.id}`;
+    await prisma.student.upsert({
+      where: { id: studentId },
+      update: {},
+      create: {
+        id: studentId,
+        studentCode: `NXG-SKL-${skillsIdx++}`,
+        firstName: fn,
+        lastName: ln,
+        email: s.email ? String(s.email).toLowerCase() : null,
+        phone: s.phone || s.whatsapp || '',
+        dob: isoDate(s.dob),
+        nationality: s.nationality || null,
+        passportNumber: s.passportNumber || null,
+        branchId: s.branchId || defaultBranchId,
+      },
+    });
+
+    await prisma.skillsAssessment.upsert({
+      where: { id: s.id },
+      update: {},
+      create: {
+        id: s.id,
+        studentId,
+        firstName: fn,
+        lastName: ln,
+        phone: s.phone || s.whatsapp || null,
+        email: s.email ? String(s.email).toLowerCase() : null,
+        dob: isoDate(s.dob),
+        passportNumber: s.passportNumber || null,
+        nationality: s.nationality || null,
+        assignedOfficer: s.caseOfficer || s.processedBy || 'ALI',
+        status: s.visaStatus || 'Working',
+        authority: s.assessingAuthority || s.visaType || 'ACS',
+        occupation: s.nominatedOccupation || 'Skill Assessment',
+        anzscoCode: s.anzscoCode || null,
+        pathwayStream: s.pathwayStream || null,
+        referenceNo: s.referenceNumber || null,
+        submittedDate: isoDate(s.lodgedDate),
+        notes: s.comments || null,
+      },
+    });
+  }
+  console.log(`Skills Assessment Cases copied: ${oldSkills.length}`);
 
   // 12. Visas
   const oldVisas = await prisma.$queryRawUnsafe<any[]>(`SELECT *, status::text as st FROM public.visas`);
