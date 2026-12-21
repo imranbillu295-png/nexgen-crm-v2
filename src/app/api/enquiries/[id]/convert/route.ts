@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getAutomationConfig } from '@/lib/automationConfig';
 import { dispatchClientNotification } from '@/lib/messaging';
+import { cancelStaleJobsForEntity } from '@/lib/reminderQueue';
 import crypto from 'crypto';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -15,9 +16,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const count = await prisma.student.count();
   const studentCode = `NXG-2026-${String(count + 1).padStart(3, '0')}`;
+  const prefixMap: Record<string, string> = {
+    MIGRATION: 'mig_stu_',
+    ART: 'art_stu_',
+    JRP: 'jrp_stu_',
+    SKILLS_ASSESSMENT: 'skills_stu_',
+  };
+  const customStudentId = prefixMap[target] ? `${prefixMap[target]}${enquiry.id}` : undefined;
 
   const student = await prisma.student.create({
     data: {
+      ...(customStudentId ? { id: customStudentId } : {}),
       studentCode,
       firstName: enquiry.firstName,
       lastName: enquiry.lastName,
@@ -124,10 +133,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     newStatus = 'CONVERTED_TO_SKILLS';
   }
 
-  await prisma.enquiry.update({
-    where: { id: enquiry.id },
-    data: { status: newStatus, convertedStudentId: student.id },
-  });
+  // Cancel any pending enquiry follow-up reminders & permanently remove from Enquiries
+  await cancelStaleJobsForEntity(enquiry.id, `Converted to ${target}`);
+  await prisma.enquiry.delete({ where: { id: enquiry.id } });
 
   await prisma.auditLog.create({
     data: {

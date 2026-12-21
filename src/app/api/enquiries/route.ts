@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
         ? {
             status: {
               notIn: [
+                'CONVERTED',
                 'CONVERTED_TO_ADMISSION',
                 'CONVERTED_TO_MIGRATION',
                 'CONVERTED_TO_ART',
