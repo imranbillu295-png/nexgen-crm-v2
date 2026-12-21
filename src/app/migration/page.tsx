@@ -265,6 +265,22 @@ export default function MigrationPage() {
     load();
   };
 
+  const sendBackToAdmission = async (c: MigrationRow) => {
+    if (!confirm(`Move ${c.firstName || c.student.firstName} ${c.lastName || c.student.lastName} back to Admission?`)) return;
+    const res = await fetch('/api/transfer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ direction: 'TO_ADMISSION', migrationCaseId: c.id }),
+    });
+    if (res.ok) {
+      alert('Moved back to Admission!');
+      load();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Could not move back to Admission.');
+    }
+  };
+
   const openEdit = (c: MigrationRow) => {
     const parseJson = <T,>(raw: string | null | undefined, fallback: T): T => {
       if (!raw) return fallback;
@@ -516,6 +532,14 @@ export default function MigrationPage() {
                     </span>
                   </span>
                   <SendInvoiceButtons module="MIGRATION" caseId={c.id} />
+                  <button
+                    type="button"
+                    onClick={() => sendBackToAdmission(c)}
+                    title="Move back to Admission"
+                    className="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[10px] font-semibold"
+                  >
+                    ← Admission
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEdit(c)}

@@ -172,6 +172,9 @@ export default function EnquiriesPage() {
     if (res.ok) {
       setEnquiries((prev) => prev.filter((item) => item.id !== id));
       load();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Conversion failed.');
     }
   };
 

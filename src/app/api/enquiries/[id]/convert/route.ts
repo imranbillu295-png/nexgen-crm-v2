@@ -162,13 +162,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
     const baseUrl = process.env.NEXTAUTH_URL || 'https://crm.nexgenconsultants.com.au';
     uploadLink = `${baseUrl.replace(/\/$/, '')}/upload/${token}`;
-    await dispatchClientNotification({
-      phone: student.phone,
-      email: student.email,
-      studentId: student.id,
-      subject: `NexGen Portal: Upload Your ${target} Documents`,
-      message: `Hi ${student.firstName}, welcome to NexGen Consultants! Please upload your required documents securely using this link (valid 14 days): ${uploadLink}`,
-    });
+    try {
+      await dispatchClientNotification({
+        phone: student.phone,
+        email: student.email,
+        studentId: student.id,
+        subject: `NexGen Portal: Upload Your ${target} Documents`,
+        message: `Hi ${student.firstName}, welcome to NexGen Consultants! Please upload your required documents securely using this link (valid 14 days): ${uploadLink}`,
+      });
+    } catch (err) {
+      console.warn('Notification dispatch skipped during convert:', err);
+    }
   }
 
   if (config.autoStageChecklists) {

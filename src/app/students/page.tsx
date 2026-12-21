@@ -7,7 +7,7 @@ import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GraduationCap, Download, Plus, X, Trash2, Pencil } from 'lucide-react';
+import { GraduationCap, Download, Plus, X, Trash2, Pencil, Plane } from 'lucide-react';
 import {
   ADMISSION_TABS,
   GENDERS,
@@ -280,6 +280,23 @@ export default function StudentsAdmissionPage() {
     setShowModal(true);
   };
 
+  const sendToMigration = async (s: StudentRow) => {
+    if (!confirm(`Send ${s.firstName} ${s.lastName} to Migration?`)) return;
+    const res = await fetch('/api/transfer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ direction: 'TO_MIGRATION', studentId: s.id }),
+    });
+    if (res.ok) {
+      const d = await res.json();
+      alert(`${s.firstName} ${s.lastName} sent to Migration (${d.migrationCase?.caseNumber || 'Created'})!`);
+      load(activeTab);
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Could not send to Migration.');
+    }
+  };
+
   const saveAdmission = async (forceCreate = false) => {
     const primaryEdu = educationList[0] || { qualification: '', institution: '', graduationYear: '' };
     const payload = {
@@ -431,6 +448,14 @@ export default function StudentsAdmissionPage() {
                   <td className="p-3">{s.counsellor?.name || '--'}</td>
                   <td className="p-3">
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => sendToMigration(s)}
+                        title="1-Click Send to Migration"
+                        className="text-[#5867E8] hover:bg-indigo-50 px-1.5 py-1 rounded text-[10px] font-semibold inline-flex items-center gap-1 border border-indigo-200"
+                      >
+                        <Plane className="w-3 h-3" /> Migration
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(s)}
