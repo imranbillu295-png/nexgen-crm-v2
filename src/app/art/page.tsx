@@ -2,6 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { Scale, Plus, Pencil, Trash2, X } from 'lucide-react';
@@ -323,6 +324,7 @@ export default function ArtPage() {
                   >
                     {STAFF_OPTIONS.map((s) => <option key={s}>{s}</option>)}
                   </select>
+                  <SendInvoiceButtons module="ART" caseId={c.id} />
                   <button type="button" onClick={() => openEdit(c)} title="Edit ART Appeal" className="text-[#0176D3] hover:bg-sky-50 p-1 rounded">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>

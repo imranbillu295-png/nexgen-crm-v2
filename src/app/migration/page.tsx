@@ -2,6 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
@@ -511,9 +512,10 @@ export default function MigrationPage() {
                   <span className="text-slate-600">
                     {c.onshoreStatus} • Officer: {c.caseOfficerName || '--'} •{' '}
                     <span className="text-[#0F172A]">
-                      {c.paymentStatus} (${Number(c.depositPaid || 0).toFixed(0)}/${Number(c.fullCharges || 550).toFixed(0)})
+                      {c.paymentStatus} (${Number(c.depositPaid || 0).toFixed(0)}/${Number(c.fullCharges || 0).toFixed(0)})
                     </span>
                   </span>
+                  <SendInvoiceButtons module="MIGRATION" caseId={c.id} />
                   <button
                     type="button"
                     onClick={() => openEdit(c)}

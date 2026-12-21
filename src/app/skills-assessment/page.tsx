@@ -2,6 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
@@ -444,6 +445,7 @@ export default function SkillsAssessmentPage() {
                     Ref: {s.referenceNo || '--'} • Officer: {s.assignedOfficer || '--'} • Outcome: {s.outcome}
                     {s.nextFollowUpDate ? ` • Follow-up: ${s.nextFollowUpDate}` : ''}
                   </span>
+                  <SendInvoiceButtons module="SKILLS" caseId={s.id} />
                   <button type="button" onClick={() => openEdit(s)} title="Edit Assessment" className="text-[#0176D3] hover:bg-sky-50 p-1 rounded">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
