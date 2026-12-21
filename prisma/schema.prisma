@@ -125,6 +125,7 @@ model Student {
   highestQualification  String?
   previousInstitution   String?
   graduationYear        String?
+  educationHistory      String?
   gpaPercentage         String?
   englishTestType       String?
   overallScore          String?

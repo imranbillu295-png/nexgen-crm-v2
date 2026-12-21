@@ -110,6 +110,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.highestQualification !== undefined ? { highestQualification: body.highestQualification || null } : {}),
       ...(body.previousInstitution !== undefined ? { previousInstitution: body.previousInstitution ? toTitleCase(body.previousInstitution) : null } : {}),
       ...(body.graduationYear !== undefined ? { graduationYear: body.graduationYear || null } : {}),
+      ...(body.educationHistory !== undefined ? { educationHistory: Array.isArray(body.educationHistory) ? JSON.stringify(body.educationHistory) : (body.educationHistory || null) } : {}),
       ...(body.gpaPercentage !== undefined ? { gpaPercentage: body.gpaPercentage || null } : {}),
       ...(body.englishTestType !== undefined ? { englishTestType: body.englishTestType || null } : {}),
       ...(body.overallScore !== undefined ? { overallScore: body.overallScore || null } : {}),

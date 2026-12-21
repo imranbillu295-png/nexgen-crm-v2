@@ -55,6 +55,7 @@ interface StudentRow {
   highestQualification: string | null;
   previousInstitution: string | null;
   graduationYear: string | null;
+  educationHistory?: string | null;
   gpaPercentage: string | null;
   englishTestType: string | null;
   overallScore: string | null;
@@ -163,6 +164,9 @@ export default function StudentsAdmissionPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dupMatches, setDupMatches] = useState<DupMatch[]>([]);
   const [form, setForm] = useState(EMPTY_ADMISSION);
+  const [educationList, setEducationList] = useState<{ qualification: string; institution: string; graduationYear: string }[]>([
+    { qualification: '', institution: '', graduationYear: '' },
+  ]);
 
   const load = async (tab = activeTab) => {
     const q = new URLSearchParams(window.location.search).get('q') || '';
@@ -186,6 +190,7 @@ export default function StudentsAdmissionPage() {
     setEditingId(null);
     setDupMatches([]);
     setForm(EMPTY_ADMISSION);
+    setEducationList([{ qualification: '', institution: '', graduationYear: '' }]);
     setShowModal(true);
   };
 
@@ -258,14 +263,38 @@ export default function StudentsAdmissionPage() {
       processedBy: s.processedBy || '',
       admissionNotes: s.admissionNotes || '',
     });
+    let parsedEdu: { qualification: string; institution: string; graduationYear: string }[] = [];
+    if (s.educationHistory) {
+      try {
+        const arr = JSON.parse(s.educationHistory);
+        if (Array.isArray(arr) && arr.length > 0) parsedEdu = arr;
+      } catch {}
+    }
+    if (parsedEdu.length === 0) {
+      parsedEdu = [{
+        qualification: s.highestQualification || '',
+        institution: s.previousInstitution || '',
+        graduationYear: s.graduationYear || '',
+      }];
+    }
+    setEducationList(parsedEdu);
     setShowModal(true);
   };
 
   const saveAdmission = async (forceCreate = false) => {
+    const primaryEdu = educationList[0] || { qualification: '', institution: '', graduationYear: '' };
+    const payload = {
+      ...form,
+      highestQualification: primaryEdu.qualification || form.highestQualification,
+      previousInstitution: primaryEdu.institution || form.previousInstitution,
+      graduationYear: primaryEdu.graduationYear || form.graduationYear,
+      educationHistory: educationList,
+      forceCreate,
+    };
     const res = await fetch(editingId ? `/api/students/${editingId}` : '/api/students', {
       method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, forceCreate }),
+      body: JSON.stringify(payload),
     });
     if (res.status === 409) {
       const data = await res.json();
@@ -489,13 +518,77 @@ export default function StudentsAdmissionPage() {
 
                 {/* Section 2: Academic Background & English Proficiency (11) */}
                 <div>
-                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
-                    2. Academic Background &amp; English Proficiency (11)
-                  </h3>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <h3 className="font-bold text-sm text-[#A67919]">
+                      2. Educational Information &amp; English Proficiency
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setEducationList((prev) => [...prev, { qualification: '', institution: '', graduationYear: '' }])}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#D4A843]/50 rounded-md hover:bg-[#FDE68A]"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Education
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 mb-4">
+                    {educationList.map((edu, idx) => (
+                      <div key={idx} className="p-3 rounded-lg border border-[#DDDBDA] bg-[#F8FAFC]">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-[11px] text-[#0F172A]">Education {idx + 1}</span>
+                          {educationList.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setEducationList((prev) => prev.filter((_, i) => i !== idx))}
+                              className="text-[11px] text-red-600 hover:underline font-semibold"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="font-semibold block mb-1">Highest Qualification</label>
+                            <input
+                              placeholder="e.g. Bachelor's / Master's / Diploma / Custom"
+                              value={edu.qualification}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setEducationList((prev) => prev.map((item, i) => (i === idx ? { ...item, qualification: val } : item)));
+                              }}
+                              className="w-full border border-[#DDDBDA] rounded p-2 bg-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="font-semibold block mb-1">Institution</label>
+                            <input
+                              placeholder="University / College"
+                              value={edu.institution}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setEducationList((prev) => prev.map((item, i) => (i === idx ? { ...item, institution: val } : item)));
+                              }}
+                              className="w-full border border-[#DDDBDA] rounded p-2 bg-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="font-semibold block mb-1">Graduation Year</label>
+                            <input
+                              placeholder="e.g. 2024"
+                              value={edu.graduationYear}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setEducationList((prev) => prev.map((item, i) => (i === idx ? { ...item, graduationYear: val } : item)));
+                              }}
+                              className="w-full border border-[#DDDBDA] rounded p-2 bg-white"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                    <div><label className="font-semibold block mb-1">Highest Qualification</label><select value={form.highestQualification} onChange={(e) => setForm({ ...form, highestQualification: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{QUALIFICATIONS.map((q) => <option key={q}>{q}</option>)}</select></div>
-                    <div><label className="font-semibold block mb-1">Previous Institution</label><input value={form.previousInstitution} onChange={(e) => setForm({ ...form, previousInstitution: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
-                    <div><label className="font-semibold block mb-1">Graduation Year</label><input value={form.graduationYear} onChange={(e) => setForm({ ...form, graduationYear: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">GPA / Percentage</label><input value={form.gpaPercentage} onChange={(e) => setForm({ ...form, gpaPercentage: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">English Test Type</label><select value={form.englishTestType} onChange={(e) => setForm({ ...form, englishTestType: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{ENGLISH_TEST_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Overall Score</label><input value={form.overallScore} onChange={(e) => setForm({ ...form, overallScore: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
