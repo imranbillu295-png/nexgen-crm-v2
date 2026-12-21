@@ -442,6 +442,7 @@ model ArtCase {
   postcode             String?
   country              String?  @default("Australia")
   visaRefused          String
+  familyComposition    String?
   originalAppDate      String?
   refusalDate          String?
   lodgementDate        String

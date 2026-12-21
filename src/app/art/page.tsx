@@ -45,6 +45,7 @@ interface ArtRow {
   postcode: string | null;
   country: string | null;
   visaRefused: string;
+  familyComposition?: string | null;
   originalAppDate: string | null;
   refusalDate: string | null;
   lodgementDate: string;
@@ -87,6 +88,7 @@ const EMPTY_ART = {
   postcode: '',
   country: 'Australia',
   visaRefused: '500',
+  familyComposition: 'Client Only (Single Applicant)',
   tribunalRef: '',
   originalAppDate: '',
   refusalDate: '',
@@ -153,6 +155,7 @@ export default function ArtPage() {
       postcode: c.postcode || '',
       country: c.country || 'Australia',
       visaRefused: c.visaRefused || '500',
+      familyComposition: c.familyComposition || 'Client Only (Single Applicant)',
       tribunalRef: c.tribunalRef || '',
       originalAppDate: c.originalAppDate || '',
       refusalDate: c.refusalDate || '',
@@ -383,6 +386,15 @@ export default function ArtPage() {
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">2. Tribunal &amp; Appeal Details</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label className="font-semibold block mb-1">Appealed Visa Subclass *</label><select required value={form.visaRefused} onChange={(e) => setForm({ ...form, visaRefused: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{ART_APPEALED_SUBCLASSES.map((v) => <option key={v}>{v}</option>)}</select></div>
+                    <div>
+                      <label className="font-semibold block mb-1">Family Member / Composition</label>
+                      <select value={form.familyComposition} onChange={(e) => setForm({ ...form, familyComposition: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                        <option value="Client Only (Single Applicant)">Client Only (Single Applicant)</option>
+                        <option value="Client + Spouse / Partner">Client + Spouse / Partner</option>
+                        <option value="Client + Family (Spouse & Children)">Client + Family (Spouse &amp; Children)</option>
+                        <option value="Other Family Composition">Other Family Composition</option>
+                      </select>
+                    </div>
                     <div><label className="font-semibold block mb-1">Tribunal Reference Number</label><input value={form.tribunalRef} onChange={(e) => setForm({ ...form, tribunalRef: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Original Application Date</label><input type="date" value={form.originalAppDate} onChange={(e) => setForm({ ...form, originalAppDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Refusal / Cancellation Date</label><input type="date" value={form.refusalDate} onChange={(e) => setForm({ ...form, refusalDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
