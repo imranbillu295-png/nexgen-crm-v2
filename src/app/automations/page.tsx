@@ -114,9 +114,22 @@ export default function AutomationsPage() {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [runBanner, setRunBanner] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<{
+    id: string;
+    ruleId: string;
+    recipientName: string;
+    recipientPhone: string | null;
+    channel: string;
+    message: string;
+    scheduledAt: string;
+    status: string;
+    cancelReason: string | null;
+  }[]>([]);
+  const [optOuts, setOptOuts] = useState<{ id: string; phone: string | null; email: string | null; channel: string; source: string | null }[]>([]);
+  const [melbourneOpen, setMelbourneOpen] = useState(true);
 
   const loadData = async () => {
-    const res = await fetch('/api/automations');
+    const [res, jobsRes] = await Promise.all([fetch('/api/automations'), fetch('/api/automations/jobs')]);
     if (res.ok) {
       const data = await res.json();
       setConfig(data.config);
@@ -124,6 +137,25 @@ export default function AutomationsPage() {
       setStats(data.stats);
       setRecentRuns(data.recentRuns || []);
     }
+    if (jobsRes.ok) {
+      const jData = await jobsRes.json();
+      setJobs(jData.jobs || []);
+      setOptOuts(jData.optOuts || []);
+      setMelbourneOpen(Boolean(jData.melbourneBusinessHours));
+    }
+  };
+
+  const manageJob = async (action: string, id?: string, force = false) => {
+    const res = await fetch('/api/automations/jobs', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, id, force }),
+    });
+    if (res.ok && action === 'RUN_DUE') {
+      const d = await res.json();
+      setRunBanner(`Queue processed: ${d.sent} sent, ${d.cancelled} cancelled, ${d.failed} failed.`);
+    }
+    loadData();
   };
 
   useEffect(() => {
@@ -346,6 +378,84 @@ export default function AutomationsPage() {
               );
             })}
           </div>
+        </div>
+
+        {/* Scheduled Follow-ups & Reminder Queue */}
+        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Scheduled Follow-ups &amp; Reminder Queue ({jobs.length})</h2>
+              <p className="text-xs text-slate-500">
+                Day 1 / 3 / 7 lead follow-ups &amp; 24h appointment reminders. Melbourne Business Hours:{' '}
+                <span className={`font-bold ${melbourneOpen ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {melbourneOpen ? 'OPEN (Mon–Fri 9am–6pm AEST)' : 'CLOSED (Queued for next business hour)'}
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => manageJob('RUN_DUE', undefined, true)}
+              className="px-3 py-1.5 rounded-lg bg-[#032D60] hover:bg-[#014486] text-white text-xs font-semibold"
+            >
+              Process Due Reminders Now
+            </button>
+          </div>
+          {jobs.length === 0 ? (
+            <p className="text-sm text-slate-500 py-3">No scheduled follow-up jobs yet. New Enquiries and Appointments automatically queue here.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                    <th className="py-2 pr-3">Rule</th>
+                    <th className="py-2 pr-3">Recipient</th>
+                    <th className="py-2 pr-3">Channel</th>
+                    <th className="py-2 pr-3">Scheduled (AEST)</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {jobs.slice(0, 25).map((j) => (
+                    <tr key={j.id} className="text-slate-700">
+                      <td className="py-2 pr-3 font-mono font-semibold">{j.ruleId}</td>
+                      <td className="py-2 pr-3">{j.recipientName} <span className="text-slate-400">{j.recipientPhone || ''}</span></td>
+                      <td className="py-2 pr-3">{j.channel}</td>
+                      <td className="py-2 pr-3 whitespace-nowrap">{new Date(j.scheduledAt).toLocaleString()}</td>
+                      <td className="py-2 pr-3">
+                        <span className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+                          j.status === 'SENT' ? 'bg-emerald-100 text-emerald-700' :
+                          j.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500' :
+                          j.status === 'FAILED' ? 'bg-red-100 text-red-700' :
+                          j.status === 'PAUSED' ? 'bg-amber-100 text-amber-800' :
+                          'bg-sky-100 text-sky-800'
+                        }`}>
+                          {j.status}
+                        </span>
+                      </td>
+                      <td className="py-2 flex items-center gap-1">
+                        {j.status === 'PENDING' && (
+                          <button type="button" onClick={() => manageJob('PAUSE', j.id)} className="px-2 py-0.5 rounded border text-[10px] hover:bg-slate-50">Pause</button>
+                        )}
+                        {j.status === 'PAUSED' && (
+                          <button type="button" onClick={() => manageJob('RESUME', j.id)} className="px-2 py-0.5 rounded border text-[10px] hover:bg-slate-50">Resume</button>
+                        )}
+                        {(j.status === 'PENDING' || j.status === 'PAUSED') && (
+                          <button type="button" onClick={() => manageJob('CANCEL', j.id)} className="px-2 py-0.5 rounded border border-red-200 text-red-600 text-[10px] hover:bg-red-50">Cancel</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {optOuts.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-slate-200 text-xs text-slate-600">
+              <span className="font-bold text-red-700">Consent Opt-Out Register ({optOuts.length}):</span>{' '}
+              {optOuts.map((o) => o.phone || o.email).filter(Boolean).join(', ')}
+            </div>
+          )}
         </div>
 
         {/* Recent Automation Activity */}

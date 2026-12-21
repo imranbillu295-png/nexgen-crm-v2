@@ -29,7 +29,9 @@ export async function POST(req: NextRequest) {
       status: 'OPEN',
       dueDate: new Date(body.dueDate || Date.now() + 86400000),
       studentId: body.studentId || null,
-      assignedToId: user.id,
+      enquiryId: body.enquiryId || null,
+      nextAction: body.nextAction || null,
+      assignedToId: body.assignedToId !== undefined ? (body.assignedToId || null) : user.id,
       branchId,
     },
   });
@@ -47,6 +49,9 @@ export async function PATCH(req: NextRequest) {
       ...(body.title ? { title: String(body.title).trim() } : {}),
       ...(body.priority ? { priority: String(body.priority).toUpperCase() } : {}),
       ...(body.dueDate ? { dueDate: new Date(body.dueDate) } : {}),
+      ...(body.outcome !== undefined ? { outcome: body.outcome || null } : {}),
+      ...(body.nextAction !== undefined ? { nextAction: body.nextAction || null } : {}),
+      ...(body.assignedToId !== undefined ? { assignedToId: body.assignedToId || null } : {}),
     },
   });
   return NextResponse.json(updated);

@@ -5,6 +5,7 @@ import { getBranchFilter } from '@/lib/rbac';
 import { scoreEnquiryWithAI } from '@/lib/ai';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 import { findDuplicates } from '@/lib/duplicateCheck';
+import { scheduleEnquiryFollowUpSequence } from '@/lib/reminderQueue';
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -132,6 +133,9 @@ export async function POST(req: NextRequest) {
       },
     });
   }
+
+  // Schedule 5-min SLA task + Day 1 / Day 3 / Day 7 follow-up jobs (Melbourne business hours)
+  await scheduleEnquiryFollowUpSequence(enquiry.id);
 
   await prisma.auditLog.create({
     data: {

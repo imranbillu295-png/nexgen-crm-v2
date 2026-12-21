@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
+import { cancelStaleJobsForEntity } from '@/lib/reminderQueue';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -31,9 +32,21 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
       ...(body.notes !== undefined ? { notes: body.notes ? toTitleCase(body.notes) : null } : {}),
       ...(body.assignedToId !== undefined ? { assignedToId: body.assignedToId || null } : {}),
+      ...(body.lostReason !== undefined ? { lostReason: body.lostReason || null } : {}),
+      ...(body.nextAction !== undefined ? { nextAction: body.nextAction || null } : {}),
+      ...(body.consentStatus !== undefined ? { consentStatus: String(body.consentStatus).toUpperCase(), ...(String(body.consentStatus).toUpperCase() === 'OPTED_OUT' ? { optedOutAt: new Date() } : {}) } : {}),
+      ...(body.markContacted ? { lastContactAt: new Date() } : {}),
     },
     include: { branch: true, assignedTo: { select: { id: true, name: true } } },
   });
+
+  const stUpper = updated.status.toUpperCase();
+  if (
+    updated.consentStatus === 'OPTED_OUT' ||
+    ['CONVERTED', 'CONVERTED_TO_ADMISSION', 'CONVERTED_TO_MIGRATION', 'CONVERTED_TO_ART', 'CONVERTED_TO_JRP', 'CONVERTED_TO_SKILLS', 'CONSULTATION_BOOKED', 'NOT_ELIGIBLE', 'NOT_PROCEEDING', 'LOST', 'DO_NOT_CONTACT'].includes(stUpper)
+  ) {
+    await cancelStaleJobsForEntity(updated.id, `Status=${updated.status}, Consent=${updated.consentStatus}`);
+  }
 
   await prisma.auditLog.create({
     data: {

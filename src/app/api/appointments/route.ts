@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
+import { scheduleAppointmentReminder } from '@/lib/reminderQueue';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
       discussionNotes: body.discussionNotes ? String(body.discussionNotes).toUpperCase() : '',
     },
   });
+
+  await scheduleAppointmentReminder(created.id);
 
   return NextResponse.json(created, { status: 201 });
 }
