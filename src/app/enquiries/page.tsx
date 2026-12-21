@@ -80,7 +80,7 @@ export default function EnquiriesPage() {
   const [dupMatches, setDupMatches] = useState<DupMatch[]>([]);
   const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(15);
   const [form, setForm] = useState(EMPTY_FORM);
 
   const load = async () => {

@@ -3,12 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
+import { ServerPaginationLinks } from '@/components/ServerPaginationLinks';
 
 const SUBCLASSES = ['482', '485', '186', '189', '190', '491', '500', '600', '309/100'];
 
-export default async function VisasPage() {
+export default async function VisasPage({ searchParams }: { searchParams?: { page?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect('/');
+  const page = Math.max(1, Number(searchParams?.page || 1));
 
   const visas = await prisma.visaRecord.findMany({
     include: { student: true },
@@ -46,7 +48,7 @@ export default async function VisasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
-              {visas.map((v) => (
+              {visas.slice((page - 1) * 15, page * 15).map((v) => (
                 <tr key={v.id}>
                   <td className="p-3 font-bold text-[#032D60]">
                     {v.student.firstName} {v.student.lastName}
@@ -66,6 +68,7 @@ export default async function VisasPage() {
             </tbody>
           </table>
         </div>
+        <ServerPaginationLinks total={visas.length} page={page} pageSize={15} basePath="/visas" />
       </div>
     </LightningShell>
   );

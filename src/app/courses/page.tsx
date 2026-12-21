@@ -3,10 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { BookOpen } from 'lucide-react';
+import { ServerPaginationLinks } from '@/components/ServerPaginationLinks';
 
-export default async function CoursesPage() {
+export default async function CoursesPage({ searchParams }: { searchParams?: { page?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect('/');
+  const page = Math.max(1, Number(searchParams?.page || 1));
 
   const courses = await prisma.course.findMany({
     include: { provider: true, intakes: true },
@@ -35,7 +37,7 @@ export default async function CoursesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
-              {courses.map((c) => (
+              {courses.slice((page - 1) * 15, page * 15).map((c) => (
                 <tr key={c.id}>
                   <td className="p-3 font-bold text-[#032D60]">{c.name}</td>
                   <td className="p-3">{c.provider.name}</td>
@@ -48,6 +50,7 @@ export default async function CoursesPage() {
             </tbody>
           </table>
         </div>
+        <ServerPaginationLinks total={courses.length} page={page} pageSize={15} basePath="/courses" />
       </div>
     </LightningShell>
   );

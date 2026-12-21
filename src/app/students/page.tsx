@@ -158,7 +158,7 @@ export default function StudentsAdmissionPage() {
   const [activeTab, setActiveTab] = useState('All Students');
   const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(15);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dupMatches, setDupMatches] = useState<DupMatch[]>([]);

@@ -3,10 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { Calendar } from 'lucide-react';
+import { ServerPaginationLinks } from '@/components/ServerPaginationLinks';
 
-export default async function IntakesPage() {
+export default async function IntakesPage({ searchParams }: { searchParams?: { page?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect('/');
+  const page = Math.max(1, Number(searchParams?.page || 1));
 
   const intakes = await prisma.intake.findMany({
     include: { course: { include: { provider: true } } },
@@ -23,7 +25,7 @@ export default async function IntakesPage() {
           </h1>
         </div>
         <div className="grid md:grid-cols-2 gap-4">
-          {intakes.map((i) => (
+          {intakes.slice((page - 1) * 15, page * 15).map((i) => (
             <div key={i.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-1 text-xs">
               <div className="font-bold text-sm text-[#032D60]">{i.label} — {i.course.name}</div>
               <div className="text-slate-500">{i.course.provider.name}</div>
@@ -31,6 +33,7 @@ export default async function IntakesPage() {
             </div>
           ))}
         </div>
+        <ServerPaginationLinks total={intakes.length} page={page} pageSize={15} basePath="/intakes" />
       </div>
     </LightningShell>
   );

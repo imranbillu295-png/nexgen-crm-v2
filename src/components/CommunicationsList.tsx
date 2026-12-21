@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 import {
   Mail,
   MessageCircle,
@@ -70,6 +71,8 @@ export function CommunicationsList({ logs }: { logs: CommLogItem[] }) {
   const [channelFilter, setChannelFilter] = useState<string>('ALL');
   const [directionFilter, setDirectionFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const counts = useMemo(() => {
     const whatsapp = logs.filter((l) => l.channel.toUpperCase() === 'WHATSAPP').length;
@@ -171,7 +174,7 @@ export function CommunicationsList({ logs }: { logs: CommLogItem[] }) {
             No communication logs match this filter.
           </div>
         ) : (
-          filtered.map((l) => {
+          paginate(filtered, page, pageSize).map((l) => {
             const ch = l.channel.toUpperCase();
             const isInbound = l.direction.toUpperCase() === 'INBOUND';
             const { cleanBody, status, errorReason } = parseDeliveryNote(l.summary, l.subject);
@@ -276,6 +279,14 @@ export function CommunicationsList({ logs }: { logs: CommLogItem[] }) {
           })
         )}
       </div>
+
+      <PaginationBar
+        total={filtered.length}
+        page={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }

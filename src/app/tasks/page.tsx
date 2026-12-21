@@ -54,7 +54,7 @@ export default function TasksPage() {
   const [priority, setPriority] = useState('MEDIUM');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(15);
 
   const load = async () => {
     const [tRes, sRes] = await Promise.all([fetch('/api/tasks'), fetch('/api/staff')]);

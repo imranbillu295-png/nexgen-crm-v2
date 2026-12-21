@@ -1,6 +1,7 @@
 'use client';
 
 import { LightningShell } from '@/components/LightningShell';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { useEffect, useState } from 'react';
 import { Calendar, Plus, ArrowRightLeft, Trash2, Pencil } from 'lucide-react';
 
@@ -20,6 +21,8 @@ const STAFF_LIST = ['ADMIN', 'ALI', 'KOMAL', 'GURGIRAT'];
 export default function AppointmentsPage() {
   const [appts, setAppts] = useState<Appt[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'NEXT7' | 'PAST'>('TODAY');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [showNew, setShowNew] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -150,7 +153,7 @@ export default function AppointmentsPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
-          {filtered.map((a) => (
+          {paginate(filtered, page, pageSize).map((a) => (
             <div key={a.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5">
               <div className="flex justify-between items-start">
                 <div>
@@ -219,6 +222,14 @@ export default function AppointmentsPage() {
             </div>
           ))}
         </div>
+
+        <PaginationBar
+          total={filtered.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
 
         {showNew && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">

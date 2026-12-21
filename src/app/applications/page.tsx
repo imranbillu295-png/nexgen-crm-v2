@@ -29,7 +29,7 @@ export default function ApplicationsPage() {
   const [coeFilter, setCoeFilter] = useState('ALL');
   const [monthFilter, setMonthFilter] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(15);
 
   const load = async () => {
     const res = await fetch('/api/applications');

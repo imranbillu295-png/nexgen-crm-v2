@@ -4,10 +4,12 @@ import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { FileText, Link2 } from 'lucide-react';
+import { ServerPaginationLinks } from '@/components/ServerPaginationLinks';
 
-export default async function DocumentsPage() {
+export default async function DocumentsPage({ searchParams }: { searchParams?: { page?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect('/');
+  const page = Math.max(1, Number(searchParams?.page || 1));
 
   const [docs, tokens] = await Promise.all([
     prisma.document.findMany({
@@ -34,7 +36,7 @@ export default async function DocumentsPage() {
         <div className="grid lg:grid-cols-2 gap-4">
           <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2">
             <h3 className="font-bold text-sm text-[#032D60]">Uploaded Documents ({docs.length})</h3>
-            {docs.map((d) => (
+            {docs.slice((page - 1) * 15, page * 15).map((d) => (
               <div key={d.id} className="p-2.5 border border-[#F3F3F3] rounded text-xs flex justify-between">
                 <div>
                   <div className="font-bold">{d.fileName}</div>
@@ -68,6 +70,7 @@ export default async function DocumentsPage() {
             ))}
           </div>
         </div>
+        <ServerPaginationLinks total={docs.length} page={page} pageSize={15} basePath="/documents" />
       </div>
     </LightningShell>
   );

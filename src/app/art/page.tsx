@@ -2,6 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
+import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
@@ -116,6 +117,8 @@ export default function ArtPage() {
   const [cases, setCases] = useState<ArtRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED'>('ALL');
   const [monthFilter, setMonthFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_ART);
@@ -291,7 +294,7 @@ export default function ArtPage() {
 
         {/* Compact Migration-Style Cards + SalesPath */}
         <div className="space-y-2">
-          {sortCasesWorkingFirst(filtered, (c) => c.stage, 'ART').map((c) => {
+          {paginate(sortCasesWorkingFirst(filtered, (c) => c.stage, 'ART'), page, pageSize).map((c) => {
             const done = isCompletedStage(c.stage, 'ART');
             return (
             <div
@@ -344,6 +347,14 @@ export default function ArtPage() {
             );
           })}
         </div>
+
+        <PaginationBar
+          total={filtered.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
 
         {/* Full Editable ART Appeal Modal */}
         {showModal && (
