@@ -113,8 +113,8 @@ const EMPTY_JRP = {
   jrwaAssessmentDate: '',
   assessorName: '',
   workplaceVisitNotes: '',
-  totalCharges: 1500,
-  amountPaid: 0,
+  totalCharges: '' as string | number,
+  amountPaid: '' as string | number,
   paymentStatus: 'Unpaid',
   paymentDueDate: '',
   notes: '',
@@ -189,8 +189,8 @@ export default function JrpPage() {
       jrwaAssessmentDate: c.jrwaAssessmentDate || '',
       assessorName: c.assessorName || '',
       workplaceVisitNotes: c.workplaceVisitNotes || '',
-      totalCharges: c.totalCharges ?? 1500,
-      amountPaid: c.amountPaid ?? 0,
+      totalCharges: c.totalCharges != null ? String(c.totalCharges) : '',
+      amountPaid: c.amountPaid != null ? String(c.amountPaid) : '',
       paymentStatus: c.paymentStatus || 'Unpaid',
       paymentDueDate: c.paymentDueDate || '',
       notes: c.notes || '',
@@ -428,8 +428,8 @@ export default function JrpPage() {
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">4. Service Charges &amp; Payment</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-                    <div><label className="font-semibold block mb-1">Total Charges ($)</label><input type="number" value={form.totalCharges} onChange={(e) => setForm({ ...form, totalCharges: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
-                    <div><label className="font-semibold block mb-1">Paid ($)</label><input type="number" value={form.amountPaid} onChange={(e) => setForm({ ...form, amountPaid: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Total Charges ($)</label><input type="number" placeholder="0.00" value={form.totalCharges} onChange={(e) => setForm({ ...form, totalCharges: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Paid ($)</label><input type="number" placeholder="0.00" value={form.amountPaid} onChange={(e) => setForm({ ...form, amountPaid: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Balance Due</label><div className="p-2 bg-[#FFFBEB] border border-[#D4A843] rounded font-bold text-[#A67919]">${balanceDue.toFixed(2)}</div></div>
                     <div><label className="font-semibold block mb-1">Payment Status</label><select value={form.paymentStatus} onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{SERVICE_PAYMENT_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Due Date</label><input type="date" value={form.paymentDueDate} onChange={(e) => setForm({ ...form, paymentDueDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
