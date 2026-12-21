@@ -16,8 +16,8 @@ export async function POST(req: NextRequest) {
     const student = await prisma.student.findUnique({ where: { id: studentId } });
     if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
 
-    const migCount = await prisma.migrationCase.count();
-    const caseNumber = `MIG-2026-${100 + migCount + 1}`;
+    const migSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+    const caseNumber = `MIG-2026-${migSuffix}`;
     const migCase = await prisma.migrationCase.create({
       data: {
         caseNumber,
@@ -79,8 +79,8 @@ export async function POST(req: NextRequest) {
       mig.studentId.startsWith('skills_stu_');
 
     if (isSynthetic) {
-      const count = await prisma.student.count();
-      const studentCode = `NXG-2026-${String(count + 1).padStart(3, '0')}`;
+      const stuSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+      const studentCode = `NXG-2026-${stuSuffix}`;
       admissionStudent = await prisma.student.create({
         data: {
           studentCode,

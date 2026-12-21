@@ -56,8 +56,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const studentCount = await prisma.student.count();
-  const studentCode = `NXG-2026-${String(studentCount + 1).padStart(3, '0')}`;
+  const uniqueSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+  const studentCode = `NXG-2026-${uniqueSuffix}`;
 
   const fullCharges = body.fullCharges !== '' && body.fullCharges !== undefined && body.fullCharges !== null ? Number(body.fullCharges) : 0;
   const depositPaid = body.depositPaid !== '' && body.depositPaid !== undefined && body.depositPaid !== null ? Number(body.depositPaid) : 0;
@@ -87,8 +87,8 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const migCount = await prisma.migrationCase.count();
-  const caseNumber = `MIG-2026-${100 + migCount + 1}`;
+  const migSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+  const caseNumber = `MIG-2026-${migSuffix}`;
 
   const created = await prisma.migrationCase.create({
     data: {

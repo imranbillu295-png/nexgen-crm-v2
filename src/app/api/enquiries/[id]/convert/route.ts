@@ -14,8 +14,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const enquiry = await prisma.enquiry.findUnique({ where: { id: params.id } });
   if (!enquiry) return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
 
-  const count = await prisma.student.count();
-  const studentCode = `NXG-2026-${String(count + 1).padStart(3, '0')}`;
+  const uniqueSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+  const studentCode = `NXG-2026-${uniqueSuffix}`;
   const prefixMap: Record<string, string> = {
     MIGRATION: 'mig_stu_',
     ART: 'art_stu_',
@@ -51,10 +51,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   let newStatus = 'CONVERTED_TO_ADMISSION';
 
   if (target === 'MIGRATION') {
-    const migCount = await prisma.migrationCase.count();
+    const migSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
     await prisma.migrationCase.create({
       data: {
-        caseNumber: `MIG-2026-${100 + migCount + 1}`,
+        caseNumber: `MIG-2026-${migSuffix}`,
         studentId: student.id,
         firstName: enquiry.firstName,
         lastName: enquiry.lastName,

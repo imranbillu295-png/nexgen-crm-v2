@@ -77,8 +77,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const count = await prisma.student.count();
-  const studentCode = `NXG-2026-${String(count + 1).padStart(3, '0')}`;
+  const uniqueSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+  const studentCode = `NXG-2026-${uniqueSuffix}`;
 
   // Derive Admission Tab status cleanly from Offer/COE statuses
   let admissionStatus = body.admissionStatus || 'Conditional Offer';
