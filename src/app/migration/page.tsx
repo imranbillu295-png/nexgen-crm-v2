@@ -51,6 +51,24 @@ interface MigrationRow {
   idNumber?: string | null;
   immiUsername?: string | null;
   immiPassword?: string | null;
+  traPortalId?: string | null;
+  traPassword?: string | null;
+  abnNumber?: string | null;
+  processedBy?: string | null;
+  visaExpiryText?: string | null;
+  decisionDate?: string | null;
+  acknowledgement?: string | null;
+  educationHistory?: string | null;
+  highestQualification?: string | null;
+  institution?: string | null;
+  graduationYear?: string | null;
+  travelHistory?: string | null;
+  healthInsuranceApplicantName?: string | null;
+  healthInsuranceType?: string | null;
+  healthInsurerName?: string | null;
+  invoiceSent?: boolean | null;
+  invoiceDate?: string | null;
+  invoiceNumber?: string | null;
   onshoreStatus: string;
   stage: string;
   paymentStatus: string;
@@ -106,6 +124,24 @@ const EMPTY_JOB = () => ({
   currentlyEmployed: false,
 });
 
+const EMPTY_TRAVEL = () => ({
+  applicantName: '',
+  country: '',
+  reason: '',
+  dateFrom: '',
+  dateTo: '',
+});
+
+const TRAVEL_REASONS = [
+  'Tourism / Holiday',
+  'Work / Business',
+  'Study / Education',
+  'Family Visit',
+  'Transit',
+  'Medical',
+  'Other',
+];
+
 const EMPTY_DEPENDENT = () => ({
   type: 'Child',
   firstName: '',
@@ -136,7 +172,14 @@ export default function MigrationPage() {
     trnNumber: '',
     immiUsername: '',
     immiPassword: '',
+    traPortalId: '',
+    traPassword: '',
     caseOfficerName: '',
+    processedBy: '',
+    visaExpiryText: '',
+    decisionDate: '',
+    acknowledgement: '',
+    abnNumber: '',
     firstName: '',
     middleName: '',
     lastName: '',
@@ -152,13 +195,25 @@ export default function MigrationPage() {
     passportExpiryDate: '',
     idType: 'Passport',
     idNumber: '',
-    fullCharges: 550,
-    depositPaid: 0,
+    healthInsuranceApplicantName: '',
+    healthInsuranceType: '',
+    healthInsurerName: '',
+    fullCharges: '',
+    depositPaid: '',
     paymentMode: 'Bank Transfer',
     paymentDate: '',
     paymentNotes: '',
+    invoiceSent: false,
+    invoiceDate: '',
+    invoiceNumber: '',
     caseNotes: '',
   });
+
+  const [educationList, setEducationList] = useState<{ qualification: string; institution: string; graduationYear: string }[]>([
+    { qualification: '', institution: '', graduationYear: '' },
+  ]);
+  const [travelledInternationally, setTravelledInternationally] = useState<'No' | 'Yes'>('No');
+  const [travelRecords, setTravelRecords] = useState<ReturnType<typeof EMPTY_TRAVEL>[]>([]);
 
   const [addresses, setAddresses] = useState([EMPTY_ADDRESS()]);
   const [jobs, setJobs] = useState([EMPTY_JOB()]);
@@ -231,7 +286,14 @@ export default function MigrationPage() {
       trnNumber: c.trnNumber || '',
       immiUsername: c.immiUsername || '',
       immiPassword: c.immiPassword || '',
+      traPortalId: c.traPortalId || '',
+      traPassword: c.traPassword || '',
       caseOfficerName: c.caseOfficerName || staff[0]?.name || '',
+      processedBy: c.processedBy || '',
+      visaExpiryText: c.visaExpiryText || '',
+      decisionDate: c.decisionDate || '',
+      acknowledgement: c.acknowledgement || '',
+      abnNumber: c.abnNumber || '',
       firstName: c.firstName || c.student.firstName || '',
       middleName: c.middleName || '',
       lastName: c.lastName || c.student.lastName || '',
@@ -247,13 +309,34 @@ export default function MigrationPage() {
       passportExpiryDate: c.passportExpiryDate || '',
       idType: c.idType || 'Driver License',
       idNumber: c.idNumber || '',
-      fullCharges: c.fullCharges ?? 550,
-      depositPaid: c.depositPaid ?? 0,
+      fullCharges: c.fullCharges != null ? String(c.fullCharges) : '',
+      depositPaid: c.depositPaid != null ? String(c.depositPaid) : '',
       paymentMode: c.paymentMode || 'Bank Transfer',
       paymentDate: c.paymentDate || '',
       paymentNotes: c.paymentNotes || '',
+      healthInsuranceApplicantName: c.healthInsuranceApplicantName || '',
+      healthInsuranceType: c.healthInsuranceType || '',
+      healthInsurerName: c.healthInsurerName || '',
+      invoiceSent: Boolean(c.invoiceSent),
+      invoiceDate: c.invoiceDate || '',
+      invoiceNumber: c.invoiceNumber || '',
       caseNotes: c.caseNotes || '',
     }));
+    const parsedEdu = parseJson<{ qualification: string; institution: string; graduationYear: string }[]>(c.educationHistory, []);
+    setEducationList(
+      parsedEdu.length > 0
+        ? parsedEdu
+        : [{ qualification: c.highestQualification || '', institution: c.institution || '', graduationYear: c.graduationYear || '' }]
+    );
+    const parsedTravel = parseJson<{ travelled?: boolean; records?: ReturnType<typeof EMPTY_TRAVEL>[] } | ReturnType<typeof EMPTY_TRAVEL>[]>(c.travelHistory, []);
+    if (Array.isArray(parsedTravel)) {
+      setTravelledInternationally(parsedTravel.length > 0 ? 'Yes' : 'No');
+      setTravelRecords(parsedTravel);
+    } else {
+      const recs = Array.isArray(parsedTravel?.records) ? parsedTravel.records : [];
+      setTravelledInternationally(parsedTravel?.travelled || recs.length > 0 ? 'Yes' : 'No');
+      setTravelRecords(recs);
+    }
     setAddresses(parseJson(c.addressHistory, [EMPTY_ADDRESS()]));
     setJobs(parseJson(c.employmentHistory, [EMPTY_JOB()]));
     setSpouse(
@@ -287,6 +370,8 @@ export default function MigrationPage() {
         forceCreate,
         addressHistory: addresses,
         employmentHistory: jobs,
+        educationHistory: educationList,
+        travelHistory: { travelled: travelledInternationally === 'Yes', records: travelledInternationally === 'Yes' ? travelRecords : [] },
         spouseDetails: spouse,
         dependents,
         documentChecklist: checklist,
@@ -326,6 +411,54 @@ export default function MigrationPage() {
             type="button"
             onClick={() => {
               setEditingId(null);
+              setDupMatches([]);
+              setForm((f) => ({
+                ...f,
+                visaSubclass: VISA_SUBCLASSES[0],
+                visaCategory: 'Temporary',
+                visaStatus: 'Working',
+                visaExpiryDate: '',
+                visaGrantDate: '',
+                visaRefusalDate: '',
+                visaLodgementDate: '',
+                trnNumber: '',
+                immiUsername: '',
+                immiPassword: '',
+                traPortalId: '',
+                traPassword: '',
+                processedBy: '',
+                visaExpiryText: '',
+                decisionDate: '',
+                acknowledgement: '',
+                abnNumber: '',
+                firstName: '',
+                middleName: '',
+                lastName: '',
+                dob: '',
+                email: '',
+                mobile: '',
+                alternatePhone: '',
+                passportNumber: '',
+                passportExpiryDate: '',
+                idNumber: '',
+                healthInsuranceApplicantName: '',
+                healthInsuranceType: '',
+                healthInsurerName: '',
+                fullCharges: '',
+                depositPaid: '',
+                paymentDate: '',
+                paymentNotes: '',
+                invoiceSent: false,
+                invoiceDate: '',
+                invoiceNumber: '',
+                caseNotes: '',
+              }));
+              setEducationList([{ qualification: '', institution: '', graduationYear: '' }]);
+              setTravelledInternationally('No');
+              setTravelRecords([]);
+              setAddresses([EMPTY_ADDRESS()]);
+              setJobs([EMPTY_JOB()]);
+              setDependents([]);
               setShowModal(true);
             }}
             className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
@@ -467,18 +600,24 @@ export default function MigrationPage() {
                       </select>
                     </div>
                     <div><label className="font-semibold block mb-1">Visa Expiry Date</label><input type="date" value={form.visaExpiryDate} onChange={(e) => setForm({ ...form, visaExpiryDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Expiry Note / Offshore Status</label><input placeholder="e.g. Offshore Case / Documents Received" value={form.visaExpiryText} onChange={(e) => setForm({ ...form, visaExpiryText: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Visa Grant Date</label><input type="date" value={form.visaGrantDate} onChange={(e) => setForm({ ...form, visaGrantDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Visa Refusal Date</label><input type="date" value={form.visaRefusalDate} onChange={(e) => setForm({ ...form, visaRefusalDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Visa Lodgement Date</label><input type="date" value={form.visaLodgementDate} onChange={(e) => setForm({ ...form, visaLodgementDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Decision Date</label><input type="date" value={form.decisionDate} onChange={(e) => setForm({ ...form, decisionDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">TRN Number</label><input value={form.trnNumber} onChange={(e) => setForm({ ...form, trnNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">ImmiAccount Username</label><input data-nocaps="true" value={form.immiUsername} onChange={(e) => setForm({ ...form, immiUsername: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">ImmiAccount Password</label><input type="password" value={form.immiPassword} onChange={(e) => setForm({ ...form, immiPassword: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">TRA / Portal Login ID</label><input data-nocaps="true" autoComplete="off" placeholder="TRA / Portal Login ID" value={form.traPortalId} onChange={(e) => setForm({ ...form, traPortalId: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Portal Password</label><input type="password" autoComplete="new-password" placeholder="Portal Password" value={form.traPassword} onChange={(e) => setForm({ ...form, traPassword: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div>
                       <label className="font-semibold block mb-1">Case Officer / Processing Staff *</label>
                       <select required value={form.caseOfficerName} onChange={(e) => setForm({ ...form, caseOfficerName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
                         {staff.map((s) => <option key={s.id} value={s.name}>{s.name} ({s.role})</option>)}
                       </select>
                     </div>
+                    <div><label className="font-semibold block mb-1">Processing Staff / Officer</label><input placeholder="Staff name" value={form.processedBy} onChange={(e) => setForm({ ...form, processedBy: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="md:col-span-2"><label className="font-semibold block mb-1">Case Officer Acknowledgement</label><input placeholder="e.g. Case Officer Assigned / Acknowledge Sent" value={form.acknowledgement} onChange={(e) => setForm({ ...form, acknowledgement: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                   </div>
                 </div>
 
@@ -498,6 +637,40 @@ export default function MigrationPage() {
                     <div><label className="font-semibold block mb-1">Email Address *</label><input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Mobile Number</label><input value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Alternate Phone</label><input value={form.alternatePhone} onChange={(e) => setForm({ ...form, alternatePhone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">ABN Number (ABN No)</label><input placeholder="e.g. 51 824 753 556" value={form.abnNumber} onChange={(e) => setForm({ ...form, abnNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                {/* 2b. Educational Information & Background */}
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <h3 className="font-bold text-sm text-[#A67919]">2b. Educational Information &amp; Background</h3>
+                    <button
+                      type="button"
+                      onClick={() => setEducationList((prev) => [...prev, { qualification: '', institution: '', graduationYear: '' }])}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#D4A843]/50 rounded-md hover:bg-[#FDE68A]"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Education
+                    </button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {educationList.map((edu, idx) => (
+                      <div key={idx} className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-[11px] text-[#0F172A]">Education {idx + 1}</span>
+                          {educationList.length > 1 && (
+                            <button type="button" onClick={() => setEducationList((prev) => prev.filter((_, i) => i !== idx))} className="text-[11px] text-red-600 hover:underline font-semibold">
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div><label className="font-semibold block mb-1">Highest Qualification</label><input placeholder="e.g. Bachelor's / Master's / Diploma / Custom" value={edu.qualification} onChange={(e) => { const v = e.target.value; setEducationList((prev) => prev.map((it, i) => (i === idx ? { ...it, qualification: v } : it))); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" /></div>
+                          <div><label className="font-semibold block mb-1">Institution</label><input placeholder="University / College" value={edu.institution} onChange={(e) => { const v = e.target.value; setEducationList((prev) => prev.map((it, i) => (i === idx ? { ...it, institution: v } : it))); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" /></div>
+                          <div><label className="font-semibold block mb-1">Graduation Year</label><input placeholder="e.g. 2024" value={edu.graduationYear} onChange={(e) => { const v = e.target.value; setEducationList((prev) => prev.map((it, i) => (i === idx ? { ...it, graduationYear: v } : it))); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" /></div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -599,6 +772,98 @@ export default function MigrationPage() {
                   </div>
                 </div>
 
+                {/* 5b. Travel History Details */}
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#D4A843]/40 pb-1 mb-3">
+                    <div>
+                      <h3 className="font-bold text-sm text-[#A67919]">5b. Travel History Details</h3>
+                      <p className="text-[11px] text-slate-500">International and overseas travel history records (past 10 years since turning 16)</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTravelledInternationally('Yes');
+                        setTravelRecords((prev) => [...prev, EMPTY_TRAVEL()]);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs bg-[#0F172A] text-white px-2.5 py-1 rounded font-semibold"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Travel Entry
+                    </button>
+                  </div>
+
+                  <div className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                      <div className="font-semibold text-[#0F172A]">
+                        In the last 10 years, has the applicant visited any countries outside their usual country of residence since turning 16?
+                      </div>
+                      <div className="text-[11px] text-slate-500">Have you travelled internationally?</div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTravelledInternationally('Yes');
+                          if (travelRecords.length === 0) setTravelRecords([EMPTY_TRAVEL()]);
+                        }}
+                        className={`px-3 py-1 rounded text-xs font-semibold border ${travelledInternationally === 'Yes' ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'bg-white text-slate-700 border-[#DDDBDA]'}`}
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTravelledInternationally('No')}
+                        className={`px-3 py-1 rounded text-xs font-semibold border ${travelledInternationally === 'No' ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'bg-white text-slate-700 border-[#DDDBDA]'}`}
+                      >
+                        No
+                      </button>
+                    </div>
+                  </div>
+
+                  {travelledInternationally === 'Yes' && (
+                    <div className="space-y-3">
+                      {travelRecords.map((tr, idx) => (
+                        <div key={idx} className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="font-bold text-[11px] text-[#0F172A]">Travel Record #{idx + 1}</span>
+                            <button
+                              type="button"
+                              onClick={() => setTravelRecords((prev) => prev.filter((_, i) => i !== idx))}
+                              className="text-[11px] text-red-600 hover:underline font-semibold"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+                            <div>
+                              <label className="font-semibold block mb-1">Applicant Name</label>
+                              <input placeholder="e.g. Primary Applicant / Dependent" value={tr.applicantName} onChange={(e) => { const n = [...travelRecords]; n[idx].applicantName = e.target.value; setTravelRecords(n); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" />
+                            </div>
+                            <div>
+                              <label className="font-semibold block mb-1">Country</label>
+                              <input placeholder="e.g. Australia, India, United Kingdom, UAE" value={tr.country} onChange={(e) => { const n = [...travelRecords]; n[idx].country = e.target.value; setTravelRecords(n); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" />
+                            </div>
+                            <div>
+                              <label className="font-semibold block mb-1">Reason for Visit</label>
+                              <select value={tr.reason} onChange={(e) => { const n = [...travelRecords]; n[idx].reason = e.target.value; setTravelRecords(n); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white">
+                                <option value="">— Select Reason for Visit —</option>
+                                {TRAVEL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="font-semibold block mb-1">Date From</label>
+                              <input type="date" value={tr.dateFrom} onChange={(e) => { const n = [...travelRecords]; n[idx].dateFrom = e.target.value; setTravelRecords(n); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" />
+                            </div>
+                            <div>
+                              <label className="font-semibold block mb-1">Date To</label>
+                              <input type="date" value={tr.dateTo} onChange={(e) => { const n = [...travelRecords]; n[idx].dateTo = e.target.value; setTravelRecords(n); }} className="w-full border border-[#DDDBDA] rounded p-2 bg-white" />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* 6. Spouse / Partner Details (7) */}
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
@@ -638,18 +903,38 @@ export default function MigrationPage() {
                   </div>
                 </div>
 
-                {/* 8. Financial Details (6) */}
+                {/* 7b. Health Insurance Details */}
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
-                    8. Financial Details (6)
+                    7b. Health Insurance Details
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div><label className="font-semibold block mb-1">Applicant Name</label><input placeholder="Applicant name" value={form.healthInsuranceApplicantName} onChange={(e) => setForm({ ...form, healthInsuranceApplicantName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Type of Health Insurance Cover</label><input placeholder="e.g. Single, Couple, Family, OSHC" value={form.healthInsuranceType} onChange={(e) => setForm({ ...form, healthInsuranceType: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Name of Health Insurer</label><input placeholder="e.g. Bupa, Allianz Care, Medibank" value={form.healthInsurerName} onChange={(e) => setForm({ ...form, healthInsurerName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                  </div>
+                </div>
+
+                {/* 8. Service Charges, Initial Deposit & Live Balance */}
+                <div>
+                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
+                    8. Service Charges, Initial Deposit &amp; Live Balance
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    <div><label className="font-semibold block mb-1">Full Charges ($) *</label><input type="number" required value={form.fullCharges} onChange={(e) => setForm({ ...form, fullCharges: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
-                    <div><label className="font-semibold block mb-1">Deposit Paid ($)</label><input type="number" value={form.depositPaid} onChange={(e) => setForm({ ...form, depositPaid: Number(e.target.value) })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Full Charges ($)</label><input type="number" placeholder="0.00" value={form.fullCharges} onChange={(e) => setForm({ ...form, fullCharges: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Deposit Paid ($)</label><input type="number" placeholder="0.00" value={form.depositPaid} onChange={(e) => setForm({ ...form, depositPaid: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Pending / Remaining</label><div className="p-2 bg-[#FFFBEB] border border-[#D4A843] rounded font-bold text-[#A67919]">${pendingAmount.toFixed(2)} Due</div></div>
                     <div><label className="font-semibold block mb-1">Payment Mode</label><select value={form.paymentMode} onChange={(e) => setForm({ ...form, paymentMode: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Payment Date</label><input type="date" value={form.paymentDate} onChange={(e) => setForm({ ...form, paymentDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Payment Notes</label><input value={form.paymentNotes} onChange={(e) => setForm({ ...form, paymentNotes: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div className="flex items-center gap-2 pt-5">
+                      <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                        <input type="checkbox" checked={form.invoiceSent} onChange={(e) => setForm({ ...form, invoiceSent: e.target.checked })} />
+                        Invoice Sent (Mark as Sent)
+                      </label>
+                    </div>
+                    <div><label className="font-semibold block mb-1">Invoice Date</label><input type="date" value={form.invoiceDate} onChange={(e) => setForm({ ...form, invoiceDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
+                    <div><label className="font-semibold block mb-1">Invoice Number</label><input placeholder="e.g. INV-2026-001" value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                   </div>
                 </div>
 

@@ -350,6 +350,7 @@ model MigrationCase {
   highestQualification String?
   institution         String?
   graduationYear      String?
+  educationHistory    String?
   idType              String?
   idNumber            String?
   healthInsuranceApplicantName String?

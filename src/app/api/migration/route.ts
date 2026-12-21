@@ -59,10 +59,10 @@ export async function POST(req: NextRequest) {
   const studentCount = await prisma.student.count();
   const studentCode = `NXG-2026-${String(studentCount + 1).padStart(3, '0')}`;
 
-  const fullCharges = Number(body.fullCharges ?? 550);
-  const depositPaid = Number(body.depositPaid ?? 0);
+  const fullCharges = body.fullCharges !== '' && body.fullCharges !== undefined && body.fullCharges !== null ? Number(body.fullCharges) : 0;
+  const depositPaid = body.depositPaid !== '' && body.depositPaid !== undefined && body.depositPaid !== null ? Number(body.depositPaid) : 0;
   const paymentStatus =
-    depositPaid >= fullCharges ? 'PAID' : depositPaid > 0 ? 'PARTIAL' : 'PENDING';
+    fullCharges > 0 && depositPaid >= fullCharges ? 'PAID' : depositPaid > 0 ? 'PARTIAL' : 'PENDING';
 
   const student = await prisma.student.create({
     data: {
@@ -98,13 +98,31 @@ export async function POST(req: NextRequest) {
       visaCategory: body.visaCategory || null,
       visaStatus: body.visaStatus || 'Working',
       visaExpiryDate: body.visaExpiryDate || null,
+      visaExpiryText: body.visaExpiryText || null,
       visaGrantDate: body.visaGrantDate || null,
       visaRefusalDate: body.visaRefusalDate || null,
       visaLodgementDate: body.visaLodgementDate || null,
+      decisionDate: body.decisionDate || null,
       trnNumber: body.trnNumber ? String(body.trnNumber).toUpperCase() : null,
       immiUsername: body.immiUsername || null,
       immiPassword: body.immiPassword || null,
+      traPortalId: body.traPortalId || null,
+      traPassword: body.traPassword || null,
       caseOfficerName: body.caseOfficerName || user.name,
+      processedBy: body.processedBy || null,
+      acknowledgement: body.acknowledgement || null,
+      abnNumber: body.abnNumber || null,
+      highestQualification: body.highestQualification || (Array.isArray(body.educationHistory) && body.educationHistory[0]?.qualification) || null,
+      institution: body.institution || (Array.isArray(body.educationHistory) && body.educationHistory[0]?.institution) || null,
+      graduationYear: body.graduationYear || (Array.isArray(body.educationHistory) && body.educationHistory[0]?.graduationYear) || null,
+      educationHistory: body.educationHistory ? JSON.stringify(body.educationHistory) : null,
+      healthInsuranceApplicantName: body.healthInsuranceApplicantName || null,
+      healthInsuranceType: body.healthInsuranceType || null,
+      healthInsurerName: body.healthInsurerName || null,
+      travelHistory: body.travelHistory ? JSON.stringify(body.travelHistory) : null,
+      invoiceSent: Boolean(body.invoiceSent),
+      invoiceDate: body.invoiceDate || null,
+      invoiceNumber: body.invoiceNumber || null,
       firstName: String(body.firstName).trim().toUpperCase(),
       middleName: body.middleName ? String(body.middleName).trim().toUpperCase() : null,
       lastName: String(body.lastName).trim().toUpperCase(),
@@ -196,11 +214,11 @@ export async function PATCH(req: NextRequest) {
       },
     });
   }
-  const fullCharges = body.fullCharges !== undefined ? Number(body.fullCharges) : undefined;
-  const depositPaid = body.depositPaid !== undefined ? Number(body.depositPaid) : undefined;
+  const fullCharges = body.fullCharges !== undefined && body.fullCharges !== '' ? Number(body.fullCharges) : undefined;
+  const depositPaid = body.depositPaid !== undefined && body.depositPaid !== '' ? Number(body.depositPaid) : undefined;
   let paymentStatus = body.paymentStatus ? String(body.paymentStatus).toUpperCase() : undefined;
   if (fullCharges !== undefined && depositPaid !== undefined) {
-    paymentStatus = depositPaid >= fullCharges ? 'PAID' : depositPaid > 0 ? 'PARTIAL' : 'PENDING';
+    paymentStatus = fullCharges > 0 && depositPaid >= fullCharges ? 'PAID' : depositPaid > 0 ? 'PARTIAL' : 'PENDING';
   }
 
   const updated = await prisma.migrationCase.update({
@@ -212,13 +230,28 @@ export async function PATCH(req: NextRequest) {
       ...(body.visaCategory !== undefined ? { visaCategory: body.visaCategory || null } : {}),
       ...(body.visaStatus ? { visaStatus: body.visaStatus } : {}),
       ...(body.visaExpiryDate !== undefined ? { visaExpiryDate: body.visaExpiryDate || null } : {}),
+      ...(body.visaExpiryText !== undefined ? { visaExpiryText: body.visaExpiryText || null } : {}),
       ...(body.visaGrantDate !== undefined ? { visaGrantDate: body.visaGrantDate || null } : {}),
       ...(body.visaRefusalDate !== undefined ? { visaRefusalDate: body.visaRefusalDate || null } : {}),
       ...(body.visaLodgementDate !== undefined ? { visaLodgementDate: body.visaLodgementDate || null } : {}),
+      ...(body.decisionDate !== undefined ? { decisionDate: body.decisionDate || null } : {}),
       ...(body.trnNumber !== undefined ? { trnNumber: body.trnNumber ? String(body.trnNumber).toUpperCase() : null } : {}),
       ...(body.immiUsername !== undefined ? { immiUsername: body.immiUsername || null } : {}),
       ...(body.immiPassword !== undefined ? { immiPassword: body.immiPassword || null } : {}),
+      ...(body.traPortalId !== undefined ? { traPortalId: body.traPortalId || null } : {}),
+      ...(body.traPassword !== undefined ? { traPassword: body.traPassword || null } : {}),
       ...(body.caseOfficerName !== undefined ? { caseOfficerName: body.caseOfficerName || null } : {}),
+      ...(body.processedBy !== undefined ? { processedBy: body.processedBy || null } : {}),
+      ...(body.acknowledgement !== undefined ? { acknowledgement: body.acknowledgement || null } : {}),
+      ...(body.abnNumber !== undefined ? { abnNumber: body.abnNumber || null } : {}),
+      ...(body.educationHistory !== undefined ? { educationHistory: JSON.stringify(body.educationHistory) } : {}),
+      ...(body.healthInsuranceApplicantName !== undefined ? { healthInsuranceApplicantName: body.healthInsuranceApplicantName || null } : {}),
+      ...(body.healthInsuranceType !== undefined ? { healthInsuranceType: body.healthInsuranceType || null } : {}),
+      ...(body.healthInsurerName !== undefined ? { healthInsurerName: body.healthInsurerName || null } : {}),
+      ...(body.travelHistory !== undefined ? { travelHistory: JSON.stringify(body.travelHistory) } : {}),
+      ...(body.invoiceSent !== undefined ? { invoiceSent: Boolean(body.invoiceSent) } : {}),
+      ...(body.invoiceDate !== undefined ? { invoiceDate: body.invoiceDate || null } : {}),
+      ...(body.invoiceNumber !== undefined ? { invoiceNumber: body.invoiceNumber || null } : {}),
       ...(body.firstName !== undefined ? { firstName: toTitleCase(body.firstName) } : {}),
       ...(body.middleName !== undefined ? { middleName: body.middleName ? toTitleCase(body.middleName) : null } : {}),
       ...(body.lastName !== undefined ? { lastName: toTitleCase(body.lastName) } : {}),
