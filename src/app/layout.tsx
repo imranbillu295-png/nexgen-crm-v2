@@ -8,6 +8,11 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   title: 'NexGen CRM — Education & Migration Lightning Platform',
   description: 'Salesforce Lightning-inspired CRM for NexGen Education & Migration Consultants',
+  icons: {
+    icon: '/favicon-nexgen.png',
+    shortcut: '/favicon-nexgen.png',
+    apple: '/favicon-nexgen.png',
+  },
 };
 
 export default function RootLayout({
