@@ -392,13 +392,24 @@ export default function AutomationsPage() {
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => manageJob('RUN_DUE', undefined, true)}
-              className="px-3 py-1.5 rounded-lg bg-[#032D60] hover:bg-[#014486] text-white text-xs font-semibold"
-            >
-              Process Due Reminders Now
-            </button>
+            <div className="flex items-center gap-2">
+              {jobs.some((j) => j.status === 'FAILED') && (
+                <button
+                  type="button"
+                  onClick={() => manageJob('RETRY_FAILED')}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                >
+                  Retry All Failed ({jobs.filter((j) => j.status === 'FAILED').length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => manageJob('RUN_DUE', undefined, true)}
+                className="px-3 py-1.5 rounded-lg bg-[#032D60] hover:bg-[#014486] text-white text-xs font-semibold"
+              >
+                Process Due Reminders Now
+              </button>
+            </div>
           </div>
           {jobs.length === 0 ? (
             <p className="text-sm text-slate-500 py-3">No scheduled follow-up jobs yet. New Enquiries and Appointments automatically queue here.</p>
@@ -442,6 +453,9 @@ export default function AutomationsPage() {
                         )}
                         {(j.status === 'PENDING' || j.status === 'PAUSED') && (
                           <button type="button" onClick={() => manageJob('CANCEL', j.id)} className="px-2 py-0.5 rounded border border-red-200 text-red-600 text-[10px] hover:bg-red-50">Cancel</button>
+                        )}
+                        {j.status === 'FAILED' && (
+                          <button type="button" onClick={() => manageJob('RETRY', j.id)} className="px-2 py-0.5 rounded border border-red-300 bg-red-50 text-red-700 text-[10px] font-semibold hover:bg-red-100">Retry</button>
                         )}
                       </td>
                     </tr>

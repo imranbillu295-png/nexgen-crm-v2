@@ -172,6 +172,19 @@ export default function EnquiriesPage() {
     id: string,
     target: 'ADMISSION' | 'MIGRATION' | 'ART' | 'JRP' | 'SKILLS_ASSESSMENT'
   ) => {
+    const lead = enquiries.find((item) => item.id === id);
+    if (lead) {
+      const missing: string[] = [];
+      if (!lead.phone?.trim()) missing.push('Phone');
+      if (!lead.email?.trim()) missing.push('Email');
+      if (!lead.visaSubclass?.trim()) missing.push('Visa / Course Interest');
+      if (missing.length > 0) {
+        const proceed = confirm(
+          `Handoff Check: ${lead.firstName} ${lead.lastName} is missing: ${missing.join(', ')}.\n\nClient portal links & automated reminders may not deliver properly. Continue converting to ${target} anyway?`
+        );
+        if (!proceed) return;
+      }
+    }
     const res = await fetch(`/api/enquiries/${id}/convert`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

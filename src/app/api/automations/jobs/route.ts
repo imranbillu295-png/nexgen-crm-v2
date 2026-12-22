@@ -38,8 +38,26 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json(res);
   }
 
+  if (action === 'RETRY_FAILED') {
+    await prisma.automationJob.updateMany({
+      where: { status: 'FAILED' },
+      data: { status: 'PENDING', attempts: 0, lastError: null, scheduledAt: new Date() },
+    });
+    const res = await processDueAutomationJobs(true);
+    return NextResponse.json(res);
+  }
+
   const id = String(body.id || '');
   if (!id) return NextResponse.json({ error: 'Job id required' }, { status: 400 });
+
+  if (action === 'RETRY') {
+    await prisma.automationJob.update({
+      where: { id },
+      data: { status: 'PENDING', attempts: 0, lastError: null, scheduledAt: new Date() },
+    });
+    const res = await processDueAutomationJobs(true);
+    return NextResponse.json(res);
+  }
 
   if (action === 'PAUSE') {
     const updated = await prisma.automationJob.update({ where: { id }, data: { status: 'PAUSED' } });
