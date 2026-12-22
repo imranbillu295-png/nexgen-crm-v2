@@ -7,6 +7,7 @@ import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
+import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import { Plane, Plus, X, Trash2, Pencil } from 'lucide-react';
 import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
@@ -612,6 +613,37 @@ export default function MigrationPage() {
               />
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
+                <AiDocAutoFill
+                  onExtracted={(d) => {
+                    setForm((f) => ({
+                      ...f,
+                      ...(d.firstName ? { firstName: d.firstName } : {}),
+                      ...(d.lastName ? { lastName: d.lastName } : {}),
+                      ...(d.dob ? { dob: d.dob } : {}),
+                      ...(d.gender ? { gender: d.gender } : {}),
+                      ...(d.nationality ? { nationality: d.nationality } : {}),
+                      ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                      ...(d.passportExpiry ? { passportExpiryDate: d.passportExpiry } : {}),
+                      ...(d.email ? { email: d.email } : {}),
+                      ...(d.phone ? { mobile: d.phone } : {}),
+                      ...(d.visaGrantDate ? { visaGrantDate: d.visaGrantDate } : {}),
+                      ...(d.visaExpiry ? { visaExpiryDate: d.visaExpiry } : {}),
+                    }));
+                    if (d.highestQualification || d.institution || d.graduationYear) {
+                      setEducationList((prev) => {
+                        const first = prev[0] || { qualification: '', institution: '', graduationYear: '' };
+                        return [
+                          {
+                            qualification: d.highestQualification || first.qualification,
+                            institution: d.institution || first.institution,
+                            graduationYear: d.graduationYear || first.graduationYear,
+                          },
+                          ...prev.slice(1),
+                        ];
+                      });
+                    }
+                  }}
+                />
                 {/* 1. Visa Details (11) */}
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">

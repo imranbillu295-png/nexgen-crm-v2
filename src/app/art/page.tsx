@@ -3,6 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
+import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
@@ -368,6 +369,31 @@ export default function ArtPage() {
               </div>
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
+                <AiDocAutoFill
+                  onExtracted={(d) => {
+                    setForm((f) => ({
+                      ...f,
+                      ...(d.firstName ? { firstName: d.firstName } : {}),
+                      ...(d.lastName ? { lastName: d.lastName } : {}),
+                      ...(d.phone ? { phone: d.phone } : {}),
+                      ...(d.email ? { email: d.email } : {}),
+                      ...(d.dob ? { dob: d.dob } : {}),
+                      ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                      ...(d.nationality ? { nationality: d.nationality } : {}),
+                      ...(d.visaExpiry ? { visaExpiryDate: d.visaExpiry } : {}),
+                      ...(d.highestQualification ? { highestQualification: d.highestQualification } : {}),
+                      ...(d.institution ? { institution: d.institution } : {}),
+                      ...(d.graduationYear ? { yearCompleted: d.graduationYear } : {}),
+                      ...(d.englishTestType ? { englishTestType: d.englishTestType } : {}),
+                      ...(d.overallScore ? { englishScore: d.overallScore } : {}),
+                      ...(d.englishTestDate ? { englishTestDate: d.englishTestDate } : {}),
+                      ...(d.streetAddress ? { streetAddress: d.streetAddress } : {}),
+                      ...(d.suburb ? { suburb: d.suburb } : {}),
+                      ...(d.state ? { state: d.state } : {}),
+                      ...(d.postcode ? { postcode: d.postcode } : {}),
+                    }));
+                  }}
+                />
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">1. Personal Information, Education &amp; Address</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">

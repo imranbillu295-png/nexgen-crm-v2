@@ -5,6 +5,7 @@ import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
+import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, Download, Plus, X, Trash2, Pencil, Plane } from 'lucide-react';
@@ -511,6 +512,54 @@ export default function StudentsAdmissionPage() {
               />
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
+                <AiDocAutoFill
+                  onExtracted={(d) => {
+                    setForm((f) => ({
+                      ...f,
+                      ...(d.firstName ? { firstName: d.firstName } : {}),
+                      ...(d.lastName ? { lastName: d.lastName } : {}),
+                      ...(d.dob ? { dob: d.dob } : {}),
+                      ...(d.gender ? { gender: d.gender } : {}),
+                      ...(d.nationality ? { nationality: d.nationality } : {}),
+                      ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                      ...(d.email ? { email: d.email } : {}),
+                      ...(d.phone ? { phone: d.phone } : {}),
+                      ...(d.streetAddress ? { streetAddress: d.streetAddress } : {}),
+                      ...(d.suburb ? { city: d.suburb } : {}),
+                      ...(d.state ? { state: d.state } : {}),
+                      ...(d.postcode ? { postcode: d.postcode } : {}),
+                      ...(d.currentVisa ? { currentVisa: d.currentVisa } : {}),
+                      ...(d.visaGrantDate ? { visaGrantDate: d.visaGrantDate } : {}),
+                      ...(d.visaExpiry ? { visaExpiry: d.visaExpiry } : {}),
+                      ...(d.englishTestType ? { englishTestType: d.englishTestType } : {}),
+                      ...(d.overallScore ? { overallScore: d.overallScore } : {}),
+                      ...(d.listeningScore ? { listeningScore: d.listeningScore } : {}),
+                      ...(d.readingScore ? { readingScore: d.readingScore } : {}),
+                      ...(d.writingScore ? { writingScore: d.writingScore } : {}),
+                      ...(d.speakingScore ? { speakingScore: d.speakingScore } : {}),
+                      ...(d.englishTestDate ? { englishTestDate: d.englishTestDate } : {}),
+                      ...(d.collegeProvider ? { collegeProvider: d.collegeProvider } : {}),
+                      ...(d.courseName ? { courseName: d.courseName } : {}),
+                      ...(d.intakeLabel ? { intakeLabel: d.intakeLabel } : {}),
+                      ...(d.coeNumber ? { coeNumber: d.coeNumber, coeStatus: 'Received' } : {}),
+                      ...(d.coeDate ? { coeDate: d.coeDate } : {}),
+                      ...(d.tuitionFee ? { tuitionFee: d.tuitionFee } : {}),
+                    }));
+                    if (d.highestQualification || d.institution || d.graduationYear) {
+                      setEducationList((prev) => {
+                        const first = prev[0] || { qualification: '', institution: '', graduationYear: '' };
+                        return [
+                          {
+                            qualification: d.highestQualification || first.qualification,
+                            institution: d.institution || first.institution,
+                            graduationYear: d.graduationYear || first.graduationYear,
+                          },
+                          ...prev.slice(1),
+                        ];
+                      });
+                    }
+                  }}
+                />
                 {/* Section 1: Basic Information (11) */}
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">
