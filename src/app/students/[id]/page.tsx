@@ -5,7 +5,7 @@ import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X } from 'lucide-react';
+import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus } from 'lucide-react';
 
 interface StudentDetail {
   id: string;
@@ -54,6 +54,17 @@ export default function StudentWorkspacePage() {
   const [notifying, setNotifying] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [showAddApp, setShowAddApp] = useState(false);
+  const [savingApp, setSavingApp] = useState(false);
+  const [appForm, setAppForm] = useState({
+    providerName: '',
+    courseName: '',
+    intakeLabel: '',
+    offerStatus: 'APPLIED',
+    coeStatus: 'PENDING',
+    tuitionStatus: 'PENDING',
+    referenceNo: '',
+  });
   const [profileForm, setProfileForm] = useState({
     firstName: '',
     lastName: '',
@@ -116,6 +127,36 @@ export default function StudentWorkspacePage() {
       }
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const addApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingApp(true);
+    try {
+      const res = await fetch('/api/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: params.id, ...appForm }),
+      });
+      if (res.ok) {
+        setShowAddApp(false);
+        setAppForm({
+          providerName: '',
+          courseName: '',
+          intakeLabel: '',
+          offerStatus: 'APPLIED',
+          coeStatus: 'PENDING',
+          tuitionStatus: 'PENDING',
+          referenceNo: '',
+        });
+        load();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || 'Could not add application');
+      }
+    } finally {
+      setSavingApp(false);
     }
   };
 
@@ -352,7 +393,33 @@ export default function StudentWorkspacePage() {
           {/* Center Column: Applications, Documents & Counselling Feed */}
           <div className="lg:col-span-6 space-y-4">
             <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3">
-              <h3 className="font-bold text-sm text-[#032D60]">Applications &amp; CoE</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#032D60]">Applications &amp; CoE</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddApp((v) => !v)}
+                  className="bg-[#C59326] hover:bg-[#A67919] text-white px-2.5 py-1 rounded text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  {showAddApp ? <><X className="w-3.5 h-3.5" /> Cancel</> : <><Plus className="w-3.5 h-3.5" /> Add Application</>}
+                </button>
+              </div>
+              {showAddApp && (
+                <form onSubmit={addApplication} className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg space-y-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">College / Provider *</label><input required placeholder="e.g. AIMT, VIT, MIHE" value={appForm.providerName} onChange={(e) => setAppForm({ ...appForm, providerName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" /></div>
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Course Name *</label><input required placeholder="e.g. Cert III in Carpentry" value={appForm.courseName} onChange={(e) => setAppForm({ ...appForm, courseName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" /></div>
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Intake</label><input placeholder="e.g. FEB 2027" value={appForm.intakeLabel} onChange={(e) => setAppForm({ ...appForm, intakeLabel: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" /></div>
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Reference / CoE #</label><input placeholder="Optional Ref #" value={appForm.referenceNo} onChange={(e) => setAppForm({ ...appForm, referenceNo: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" /></div>
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Offer Status</label><select value={appForm.offerStatus} onChange={(e) => setAppForm({ ...appForm, offerStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white"><option>APPLIED</option><option>CONDITIONAL_OFFER</option><option>FULL_OFFER</option><option>REJECTED</option></select></div>
+                    <div><label className="text-[10px] font-semibold text-slate-600 block mb-0.5">CoE Status</label><select value={appForm.coeStatus} onChange={(e) => setAppForm({ ...appForm, coeStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white"><option>PENDING</option><option>RECEIVED</option><option>CANCELLED</option></select></div>
+                  </div>
+                  <div className="flex justify-end pt-1">
+                    <button type="submit" disabled={savingApp} className="bg-[#032D60] hover:bg-[#014486] text-white px-3 py-1.5 rounded font-semibold">
+                      {savingApp ? 'Saving...' : 'Save Application & CoE'}
+                    </button>
+                  </div>
+                </form>
+              )}
               {student.applications.map((a) => (
                 <div key={a.id} className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-md text-xs flex justify-between">
                   <div>

@@ -17,6 +17,93 @@ export async function GET() {
   return NextResponse.json(items);
 }
 
+export async function POST(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const body = await req.json();
+  const studentId = String(body.studentId || '').trim();
+  const providerName = String(body.providerName || '').trim();
+  const courseName = String(body.courseName || '').trim();
+
+  if (!studentId || !providerName || !courseName) {
+    return NextResponse.json({ error: 'Student, College/Provider, and Course are required' }, { status: 400 });
+  }
+
+  let provider = await prisma.provider.findFirst({
+    where: { name: { equals: providerName, mode: 'insensitive' } },
+  });
+  if (!provider) {
+    provider = await prisma.provider.create({
+      data: { name: providerName, city: 'Melbourne', state: 'VIC' },
+    });
+  }
+
+  let course = await prisma.course.findFirst({
+    where: { providerId: provider.id, name: { equals: courseName, mode: 'insensitive' } },
+  });
+  if (!course) {
+    course = await prisma.course.create({
+      data: {
+        providerId: provider.id,
+        name: courseName,
+        level: 'Diploma',
+        durationWks: 52,
+        tuitionFee: 0,
+      },
+    });
+  }
+
+  let intakeId: string | null = null;
+  const intakeLabel = String(body.intakeLabel || '').trim();
+  if (intakeLabel) {
+    let intake = await prisma.intake.findFirst({
+      where: { courseId: course.id, label: { equals: intakeLabel, mode: 'insensitive' } },
+    });
+    if (!intake) {
+      intake = await prisma.intake.create({
+        data: { courseId: course.id, label: intakeLabel.toUpperCase(), startDate: new Date().toISOString().slice(0, 10) },
+      });
+    }
+    intakeId = intake.id;
+  }
+
+  const offerStatus = String(body.offerStatus || 'APPLIED').toUpperCase();
+  const coeStatus = String(body.coeStatus || 'PENDING').toUpperCase();
+  const tuitionStatus = String(body.tuitionStatus || 'PENDING').toUpperCase();
+
+  const created = await prisma.application.create({
+    data: {
+      studentId,
+      providerId: provider.id,
+      courseId: course.id,
+      intakeId,
+      offerStatus,
+      coeStatus,
+      tuitionStatus,
+      referenceNo: body.referenceNo ? String(body.referenceNo).trim().toUpperCase() : null,
+    },
+    include: { student: true, provider: true, course: true, intake: true },
+  });
+
+  if (coeStatus === 'RECEIVED') {
+    try {
+      await sendCoeReceivedOnboarding({
+        studentId: created.studentId,
+        firstName: created.student.firstName,
+        lastName: created.student.lastName,
+        phone: created.student.phone,
+        email: created.student.email,
+        collegeProvider: created.provider.name,
+        courseName: created.course.name,
+        coeNumber: created.referenceNo,
+      });
+    } catch {}
+  }
+
+  return NextResponse.json(created, { status: 201 });
+}
+
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
