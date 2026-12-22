@@ -24,29 +24,54 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   };
   const customStudentId = prefixMap[target] ? `${prefixMap[target]}${enquiry.id}` : undefined;
 
-  const student = await prisma.student.create({
-    data: {
-      ...(customStudentId ? { id: customStudentId } : {}),
-      studentCode,
-      firstName: enquiry.firstName,
-      lastName: enquiry.lastName,
-      dob: enquiry.dob,
-      gender: enquiry.gender,
-      maritalStatus: enquiry.maritalStatus,
-      nationality: enquiry.nationality,
-      passportNumber: enquiry.passportNumber,
-      email: enquiry.email,
-      phone: enquiry.phone,
-      currentVisa: enquiry.visaSubclass || '500',
-      onshoreStatus: 'ONSHORE',
-      paymentStatus: 'PENDING',
-      coeStatus: target === 'ADMISSION' ? 'PENDING' : 'NA',
-      admissionStatus: target === 'ADMISSION' ? 'Conditional Offer' : 'ALL',
-      admissionNotes: enquiry.notes,
-      branchId: enquiry.branchId,
-      counsellorId: enquiry.assignedToId || user.id,
-    },
-  });
+  const student = customStudentId
+    ? await prisma.student.upsert({
+        where: { id: customStudentId },
+        update: {},
+        create: {
+          id: customStudentId,
+          studentCode,
+          firstName: enquiry.firstName,
+          lastName: enquiry.lastName,
+          dob: enquiry.dob,
+          gender: enquiry.gender,
+          maritalStatus: enquiry.maritalStatus,
+          nationality: enquiry.nationality,
+          passportNumber: enquiry.passportNumber,
+          email: enquiry.email,
+          phone: enquiry.phone,
+          currentVisa: enquiry.visaSubclass || '500',
+          onshoreStatus: 'ONSHORE',
+          paymentStatus: 'PENDING',
+          coeStatus: target === 'ADMISSION' ? 'PENDING' : 'NA',
+          admissionStatus: target === 'ADMISSION' ? 'Conditional Offer' : 'ALL',
+          admissionNotes: enquiry.notes,
+          branchId: enquiry.branchId,
+          counsellorId: enquiry.assignedToId || user.id,
+        },
+      })
+    : await prisma.student.create({
+        data: {
+          studentCode,
+          firstName: enquiry.firstName,
+          lastName: enquiry.lastName,
+          dob: enquiry.dob,
+          gender: enquiry.gender,
+          maritalStatus: enquiry.maritalStatus,
+          nationality: enquiry.nationality,
+          passportNumber: enquiry.passportNumber,
+          email: enquiry.email,
+          phone: enquiry.phone,
+          currentVisa: enquiry.visaSubclass || '500',
+          onshoreStatus: 'ONSHORE',
+          paymentStatus: 'PENDING',
+          coeStatus: target === 'ADMISSION' ? 'PENDING' : 'NA',
+          admissionStatus: target === 'ADMISSION' ? 'Conditional Offer' : 'ALL',
+          admissionNotes: enquiry.notes,
+          branchId: enquiry.branchId,
+          counsellorId: enquiry.assignedToId || user.id,
+        },
+      });
 
   let newStatus = 'CONVERTED_TO_ADMISSION';
 
