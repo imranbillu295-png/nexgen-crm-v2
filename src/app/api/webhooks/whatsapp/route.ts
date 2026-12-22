@@ -52,8 +52,8 @@ export async function POST(req: NextRequest) {
   if (!branch) return NextResponse.json({ error: 'Default branch missing' }, { status: 500 });
 
   const parts = senderName.trim().split(/\s+/);
-  const firstName = toTitleCase(parts[0] || 'WhatsApp');
-  const lastName = toTitleCase(parts.slice(1).join(' ') || 'Lead');
+  const firstName = toTitleCase(parts[0] || 'there');
+  const lastName = toTitleCase(parts.slice(1).join(' ') || '');
 
   // Check if phone already belongs to an existing Student or Enquiry (prevent duplicate leads)
   const [existingStudent, existingEnquiry] = await Promise.all([
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
       notes: messageText,
     }),
     qualifyWhatsAppLeadWithAI({
-      senderName: `${firstName} ${lastName}`,
+      senderName: firstName,
       messageText,
     }),
     getAutomationConfig(),
@@ -188,7 +188,7 @@ export async function POST(req: NextRequest) {
   if (config.autoReplyWhatsApp && entryMsg) {
     const replyText =
       qual.reply ||
-      `Hi ${firstName}, thanks for messaging NexGen Education & Migration Consultants! Our counsellor${assignee ? ` (${assignee.name})` : ''} has received your query and will contact you shortly.`;
+      `Hi ${firstName}, thank you for contacting NexGen Education & Migration Consultants!\n\nPlease share your course or visa requirements and whether you are currently in Australia or overseas. Our team will be happy to assist you.`;
     await sendWhatsAppMessage({
       to: phone,
       message: replyText,

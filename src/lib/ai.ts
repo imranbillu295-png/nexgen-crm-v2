@@ -165,7 +165,7 @@ Return STRICT JSON only:
       : undefined;
 
   return {
-    reply: `Hi ${input.senderName}, thanks for messaging NexGen Education & Migration Consultants! To help you best, could you please share your preferred course or visa subclass, whether you are currently onshore in Australia or offshore, and your IELTS/PTE score (if taken)?`,
+    reply: `Hi ${input.senderName}, thank you for contacting NexGen Education & Migration Consultants!\n\nPlease share your course or visa requirements and whether you are currently in Australia or overseas. Our team will be happy to assist you.`,
     interestedIn,
     visaSubclass: visaMatch ? visaMatch[1] : undefined,
     onshoreStatus,
