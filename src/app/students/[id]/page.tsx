@@ -4,6 +4,7 @@ import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { AiDocAutoFill } from '@/components/AiDocAutoFill';
+import { QuickContactActions } from '@/components/QuickContactActions';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus } from 'lucide-react';
@@ -53,6 +54,9 @@ export default function StudentWorkspacePage() {
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [notifyStatus, setNotifyStatus] = useState<string | null>(null);
   const [notifying, setNotifying] = useState(false);
+  const [replyChannel, setReplyChannel] = useState<'WHATSAPP' | 'EMAIL'>('WHATSAPP');
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [showAddApp, setShowAddApp] = useState(false);
@@ -218,6 +222,47 @@ export default function StudentWorkspacePage() {
     }
   };
 
+  const sendCustomReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!student || !replyText.trim()) return;
+    setSendingReply(true);
+    setNotifyStatus(null);
+    try {
+      const res = await fetch('/api/communications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: student.id,
+          channel: replyChannel,
+          phone: student.phone,
+          email: student.email,
+          subject: `Update from NexGen Consultants — ${student.firstName}`,
+          message: replyText,
+        }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        if (replyChannel === 'WHATSAPP' && d.whatsappUrl) {
+          window.open(d.whatsappUrl, '_blank', 'noopener,noreferrer');
+        }
+        setNotifyStatus(`Sent via ${replyChannel} & logged!`);
+        setReplyText('');
+        load();
+      } else {
+        setNotifyStatus(d.error || 'Could not send reply.');
+      }
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const fillAiDraft = () => {
+    if (!student) return;
+    setReplyText(
+      `Hi ${student.firstName}, following up from NexGen Consultants regarding your ${student.courseName || `Subclass ${student.currentVisa || '500'}`} application (CoE: ${student.coeStatus}). Please let us know if you have any questions or pending documents.`
+    );
+  };
+
   if (!student) {
     return (
       <LightningShell>
@@ -348,7 +393,11 @@ export default function StudentWorkspacePage() {
                 </form>
               ) : (
                 <>
-                  <div><span className="text-slate-400">Phone:</span> <span className="font-semibold">{student.phone}</span></div>
+                  <div className="flex items-center">
+                    <span className="text-slate-400 mr-1">Phone:</span>
+                    <span className="font-semibold">{student.phone}</span>
+                    <QuickContactActions phone={student.phone} clientName={`${student.firstName} ${student.lastName}`} studentId={student.id} />
+                  </div>
                   <div><span className="text-slate-400">Email:</span> <span className="font-semibold">{student.email || '--'}</span></div>
                   <div><span className="text-slate-400">Nationality:</span> <span className="font-semibold">{student.nationality || '--'}</span></div>
                   <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
@@ -410,6 +459,36 @@ export default function StudentWorkspacePage() {
                   {notifyStatus}
                 </div>
               )}
+
+              {/* Live 2-Way Reply Box + AI Draft */}
+              <form onSubmit={sendCustomReply} className="pt-2 border-t border-[#F3F3F3] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#032D60] text-[11px]">Live Quick Reply</span>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={fillAiDraft} className="px-1.5 py-0.5 rounded bg-[#FFFBEB] border border-[#D4A843] text-[#92400E] text-[10px] font-semibold">
+                      ✨ AI Draft
+                    </button>
+                    <select value={replyChannel} onChange={(e) => setReplyChannel(e.target.value as 'WHATSAPP' | 'EMAIL')} className="border rounded px-1 py-0.5 text-[10px]">
+                      <option value="WHATSAPP">WhatsApp</option>
+                      <option value="EMAIL">Email</option>
+                    </select>
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder={`Write ${replyChannel} message to ${student.firstName}...`}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  className="w-full border border-[#DDDBDA] rounded p-1.5 text-[11px]"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingReply || !replyText.trim()}
+                  className="w-full bg-[#0176D3] hover:bg-[#015BA3] text-white font-semibold py-1.5 rounded text-[11px] disabled:opacity-50"
+                >
+                  {sendingReply ? 'Sending...' : `Send ${replyChannel} & Log`}
+                </button>
+              </form>
             </div>
           </div>
 

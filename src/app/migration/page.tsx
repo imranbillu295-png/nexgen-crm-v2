@@ -3,6 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
+import { QuickContactActions } from '@/components/QuickContactActions';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
@@ -87,7 +88,7 @@ interface MigrationRow {
   caseNotes: string | null;
   caseOfficerName: string | null;
   createdAt: string;
-  student: { firstName: string; lastName: string; studentCode: string; email?: string | null; phone?: string };
+  student: { id?: string; firstName: string; lastName: string; studentCode: string; email?: string | null; phone?: string };
   notes: { id: string; author: string; content: string }[];
 }
 
@@ -544,6 +545,7 @@ export default function MigrationPage() {
                     </span>
                   </span>
                   <SendInvoiceButtons module="MIGRATION" caseId={c.id} />
+                  <QuickContactActions phone={c.mobile || c.student.phone} clientName={`${c.firstName || c.student.firstName} ${c.lastName || c.student.lastName}`} studentId={c.student.id} />
                   <button
                     type="button"
                     onClick={() => sendBackToAdmission(c)}

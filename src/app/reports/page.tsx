@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { BarChart3 } from 'lucide-react';
+import Link from 'next/link';
 
 export default async function ReportsPage() {
   const user = await getCurrentUser();
@@ -19,6 +20,11 @@ export default async function ReportsPage() {
     convertedBySource,
     visas,
     walkIns,
+    invoiceAgg,
+    overdueTasksCount,
+    unassignedLeadsCount,
+    untouched48hCount,
+    lostReasons,
   ] = await Promise.all([
     prisma.application.count(),
     prisma.branch.findMany({ include: { _count: { select: { students: true, enquiries: true } } } }),
@@ -37,6 +43,7 @@ export default async function ReportsPage() {
       where: {
         status: {
           in: [
+            'CONVERTED',
             'CONVERTED_TO_ADMISSION',
             'CONVERTED_TO_MIGRATION',
             'CONVERTED_TO_ART',
@@ -49,15 +56,29 @@ export default async function ReportsPage() {
     }),
     prisma.visaRecord.groupBy({ by: ['subclass'], _count: true }),
     prisma.enquiry.count({ where: { source: 'Walk-in' } }),
+    prisma.invoice.aggregate({ _sum: { totalAmount: true, paidAmount: true } }),
+    prisma.task.count({ where: { status: { not: 'DONE' }, dueDate: { lt: new Date() } } }),
+    prisma.enquiry.count({ where: { assignedToId: null } }),
+    prisma.enquiry.count({
+      where: {
+        status: { in: ['NEW', 'NO_RESPONSE'] },
+        createdAt: { lt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+        lastContactAt: null,
+      },
+    }),
+    prisma.enquiry.groupBy({ by: ['lostReason'], where: { lostReason: { not: null } }, _count: true }),
   ]);
+
+  const totalInvoiced = Number(invoiceAgg._sum.totalAmount || 0);
+  const totalCollected = Number(invoiceAgg._sum.paidAmount || 0);
 
   const convertedMap = new Map(convertedBySource.map((c) => [c.source, c._count]));
 
   const cards = [
-    { title: 'Applications', value: applications, sub: 'Total college applications' },
-    { title: 'Open Follow-ups', value: openTasks, sub: 'Pending tasks across branches' },
-    { title: 'Active Intakes', value: intakes, sub: 'Upcoming course intakes' },
-    { title: 'Partner Providers', value: providers, sub: 'Universities & colleges' },
+    { title: 'Collected Revenue', value: `$${totalCollected.toLocaleString()}`, sub: `Invoiced: $${totalInvoiced.toLocaleString()} AUD` },
+    { title: 'Overdue Follow-ups', value: overdueTasksCount, sub: `Total Open: ${openTasks}` },
+    { title: 'Unassigned Leads', value: unassignedLeadsCount, sub: `Untouched 48h+: ${untouched48hCount}` },
+    { title: 'Applications', value: applications, sub: `${providers} Providers • ${intakes} Intakes` },
     { title: 'Walk-in Enquiries', value: walkIns, sub: 'In-office walk-in leads' },
   ];
 
@@ -134,6 +155,24 @@ export default async function ReportsPage() {
               </div>
             ))}
           </div>
+        </div>
+        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-sm text-[#032D60]">Lost-Lead Reasons &amp; Quick Hygiene</h3>
+            <Link href="/admin/duplicates" className="text-[#0176D3] hover:underline font-semibold">
+              Open Duplicate Review →
+            </Link>
+          </div>
+          {lostReasons.length === 0 ? (
+            <div className="text-slate-400">No lost-lead reasons recorded yet.</div>
+          ) : (
+            lostReasons.map((r) => (
+              <div key={r.lostReason} className="flex justify-between p-2 bg-[#F8FAFC] rounded">
+                <span className="font-semibold">{r.lostReason}</span>
+                <span>{r._count} leads</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </LightningShell>

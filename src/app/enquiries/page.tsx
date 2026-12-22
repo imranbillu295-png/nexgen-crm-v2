@@ -5,8 +5,9 @@ import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
+import { QuickContactActions } from '@/components/QuickContactActions';
 import { useEffect, useState } from 'react';
-import { Plus, Download, GitBranch, X, Trash2, Pencil } from 'lucide-react';
+import { Plus, Download, GitBranch, X, Trash2, Pencil, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import {
   GENDERS,
@@ -40,6 +41,7 @@ interface Enquiry {
   notes: string | null;
   aiScore: number | null;
   aiPriority: string | null;
+  lastContactAt?: string | null;
   createdAt: string;
   assignedTo: { id: string; name: string } | null;
 }
@@ -82,6 +84,12 @@ export default function EnquiriesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [consultTarget, setConsultTarget] = useState<Enquiry | null>(null);
+  const [consultForm, setConsultForm] = useState({
+    scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    mode: 'IN_PERSON',
+    notes: '',
+  });
 
   const load = async () => {
     const [eRes, sRes] = await Promise.all([fetch('/api/enquiries'), fetch('/api/staff')]);
@@ -184,6 +192,32 @@ export default function EnquiriesPage() {
     load();
   };
 
+  const isUntouched48h = (e: Enquiry) => {
+    if (['CONSULTATION_BOOKED', 'LOST', 'DO_NOT_CONTACT', 'NOT_ELIGIBLE', 'NOT_PROCEEDING'].includes(e.status)) {
+      return false;
+    }
+    const refTime = e.lastContactAt ? new Date(e.lastContactAt).getTime() : new Date(e.createdAt).getTime();
+    return Date.now() - refTime >= 48 * 60 * 60 * 1000;
+  };
+
+  const submitBookConsult = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!consultTarget) return;
+    const res = await fetch(`/api/enquiries/${consultTarget.id}/book-consult`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(consultForm),
+    });
+    if (res.ok) {
+      alert(`Consultation booked for ${consultTarget.firstName} ${consultTarget.lastName}! (24h reminder scheduled)`);
+      setConsultTarget(null);
+      load();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Could not book consultation.');
+    }
+  };
+
   return (
     <LightningShell>
       <div className="space-y-4">
@@ -243,15 +277,39 @@ export default function EnquiriesPage() {
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
               {paginate(
-                enquiries.filter((e) => matchesMonth(e.createdAt, monthFilter)),
+                [...enquiries]
+                  .filter((e) => matchesMonth(e.createdAt, monthFilter))
+                  .sort((a, b) => Number(isUntouched48h(b)) - Number(isUntouched48h(a))),
                 page,
                 pageSize
-              ).map((e) => (
-                <tr key={e.id} className="hover:bg-[#F8FAFC]">
+              ).map((e) => {
+                const untouched = isUntouched48h(e);
+                return (
+                <tr key={e.id} className={`hover:bg-[#F8FAFC] ${untouched ? 'bg-red-50/50' : ''}`}>
                   <td className="p-3 font-bold text-[#0F172A]">
-                    {e.firstName} {e.lastName}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{e.firstName} {e.lastName}</span>
+                      {untouched && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-bold uppercase">
+                          UNTOUCHED 48h+
+                        </span>
+                      )}
+                      {e.status === 'CONSULTATION_BOOKED' && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold uppercase">
+                          BOOKED
+                        </span>
+                      )}
+                    </div>
                   </td>
-                  <td className="p-3 font-medium text-slate-800">{e.phone}</td>
+                  <td className="p-3 font-medium text-slate-800 whitespace-nowrap">
+                    <span>{e.phone}</span>
+                    <QuickContactActions
+                      phone={e.phone}
+                      clientName={`${e.firstName} ${e.lastName}`.trim()}
+                      enquiryId={e.id}
+                      onLogged={load}
+                    />
+                  </td>
                   <td className="p-3">
                     <div>{e.source}</div>
                     <div className="text-[10px] font-bold text-[#A67919]">{e.priority}</div>
@@ -290,6 +348,21 @@ export default function EnquiriesPage() {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() => {
+                          setConsultTarget(e);
+                          setConsultForm({
+                            scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+                            mode: 'IN_PERSON',
+                            notes: e.notes || '',
+                          });
+                        }}
+                        title="1-Click Book Consultation"
+                        className="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[10px] font-semibold inline-flex items-center gap-1"
+                      >
+                        <Calendar className="w-3 h-3" /> Consult
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openEdit(e)}
                         title="Edit Enquiry"
                         className="text-[#0176D3] hover:bg-sky-50 p-1.5 rounded"
@@ -307,7 +380,8 @@ export default function EnquiriesPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -319,6 +393,40 @@ export default function EnquiriesPage() {
           onPageChange={setPage}
           onPageSizeChange={setPageSize}
         />
+
+        {consultTarget && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <form onSubmit={submitBookConsult} className="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-2xl text-xs">
+              <div className="flex items-center justify-between border-b pb-2">
+                <h3 className="font-bold text-sm text-[#032D60]">
+                  Book Consultation: {consultTarget.firstName} {consultTarget.lastName}
+                </h3>
+                <button type="button" onClick={() => setConsultTarget(null)}><X className="w-4 h-4" /></button>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Date &amp; Time</label>
+                <input type="datetime-local" required value={consultForm.scheduledAt} onChange={(e) => setConsultForm({ ...consultForm, scheduledAt: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Mode</label>
+                <select value={consultForm.mode} onChange={(e) => setConsultForm({ ...consultForm, mode: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">
+                  <option value="IN_PERSON">In Person</option>
+                  <option value="PHONE_CALL">Phone Call</option>
+                  <option value="GOOGLE_MEET">Google Meet</option>
+                  <option value="WHATSAPP">WhatsApp</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Notes</label>
+                <textarea rows={2} value={consultForm.notes} onChange={(e) => setConsultForm({ ...consultForm, notes: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setConsultTarget(null)} className="px-3 py-1.5 border rounded">Cancel</button>
+                <button type="submit" className="px-3 py-1.5 bg-[#2E844A] text-white rounded font-semibold">Confirm &amp; Schedule 24h Reminder</button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* 19-Field New Student Enquiry Modal */}
         {showModal && (

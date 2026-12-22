@@ -30,6 +30,7 @@ import {
   PanelLeftOpen,
   Menu,
   Zap,
+  BarChart3,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isSuperAdmin, type SessionUser } from '@/lib/rbac';
@@ -68,7 +69,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/communications', label: 'Communication Log', icon: PhoneCall },
       { href: '/social-integrations', label: 'Social Integrations', icon: Share2 },
       { href: '/automations', label: 'Automations', icon: Zap },
+      { href: '/reports', label: 'Director Reports', icon: BarChart3 },
       { href: '/admin/users', label: 'Users & Access', icon: Users, superAdminOnly: true },
+      { href: '/admin/duplicates', label: 'Duplicate Review', icon: Users, superAdminOnly: true },
       { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
     ],
   },

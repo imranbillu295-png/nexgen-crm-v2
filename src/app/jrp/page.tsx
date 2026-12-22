@@ -3,6 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
+import { QuickContactActions } from '@/components/QuickContactActions';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
@@ -67,7 +68,7 @@ interface JrpRow {
   paymentDueDate: string | null;
   notes: string | null;
   createdAt: string;
-  student: { firstName: string; lastName: string; studentCode: string };
+  student: { firstName: string; lastName: string; studentCode: string; phone?: string };
 }
 
 const EMPTY_JRP = {
@@ -299,6 +300,7 @@ export default function JrpPage() {
                     {STAFF_OPTIONS.map((s) => <option key={s}>{s}</option>)}
                   </select>
                   <SendInvoiceButtons module="JRP" caseId={c.id} />
+                  <QuickContactActions phone={c.phone || c.student?.phone} clientName={`${c.firstName || c.student.firstName} ${c.lastName || c.student.lastName}`} />
                   <button type="button" onClick={() => openEdit(c)} title="Edit JRP Student" className="text-[#0176D3] hover:bg-sky-50 p-1 rounded">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>

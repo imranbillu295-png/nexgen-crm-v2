@@ -6,6 +6,7 @@ import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/M
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
 import { AiDocAutoFill } from '@/components/AiDocAutoFill';
+import { QuickContactActions } from '@/components/QuickContactActions';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, Download, Plus, X, Trash2, Pencil, Plane } from 'lucide-react';
@@ -424,7 +425,10 @@ export default function StudentsAdmissionPage() {
                     <Link href={`/students/${s.id}`} className="hover:underline">
                       {s.firstName} {s.lastName}
                     </Link>
-                    <div className="text-[11px] font-normal text-slate-500 mt-0.5">{s.phone}</div>
+                    <div className="text-[11px] font-normal text-slate-500 mt-0.5 flex items-center">
+                      <span>{s.phone}</span>
+                      <QuickContactActions phone={s.phone} clientName={`${s.firstName} ${s.lastName}`} studentId={s.id} />
+                    </div>
                   </td>
                   <td className="p-3">
                     <div className="font-semibold">{s.courseName || '--'}</div>
