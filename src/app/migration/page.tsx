@@ -232,9 +232,13 @@ export default function MigrationPage() {
     MIGRATION_DOCUMENT_CHECKLIST.map((label) => ({ label, checked: false, fileName: '' }))
   );
 
-  const load = async () => {
+  const load = async (openId?: string | null) => {
     const [mRes, sRes] = await Promise.all([fetch('/api/migration'), fetch('/api/staff')]);
-    if (mRes.ok) setCases(await mRes.json());
+    let loadedCases: MigrationRow[] = [];
+    if (mRes.ok) {
+      loadedCases = await mRes.json();
+      setCases(loadedCases);
+    }
     if (sRes.ok) {
       const sData: Staff[] = await sRes.json();
       setStaff(sData);
@@ -242,12 +246,19 @@ export default function MigrationPage() {
         setForm((f) => ({ ...f, caseOfficerName: sData[0].name }));
       }
     }
+    if (openId && loadedCases.length > 0) {
+      const found = loadedCases.find((c) => c.id === openId);
+      if (found) openEdit(found);
+    }
   };
 
   useEffect(() => {
-    const m = new URLSearchParams(window.location.search).get('month');
-    if (m) setMonthFilter(m);
-    load();
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get('month');
+    const openId = params.get('open');
+    if (openId) setMonthFilter('ALL');
+    else if (m) setMonthFilter(m);
+    load(openId);
   }, []);
 
   const updateCase = async (id: string, payload: { stage?: string; caseNotes?: string }) => {

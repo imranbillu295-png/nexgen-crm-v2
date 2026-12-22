@@ -146,11 +146,11 @@ export default async function DashboardPage({
     addExpiring(`vr_${v.id}`, `${v.student.firstName} ${v.student.lastName}`, v.subclass, v.expiryDate, `/students/${v.studentId}`);
   }
   for (const s of studentsWithVisa) {
-    const href = s.id.startsWith('mig_stu_') ? '/migration' : `/students/${s.id}`;
+    const href = s.id.startsWith('mig_stu_') ? `/migration?open=${s.id.replace('mig_stu_', '')}` : `/students/${s.id}`;
     addExpiring(`stu_${s.id}`, `${s.firstName} ${s.lastName}`, s.currentVisa || '500', s.visaExpiry, href);
   }
   for (const m of migrationsWithVisa) {
-    addExpiring(`mig_${m.id}`, `${m.firstName || ''} ${m.lastName || ''}`.trim() || 'Migration Client', m.visaSubclass, m.visaExpiryDate, '/migration');
+    addExpiring(`mig_${m.id}`, `${m.firstName || ''} ${m.lastName || ''}`.trim() || 'Migration Client', m.visaSubclass, m.visaExpiryDate, `/migration?open=${m.id}`);
   }
   const expiringVisas = Array.from(expiringMap.values()).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 10);
 
@@ -269,7 +269,7 @@ export default async function DashboardPage({
               {openTasks.map((t) => {
                 const taskHref = t.studentId
                   ? t.studentId.startsWith('mig_stu_')
-                    ? '/migration'
+                    ? `/migration?open=${t.studentId.replace('mig_stu_', '')}`
                     : t.studentId.startsWith('jrp_stu_')
                       ? '/jrp'
                       : t.studentId.startsWith('art_stu_')
