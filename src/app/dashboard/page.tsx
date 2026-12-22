@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { Users, GraduationCap, Plane, CheckSquare, Calendar, Scale, Briefcase, AlertTriangle } from 'lucide-react';
+import { Users, GraduationCap, Plane, CheckSquare, Calendar, Scale, Briefcase, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 export default async function DashboardPage({
   searchParams,
@@ -111,6 +111,48 @@ export default async function DashboardPage({
       },
     }),
   ]);
+
+  const [visaRecordsRaw, studentsWithVisa, migrationsWithVisa] = await Promise.all([
+    prisma.visaRecord.findMany({
+      where: { status: { in: ['ACTIVE', 'EXPIRING_SOON', 'BRIDGING'] } },
+      include: { student: { select: { id: true, firstName: true, lastName: true } } },
+      take: 30,
+    }),
+    prisma.student.findMany({
+      where: { ...branchWhere, visaExpiry: { not: null } },
+      select: { id: true, firstName: true, lastName: true, currentVisa: true, visaExpiry: true },
+      take: 30,
+    }),
+    prisma.migrationCase.findMany({
+      where: { ...branchWhere, visaExpiryDate: { not: null } },
+      select: { id: true, studentId: true, firstName: true, lastName: true, visaSubclass: true, visaExpiryDate: true },
+      take: 30,
+    }),
+  ]);
+
+  type ExpiringVisaItem = { id: string; name: string; subclass: string; expiryDate: string; daysLeft: number; href: string };
+  const expiringMap = new Map<string, ExpiringVisaItem>();
+  const addExpiring = (key: string, name: string, subclass: string, expiryDate: string | null, href: string) => {
+    if (!expiryDate) return;
+    const exp = new Date(expiryDate);
+    if (isNaN(exp.getTime())) return;
+    const daysLeft = Math.ceil((exp.getTime() - todayStart.getTime()) / (24 * 60 * 60 * 1000));
+    if (daysLeft <= 180 && daysLeft >= -30 && !expiringMap.has(key)) {
+      expiringMap.set(key, { id: key, name, subclass: subclass || '--', expiryDate, daysLeft, href });
+    }
+  };
+
+  for (const v of visaRecordsRaw) {
+    addExpiring(`vr_${v.id}`, `${v.student.firstName} ${v.student.lastName}`, v.subclass, v.expiryDate, `/students/${v.studentId}`);
+  }
+  for (const s of studentsWithVisa) {
+    const href = s.id.startsWith('mig_stu_') ? '/migration' : `/students/${s.id}`;
+    addExpiring(`stu_${s.id}`, `${s.firstName} ${s.lastName}`, s.currentVisa || '500', s.visaExpiry, href);
+  }
+  for (const m of migrationsWithVisa) {
+    addExpiring(`mig_${m.id}`, `${m.firstName || ''} ${m.lastName || ''}`.trim() || 'Migration Client', m.visaSubclass, m.visaExpiryDate, '/migration');
+  }
+  const expiringVisas = Array.from(expiringMap.values()).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 10);
 
   const enquiriesBySource = enquiriesSourceGroups.map((g) => ({ name: g.source, count: g._count._all }));
   const enquiriesByStatus = enquiriesStatusGroups.map((g) => ({ name: g.status, count: g._count._all }));
@@ -279,6 +321,41 @@ export default async function DashboardPage({
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Expiring Visas (Next 180 Days) — Clickable to Profile */}
+        <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-[#032D60] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#BA0517]" /> Visa Expiring Soon (Next 180 Days)
+            </h3>
+            <Link href="/visas" className="text-xs text-[#0176D3] font-semibold hover:underline">
+              View All Visas
+            </Link>
+          </div>
+          {expiringVisas.length === 0 ? (
+            <div className="text-xs text-slate-400 py-3">
+              No visas expiring in the next 180 days. (Add Visa Expiry on any Student Profile or Migration Case to track it here.)
+            </div>
+          ) : (
+            <div className="divide-y divide-[#F3F3F3]">
+              {expiringVisas.map((v) => (
+                <Link key={v.id} href={v.href} className="py-2.5 flex items-center justify-between gap-2 hover:bg-[#F8FAFC] px-1 rounded transition">
+                  <div>
+                    <div className="text-xs font-semibold text-[#0176D3] hover:underline">{v.name}</div>
+                    <div className="text-[11px] text-slate-500">
+                      Subclass {v.subclass} • Expires: {v.expiryDate}
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                    v.daysLeft <= 30 ? 'bg-red-100 text-red-700' : v.daysLeft <= 90 ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-[#0176D3]'
+                  }`}>
+                    {v.daysLeft < 0 ? `Expired ${Math.abs(v.daysLeft)}d ago` : `${v.daysLeft}d left`}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </LightningShell>
