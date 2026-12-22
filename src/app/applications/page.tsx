@@ -3,6 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 import { FileText, Trash2 } from 'lucide-react';
 import { MonthFilterBar, matchesMonth } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
@@ -15,7 +16,8 @@ interface AppRow {
   tuitionStatus: string;
   referenceNo: string | null;
   createdAt: string;
-  student: { firstName: string; lastName: string; studentCode: string };
+  studentId?: string;
+  student: { id?: string; firstName: string; lastName: string; studentCode: string };
   provider: { name: string };
   course: { name: string };
   intake: { label: string } | null;
@@ -125,7 +127,10 @@ export default function ApplicationsPage() {
                 <tr key={a.id} className="hover:bg-[#F8FAFC]">
                   <td className="p-3 font-mono font-semibold">{a.referenceNo || '--'}</td>
                   <td className="p-3 font-bold text-[#032D60]">
-                    {a.student.firstName} {a.student.lastName}
+                    <Link href={`/students/${a.student.id || a.studentId}`} className="hover:underline text-[#0176D3]">
+                      {a.student.firstName} {a.student.lastName}
+                    </Link>
+                    <div className="text-[10px] font-mono text-slate-400">{a.student.studentCode}</div>
                   </td>
                   <td className="p-3">
                     <div className="font-semibold">{a.course.name}</div>

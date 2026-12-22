@@ -41,7 +41,10 @@ export default async function DocumentsPage({ searchParams }: { searchParams?: {
                 <div>
                   <div className="font-bold">{d.fileName}</div>
                   <div className="text-slate-500">
-                    {d.student.firstName} {d.student.lastName} • {d.category}
+                    <Link href={`/students/${d.studentId}`} className="hover:underline text-[#0176D3] font-semibold">
+                      {d.student.firstName} {d.student.lastName}
+                    </Link>{' '}
+                    • {d.category}
                   </div>
                 </div>
                 <span className="text-[11px] text-slate-400">{d.uploadedBy}</span>

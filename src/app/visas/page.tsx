@@ -2,6 +2,7 @@ import { LightningShell } from '@/components/LightningShell';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { ServerPaginationLinks } from '@/components/ServerPaginationLinks';
 
@@ -51,7 +52,9 @@ export default async function VisasPage({ searchParams }: { searchParams?: { pag
               {visas.slice((page - 1) * 15, page * 15).map((v) => (
                 <tr key={v.id}>
                   <td className="p-3 font-bold text-[#032D60]">
-                    {v.student.firstName} {v.student.lastName}
+                    <Link href={`/students/${v.studentId}`} className="hover:underline text-[#0176D3]">
+                      {v.student.firstName} {v.student.lastName}
+                    </Link>
                   </td>
                   <td className="p-3 font-semibold">{v.subclass}</td>
                   <td className="p-3 font-mono">{v.grantNumber || '--'}</td>
