@@ -5,7 +5,7 @@ import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink } from 'lucide-react';
+import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X } from 'lucide-react';
 
 interface StudentDetail {
   id: string;
@@ -14,10 +14,18 @@ interface StudentDetail {
   lastName: string;
   email: string | null;
   phone: string;
+  dob?: string | null;
   nationality: string | null;
   passportNumber: string | null;
+  passportExpiry?: string | null;
+  abnNumber?: string | null;
+  usiNumber?: string | null;
   currentVisa: string | null;
+  visaGrantDate?: string | null;
   visaExpiry: string | null;
+  collegeProvider?: string | null;
+  courseName?: string | null;
+  driveLink?: string | null;
   onshoreStatus: string;
   paymentStatus: string;
   coeStatus: string;
@@ -44,10 +52,71 @@ export default function StudentWorkspacePage() {
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [notifyStatus, setNotifyStatus] = useState<string | null>(null);
   const [notifying, setNotifying] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    dob: '',
+    nationality: '',
+    passportNumber: '',
+    passportExpiry: '',
+    abnNumber: '',
+    usiNumber: '',
+    currentVisa: '',
+    visaGrantDate: '',
+    visaExpiry: '',
+    collegeProvider: '',
+    courseName: '',
+    driveLink: '',
+    paymentStatus: 'PENDING',
+  });
 
   const load = async () => {
     const res = await fetch(`/api/students/${params.id}`);
-    if (res.ok) setStudent(await res.json());
+    if (res.ok) {
+      const data: StudentDetail = await res.json();
+      setStudent(data);
+      setProfileForm({
+        firstName: data.firstName || '',
+        lastName: data.lastName || '',
+        phone: data.phone || '',
+        email: data.email || '',
+        dob: data.dob || '',
+        nationality: data.nationality || '',
+        passportNumber: data.passportNumber || '',
+        passportExpiry: data.passportExpiry || '',
+        abnNumber: data.abnNumber || '',
+        usiNumber: data.usiNumber || '',
+        currentVisa: data.currentVisa || '',
+        visaGrantDate: data.visaGrantDate || '',
+        visaExpiry: data.visaExpiry || '',
+        collegeProvider: data.collegeProvider || '',
+        courseName: data.courseName || '',
+        driveLink: data.driveLink || '',
+        paymentStatus: data.paymentStatus || 'PENDING',
+      });
+    }
+  };
+
+  const saveProfileEdits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await fetch(`/api/students/${params.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileForm),
+      });
+      if (res.ok) {
+        setEditingProfile(false);
+        load();
+      }
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   useEffect(() => {
@@ -165,15 +234,73 @@ export default function StudentWorkspacePage() {
           {/* Left Column: Details */}
           <div className="lg:col-span-3 space-y-4">
             <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5 text-xs">
-              <h3 className="font-bold text-sm text-[#032D60] border-b border-[#F3F3F3] pb-2">
-                Profile &amp; Passport
-              </h3>
-              <div><span className="text-slate-400">Phone:</span> <span className="font-semibold">{student.phone}</span></div>
-              <div><span className="text-slate-400">Email:</span> <span className="font-semibold">{student.email || '--'}</span></div>
-              <div><span className="text-slate-400">Nationality:</span> <span className="font-semibold">{student.nationality || '--'}</span></div>
-              <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
-              <div><span className="text-slate-400">Visa Expiry:</span> <span className="font-semibold">{student.visaExpiry || '--'}</span></div>
-              <div><span className="text-slate-400">Counsellor:</span> <span className="font-semibold">{student.counsellor?.name || '--'}</span></div>
+              <div className="flex items-center justify-between border-b border-[#F3F3F3] pb-2">
+                <h3 className="font-bold text-sm text-[#032D60]">
+                  Profile &amp; Passport
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingProfile((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-50 text-[#0176D3] hover:bg-sky-100 font-semibold text-[11px]"
+                >
+                  {editingProfile ? <><X className="w-3 h-3" /> Cancel</> : <><Pencil className="w-3 h-3" /> Edit</>}
+                </button>
+              </div>
+              {editingProfile ? (
+                <form onSubmit={saveProfileEdits} className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-slate-500 block">First Name</label><input required value={profileForm.firstName} onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                    <div><label className="text-[10px] text-slate-500 block">Last Name</label><input value={profileForm.lastName} onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  </div>
+                  <div><label className="text-[10px] text-slate-500 block">Phone</label><input value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <div><label className="text-[10px] text-slate-500 block">Email</label><input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-slate-500 block">Nationality</label><input value={profileForm.nationality} onChange={(e) => setProfileForm({ ...profileForm, nationality: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                    <div><label className="text-[10px] text-slate-500 block">DOB</label><input type="date" value={profileForm.dob} onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-slate-500 block">Passport #</label><input value={profileForm.passportNumber} onChange={(e) => setProfileForm({ ...profileForm, passportNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                    <div><label className="text-[10px] text-slate-500 block">Passport Expiry</label><input type="date" value={profileForm.passportExpiry} onChange={(e) => setProfileForm({ ...profileForm, passportExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-slate-500 block">Visa Subclass</label><input placeholder="e.g. 500" value={profileForm.currentVisa} onChange={(e) => setProfileForm({ ...profileForm, currentVisa: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                    <div><label className="text-[10px] text-slate-500 block">Visa Expiry</label><input type="date" value={profileForm.visaExpiry} onChange={(e) => setProfileForm({ ...profileForm, visaExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  </div>
+                  <div><label className="text-[10px] text-slate-500 block">Visa Granted Date</label><input type="date" value={profileForm.visaGrantDate} onChange={(e) => setProfileForm({ ...profileForm, visaGrantDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-slate-500 block">ABN Number</label><input value={profileForm.abnNumber} onChange={(e) => setProfileForm({ ...profileForm, abnNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                    <div><label className="text-[10px] text-slate-500 block">USI Number</label><input value={profileForm.usiNumber} onChange={(e) => setProfileForm({ ...profileForm, usiNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  </div>
+                  <div><label className="text-[10px] text-slate-500 block">College / Provider</label><input value={profileForm.collegeProvider} onChange={(e) => setProfileForm({ ...profileForm, collegeProvider: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <div><label className="text-[10px] text-slate-500 block">Course Name</label><input value={profileForm.courseName} onChange={(e) => setProfileForm({ ...profileForm, courseName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <div><label className="text-[10px] text-slate-500 block">Google Drive Link</label><input value={profileForm.driveLink} onChange={(e) => setProfileForm({ ...profileForm, driveLink: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="w-full bg-[#C59326] hover:bg-[#A67919] text-white font-semibold py-1.5 rounded inline-flex items-center justify-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" /> {savingProfile ? 'Saving...' : 'Save Profile'}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <div><span className="text-slate-400">Phone:</span> <span className="font-semibold">{student.phone}</span></div>
+                  <div><span className="text-slate-400">Email:</span> <span className="font-semibold">{student.email || '--'}</span></div>
+                  <div><span className="text-slate-400">Nationality:</span> <span className="font-semibold">{student.nationality || '--'}</span></div>
+                  <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
+                  <div><span className="text-slate-400">Passport Expiry:</span> <span className="font-semibold">{student.passportExpiry || '--'}</span></div>
+                  <div><span className="text-slate-400">Visa Expiry:</span> <span className="font-semibold">{student.visaExpiry || '--'}</span></div>
+                  <div><span className="text-slate-400">ABN / USI:</span> <span className="font-semibold">{student.abnNumber || '--'} / {student.usiNumber || '--'}</span></div>
+                  <div><span className="text-slate-400">Counsellor:</span> <span className="font-semibold">{student.counsellor?.name || '--'}</span></div>
+                  {student.driveLink && (
+                    <div>
+                      <a href={student.driveLink} target="_blank" rel="noopener noreferrer" className="text-[#0176D3] hover:underline font-semibold inline-flex items-center gap-1">
+                        Open Google Drive <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* 1-Click WhatsApp & Email + Self-Service Portal */}
@@ -265,15 +392,28 @@ export default function StudentWorkspacePage() {
               <div className="space-y-2">
                 {student.documents.map((d) => (
                   <div key={d.id} className="flex items-center justify-between p-2 border border-[#F3F3F3] rounded text-xs">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-[#0176D3]" />
-                      <div>
-                        <div className="font-semibold">{d.fileName}</div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="w-4 h-4 text-[#0176D3] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-semibold truncate">{d.fileName}</div>
                         <div className="text-[10px] text-slate-400">{d.category} • By {d.uploadedBy}</div>
                       </div>
                     </div>
+                    {d.fileUrl && (
+                      <a
+                        href={d.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-[#0176D3] hover:bg-sky-100 font-semibold text-[11px] inline-flex items-center gap-1"
+                      >
+                        Open <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                 ))}
+                {student.documents.length === 0 && (
+                  <div className="text-xs text-slate-400">No documents uploaded yet. Use &ldquo;Generate Upload Link&rdquo; above to upload.</div>
+                )}
               </div>
             </div>
 

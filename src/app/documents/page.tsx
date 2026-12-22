@@ -37,7 +37,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams?: {
           <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2">
             <h3 className="font-bold text-sm text-[#032D60]">Uploaded Documents ({docs.length})</h3>
             {docs.slice((page - 1) * 15, page * 15).map((d) => (
-              <div key={d.id} className="p-2.5 border border-[#F3F3F3] rounded text-xs flex justify-between">
+              <div key={d.id} className="p-2.5 border border-[#F3F3F3] rounded text-xs flex items-center justify-between gap-2">
                 <div>
                   <div className="font-bold">{d.fileName}</div>
                   <div className="text-slate-500">
@@ -47,7 +47,19 @@ export default async function DocumentsPage({ searchParams }: { searchParams?: {
                     • {d.category}
                   </div>
                 </div>
-                <span className="text-[11px] text-slate-400">{d.uploadedBy}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-slate-400">{d.uploadedBy}</span>
+                  {d.fileUrl && (
+                    <a
+                      href={d.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2 py-1 rounded bg-sky-50 border border-sky-200 text-[#0176D3] hover:bg-sky-100 font-semibold text-[11px]"
+                    >
+                      Open
+                    </a>
+                  )}
+                </div>
               </div>
             ))}
           </div>
