@@ -4,14 +4,25 @@ import Anthropic from '@anthropic-ai/sdk';
 
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 
+export interface AutoFillEducationItem {
+  qualification: string;
+  institution: string;
+  graduationYear: string;
+}
+
 export interface AutoFillFields {
+  detectedDocs?: string[];
   firstName?: string | null;
   lastName?: string | null;
   dob?: string | null;
   gender?: string | null;
+  maritalStatus?: string | null;
   nationality?: string | null;
   passportNumber?: string | null;
+  passportCountry?: string | null;
   passportExpiry?: string | null;
+  abnNumber?: string | null;
+  usiNumber?: string | null;
   email?: string | null;
   phone?: string | null;
   streetAddress?: string | null;
@@ -21,9 +32,11 @@ export interface AutoFillFields {
   currentVisa?: string | null;
   visaGrantDate?: string | null;
   visaExpiry?: string | null;
+  trnNumber?: string | null;
   highestQualification?: string | null;
   institution?: string | null;
   graduationYear?: string | null;
+  educations?: AutoFillEducationItem[];
   englishTestType?: string | null;
   overallScore?: string | null;
   listeningScore?: string | null;
@@ -33,12 +46,19 @@ export interface AutoFillFields {
   englishTestDate?: string | null;
   collegeProvider?: string | null;
   courseName?: string | null;
+  campusLocation?: string | null;
   intakeLabel?: string | null;
+  courseStartDate?: string | null;
+  courseEndDate?: string | null;
   coeNumber?: string | null;
   coeDate?: string | null;
   tuitionFee?: string | null;
+  initialDeposit?: string | null;
   occupation?: string | null;
+  anzscoCode?: string | null;
   employer?: string | null;
+  employerAbn?: string | null;
+  jobStartDate?: string | null;
 }
 
 export async function POST(req: NextRequest) {
@@ -56,13 +76,14 @@ export async function POST(req: NextRequest) {
   const formData = await req.formData();
   const files = formData.getAll('files').filter((f): f is File => f instanceof File);
   if (files.length === 0) {
-    return NextResponse.json({ error: 'Please select at least one image or PDF document.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select or drop at least one image or PDF document.' }, { status: 400 });
   }
 
   const client = new Anthropic({ apiKey });
   const contentBlocks: Anthropic.ContentBlockParam[] = [];
+  const fileNames: string[] = [];
 
-  for (const file of files.slice(0, 5)) {
+  for (const file of files.slice(0, 8)) {
     const ab = await file.arrayBuffer();
     const base64 = Buffer.from(ab).toString('base64');
     const mime = file.type || '';
@@ -78,6 +99,7 @@ export async function POST(req: NextRequest) {
           data: base64,
         },
       });
+      fileNames.push(file.name);
     } else if (isPdf) {
       contentBlocks.push({
         type: 'document',
@@ -87,6 +109,7 @@ export async function POST(req: NextRequest) {
           data: base64,
         },
       });
+      fileNames.push(file.name);
     }
   }
 
@@ -99,16 +122,22 @@ export async function POST(req: NextRequest) {
 
   contentBlocks.push({
     type: 'text',
-    text: `Extract all student/client CRM fields from these uploaded document(s) (e.g. Passport, Visa Grant, CoE, Offer Letter, IELTS/PTE Scorecard, Academic Transcript).
-Return STRICT JSON only (use null if not visible; format all dates as YYYY-MM-DD; state as AU abbreviation like VIC/NSW/QLD/SA/WA if Australian):
+    text: `You are an expert Australian Education & Migration CRM Document Extraction Agent.
+Analyze all ${fileNames.length} uploaded document(s) (${fileNames.join(', ')}) — such as Passport, Visa Grant Notice (VEVO), CoE (Confirmation of Enrolment), Offer Letter, IELTS/PTE/TOEFL Scorecard, Academic Transcripts/Degrees, ABN/USI letters, or Employment Reference Letters.
+Merge all extracted information into a single STRICT JSON object (use null if not visible; format all dates as YYYY-MM-DD; state as AU abbreviation VIC/NSW/QLD/SA/WA/TAS/ACT/NT if Australian; visa subclass as 3-digit code like "500" or "485" if visible):
 {
+  "detectedDocs": ["Passport", "CoE", ...],
   "firstName": string|null,
   "lastName": string|null,
   "dob": string|null,
   "gender": "Male"|"Female"|"Other"|null,
+  "maritalStatus": "Single"|"Married"|"De Facto"|null,
   "nationality": string|null,
   "passportNumber": string|null,
+  "passportCountry": string|null,
   "passportExpiry": string|null,
+  "abnNumber": string|null,
+  "usiNumber": string|null,
   "email": string|null,
   "phone": string|null,
   "streetAddress": string|null,
@@ -118,9 +147,11 @@ Return STRICT JSON only (use null if not visible; format all dates as YYYY-MM-DD
   "currentVisa": string|null,
   "visaGrantDate": string|null,
   "visaExpiry": string|null,
+  "trnNumber": string|null,
   "highestQualification": string|null,
   "institution": string|null,
   "graduationYear": string|null,
+  "educations": [{ "qualification": string, "institution": string, "graduationYear": string }],
   "englishTestType": "IELTS"|"PTE"|"TOEFL"|"OET"|null,
   "overallScore": string|null,
   "listeningScore": string|null,
@@ -130,19 +161,26 @@ Return STRICT JSON only (use null if not visible; format all dates as YYYY-MM-DD
   "englishTestDate": string|null,
   "collegeProvider": string|null,
   "courseName": string|null,
+  "campusLocation": string|null,
   "intakeLabel": string|null,
+  "courseStartDate": string|null,
+  "courseEndDate": string|null,
   "coeNumber": string|null,
   "coeDate": string|null,
   "tuitionFee": string|null,
+  "initialDeposit": string|null,
   "occupation": string|null,
-  "employer": string|null
+  "anzscoCode": string|null,
+  "employer": string|null,
+  "employerAbn": string|null,
+  "jobStartDate": string|null
 }`,
   });
 
   try {
     const msg = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 900,
+      max_tokens: 1200,
       messages: [{ role: 'user', content: contentBlocks }],
     });
 
@@ -155,7 +193,16 @@ Return STRICT JSON only (use null if not visible; format all dates as YYYY-MM-DD
       return NextResponse.json({ error: 'Could not extract structured fields from document.' }, { status: 422 });
     }
     const fields = JSON.parse(match[0]) as AutoFillFields;
-    return NextResponse.json({ ok: true, fields, filesScanned: contentBlocks.length - 1 });
+    const filledCount = Object.entries(fields).filter(
+      ([k, v]) => k !== 'detectedDocs' && v !== null && v !== undefined && (!Array.isArray(v) || v.length > 0)
+    ).length;
+
+    return NextResponse.json({
+      ok: true,
+      fields,
+      filesScanned: fileNames.length,
+      filledCount,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'AI scan failed' },

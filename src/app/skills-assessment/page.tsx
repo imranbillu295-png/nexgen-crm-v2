@@ -6,6 +6,7 @@ import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
+import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import { Award, Plus, Pencil, Trash2, X } from 'lucide-react';
 import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
@@ -486,6 +487,32 @@ export default function SkillsAssessmentPage() {
               </div>
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
+                <AiDocAutoFill
+                  onExtracted={(d) => {
+                    setForm((f) => ({
+                      ...f,
+                      ...(d.firstName ? { firstName: d.firstName } : {}),
+                      ...(d.lastName ? { lastName: d.lastName } : {}),
+                      ...(d.phone ? { phone: d.phone } : {}),
+                      ...(d.email ? { email: d.email } : {}),
+                      ...(d.dob ? { dob: d.dob } : {}),
+                      ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                      ...(d.nationality ? { nationality: d.nationality } : {}),
+                      ...(d.streetAddress ? { address: [d.streetAddress, d.suburb, d.state, d.postcode].filter(Boolean).join(', ') } : {}),
+                      ...(d.occupation ? { occupation: d.occupation } : {}),
+                      ...(d.anzscoCode ? { anzscoCode: d.anzscoCode } : {}),
+                      ...(d.currentVisa ? { visaSubclass: d.currentVisa } : {}),
+                      ...(d.visaExpiry ? { visaExpiry: d.visaExpiry } : {}),
+                      ...(d.englishTestType ? { englishTestType: d.englishTestType } : {}),
+                      ...(d.englishTestDate ? { englishTestDate: d.englishTestDate } : {}),
+                      ...(d.overallScore ? { overallScore: d.overallScore } : {}),
+                      ...(d.listeningScore ? { listeningScore: d.listeningScore } : {}),
+                      ...(d.readingScore ? { readingScore: d.readingScore } : {}),
+                      ...(d.writingScore ? { writingScore: d.writingScore } : {}),
+                      ...(d.speakingScore ? { speakingScore: d.speakingScore } : {}),
+                    }));
+                  }}
+                />
                 <div>
                   <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">1. Personal Information</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">

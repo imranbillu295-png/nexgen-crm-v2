@@ -522,6 +522,8 @@ export default function StudentsAdmissionPage() {
                       ...(d.gender ? { gender: d.gender } : {}),
                       ...(d.nationality ? { nationality: d.nationality } : {}),
                       ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                      ...(d.abnNumber ? { abnNumber: d.abnNumber } : {}),
+                      ...(d.usiNumber ? { usiNumber: d.usiNumber } : {}),
                       ...(d.email ? { email: d.email } : {}),
                       ...(d.phone ? { phone: d.phone } : {}),
                       ...(d.streetAddress ? { streetAddress: d.streetAddress } : {}),
@@ -540,12 +542,24 @@ export default function StudentsAdmissionPage() {
                       ...(d.englishTestDate ? { englishTestDate: d.englishTestDate } : {}),
                       ...(d.collegeProvider ? { collegeProvider: d.collegeProvider } : {}),
                       ...(d.courseName ? { courseName: d.courseName } : {}),
+                      ...(d.campusLocation ? { campusLocation: d.campusLocation } : {}),
                       ...(d.intakeLabel ? { intakeLabel: d.intakeLabel } : {}),
+                      ...(d.courseStartDate ? { courseStartDate: d.courseStartDate } : {}),
+                      ...(d.courseEndDate ? { courseEndDate: d.courseEndDate } : {}),
                       ...(d.coeNumber ? { coeNumber: d.coeNumber, coeStatus: 'Received' } : {}),
                       ...(d.coeDate ? { coeDate: d.coeDate } : {}),
                       ...(d.tuitionFee ? { tuitionFee: d.tuitionFee } : {}),
+                      ...(d.initialDeposit ? { initialDeposit: d.initialDeposit } : {}),
                     }));
-                    if (d.highestQualification || d.institution || d.graduationYear) {
+                    if (Array.isArray(d.educations) && d.educations.length > 0) {
+                      setEducationList(
+                        d.educations.map((ed) => ({
+                          qualification: ed.qualification || '',
+                          institution: ed.institution || '',
+                          graduationYear: ed.graduationYear || '',
+                        }))
+                      );
+                    } else if (d.highestQualification || d.institution || d.graduationYear) {
                       setEducationList((prev) => {
                         const first = prev[0] || { qualification: '', institution: '', graduationYear: '' };
                         return [

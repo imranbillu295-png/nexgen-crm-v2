@@ -3,6 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
+import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus } from 'lucide-react';
@@ -289,6 +290,28 @@ export default function StudentWorkspacePage() {
               </div>
               {editingProfile ? (
                 <form onSubmit={saveProfileEdits} className="space-y-2">
+                  <AiDocAutoFill
+                    onExtracted={(d) => {
+                      setProfileForm((f) => ({
+                        ...f,
+                        ...(d.firstName ? { firstName: d.firstName } : {}),
+                        ...(d.lastName ? { lastName: d.lastName } : {}),
+                        ...(d.phone ? { phone: d.phone } : {}),
+                        ...(d.email ? { email: d.email } : {}),
+                        ...(d.dob ? { dob: d.dob } : {}),
+                        ...(d.nationality ? { nationality: d.nationality } : {}),
+                        ...(d.passportNumber ? { passportNumber: d.passportNumber } : {}),
+                        ...(d.passportExpiry ? { passportExpiry: d.passportExpiry } : {}),
+                        ...(d.currentVisa ? { currentVisa: d.currentVisa } : {}),
+                        ...(d.visaGrantDate ? { visaGrantDate: d.visaGrantDate } : {}),
+                        ...(d.visaExpiry ? { visaExpiry: d.visaExpiry } : {}),
+                        ...(d.abnNumber ? { abnNumber: d.abnNumber } : {}),
+                        ...(d.usiNumber ? { usiNumber: d.usiNumber } : {}),
+                        ...(d.collegeProvider ? { collegeProvider: d.collegeProvider } : {}),
+                        ...(d.courseName ? { courseName: d.courseName } : {}),
+                      }));
+                    }}
+                  />
                   <div className="grid grid-cols-2 gap-2">
                     <div><label className="text-[10px] text-slate-500 block">First Name</label><input required value={profileForm.firstName} onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
                     <div><label className="text-[10px] text-slate-500 block">Last Name</label><input value={profileForm.lastName} onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
