@@ -6,6 +6,17 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 
+// Register standard fonts explicitly so pdfkit works cleanly when bundled on Vercel
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { registerStdFonts } = require('pdfkit') as { registerStdFonts?: (...fonts: unknown[]) => void };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const Helvetica = require('pdfkit/standard-fonts/Helvetica');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const HelveticaBold = require('pdfkit/standard-fonts/HelveticaBold');
+if (typeof registerStdFonts === 'function') {
+  registerStdFonts(Helvetica.default || Helvetica, HelveticaBold.default || HelveticaBold);
+}
+
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!canAccessFinancials(user)) {
