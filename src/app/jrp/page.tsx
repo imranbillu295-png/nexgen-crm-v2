@@ -228,9 +228,9 @@ export default function JrpPage() {
       <div className="space-y-2.5">
         <div className="bg-white border border-[#DDDBDA] rounded-lg px-4 py-3 shadow-sm flex flex-wrap justify-between items-center gap-2">
           <div>
-            <div className="text-[11px] font-semibold text-[#C59326] uppercase">TRA Job Ready Program</div>
+            <div className="text-[11px] font-semibold text-[#DC2626] uppercase">TRA Job Ready Program</div>
             <h1 className="text-lg font-bold flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#C59326]" /> JRP Students ({cases.length})
+              <Briefcase className="w-4 h-4 text-[#DC2626]" /> JRP Students ({cases.length})
             </h1>
           </div>
           <button
@@ -240,7 +240,7 @@ export default function JrpPage() {
               setForm(EMPTY_JRP);
               setShowModal(true);
             }}
-            className="bg-[#C59326] hover:bg-[#A67919] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
+            className="bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] border border-[#FCA5A5] px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> New JRP Student
           </button>
@@ -277,7 +277,7 @@ export default function JrpPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#A67919] border border-[#D4A843]/40 px-1.5 py-0.5 rounded font-bold">
+                  <span className="text-[11px] font-mono bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] px-1.5 py-0.5 rounded font-bold">
                     {c.traRef}
                   </span>
                   <span className="text-sm font-bold text-[#0F172A]">
@@ -312,31 +312,43 @@ export default function JrpPage() {
 
               <SalesPath
                 compact
-                stages={['PSA', 'JRE', 'JRWA', 'JRFA', 'COMPLETED']}
-                currentStage={c.currentStep || 'PSA'}
+                stages={['PSA', 'EVR', 'JRWA', 'FSA', 'COMPLETED']}
+                currentStage={
+                  c.currentStep === 'JRE'
+                    ? 'EVR'
+                    : c.currentStep === 'JRFA'
+                    ? 'FSA'
+                    : c.currentStep || 'PSA'
+                }
                 onSelectStage={(step) => inlinePatch(c.id, { currentStep: step })}
+                activeClassName="bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] ring-1 ring-[#FCA5A5]/40"
               />
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 text-[10px]">
-                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
-                  <span className="font-bold">PSA</span>
-                  <input type="date" value={c.psaDate || ''} onChange={(e) => inlinePatch(c.id, { psaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
-                  <select value={c.psaStatus} onChange={(e) => inlinePatch(c.id, { psaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+              <div>
+                <div className="font-bold text-xs text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-2">
+                  TRA JRP Pathway &amp; Milestones
                 </div>
-                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
-                  <span className="font-bold">EVR</span>
-                  <input type="date" value={c.evrDate || ''} onChange={(e) => inlinePatch(c.id, { evrDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
-                  <select value={c.jreStatus} onChange={(e) => inlinePatch(c.id, { jreStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                </div>
-                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
-                  <span className="font-bold">JRWA</span>
-                  <input type="date" value={c.jrwaDate || ''} onChange={(e) => inlinePatch(c.id, { jrwaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
-                  <select value={c.jrwaStatus} onChange={(e) => inlinePatch(c.id, { jrwaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                </div>
-                <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-1.5 py-1">
-                  <span className="font-bold">FSA</span>
-                  <input type="date" value={c.fsaDate || ''} onChange={(e) => inlinePatch(c.id, { fsaDate: e.target.value })} className="flex-1 min-w-0 border rounded px-1 bg-white" />
-                  <select value={c.jrfaStatus} onChange={(e) => inlinePatch(c.id, { jrfaStatus: e.target.value })} className="border rounded px-1 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                  <div className={`p-2 border rounded space-y-1.5 ${c.psaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
+                    <div className="font-bold text-[#0F172A]">Step 1: PSA</div>
+                    <input type="date" value={c.psaDate || ''} onChange={(e) => inlinePatch(c.id, { psaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
+                    <select value={c.psaStatus || 'Pending'} onChange={(e) => inlinePatch(c.id, { psaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                  </div>
+                  <div className={`p-2 border rounded space-y-1.5 ${c.jreStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
+                    <div className="font-bold text-[#0F172A]">Step 2: EVR</div>
+                    <input type="date" value={c.evrDate || ''} onChange={(e) => inlinePatch(c.id, { evrDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
+                    <select value={c.jreStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jreStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                  </div>
+                  <div className={`p-2 border rounded space-y-1.5 ${c.jrwaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
+                    <div className="font-bold text-[#0F172A]">Step 3: JRWA</div>
+                    <input type="date" value={c.jrwaDate || ''} onChange={(e) => inlinePatch(c.id, { jrwaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
+                    <select value={c.jrwaStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jrwaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                  </div>
+                  <div className={`p-2 border rounded space-y-1.5 ${c.jrfaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
+                    <div className="font-bold text-[#0F172A]">Step 4: FSA</div>
+                    <input type="date" value={c.fsaDate || ''} onChange={(e) => inlinePatch(c.id, { fsaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
+                    <select value={c.jrfaStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jrfaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -356,7 +368,7 @@ export default function JrpPage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <form onSubmit={saveJrp} className="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#C59326]">
+              <div className="bg-[#0F172A] text-white px-5 py-3.5 flex justify-between items-center border-b-2 border-[#FCA5A5]">
                 <h2 className="font-bold text-base">
                   {editingId ? 'Edit JRP Student' : 'New JRP Student (First Name Required)'}
                 </h2>
@@ -391,7 +403,7 @@ export default function JrpPage() {
                   }}
                 />
                 <div>
-                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">1. Personal Information, TRA Portal &amp; Address</h3>
+                  <h3 className="font-bold text-sm text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-3">1. Personal Information, TRA Portal &amp; Address</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label className="font-semibold block mb-1">First Name *</label><input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Last Name</label><input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
@@ -413,7 +425,7 @@ export default function JrpPage() {
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">2. Visa &amp; Trade Details</h3>
+                  <h3 className="font-bold text-sm text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-3">2. Visa &amp; Trade Details</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label className="font-semibold block mb-1">Current Visa Subclass</label><input value={form.currentVisa} onChange={(e) => setForm({ ...form, currentVisa: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Visa Expiry</label><input type="date" value={form.visaExpiry} onChange={(e) => setForm({ ...form, visaExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
@@ -428,7 +440,7 @@ export default function JrpPage() {
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">3. TRA JRP Pathway &amp; Milestones</h3>
+                  <h3 className="font-bold text-sm text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-3">3. TRA JRP Pathway &amp; Milestones</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-2.5 bg-[#F8FAFC] border rounded space-y-1.5">
                       <div className="font-bold">Step 1: PSA</div>
@@ -457,11 +469,11 @@ export default function JrpPage() {
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-sm text-[#A67919] border-b border-[#D4A843]/40 pb-1 mb-3">4. Service Charges &amp; Payment</h3>
+                  <h3 className="font-bold text-sm text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-3">4. Service Charges &amp; Payment</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
                     <div><label className="font-semibold block mb-1">Total Charges ($)</label><input type="number" placeholder="0.00" value={form.totalCharges} onChange={(e) => setForm({ ...form, totalCharges: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                     <div><label className="font-semibold block mb-1">Paid ($)</label><input type="number" placeholder="0.00" value={form.amountPaid} onChange={(e) => setForm({ ...form, amountPaid: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
-                    <div><label className="font-semibold block mb-1">Balance Due</label><div className="p-2 bg-[#FFFBEB] border border-[#D4A843] rounded font-bold text-[#A67919]">${balanceDue.toFixed(2)}</div></div>
+                    <div><label className="font-semibold block mb-1">Balance Due</label><div className="p-2 bg-[#FEF2F2] border border-[#FCA5A5] rounded font-bold text-[#B91C1C]">${balanceDue.toFixed(2)}</div></div>
                     <div><label className="font-semibold block mb-1">Payment Status</label><select value={form.paymentStatus} onChange={(e) => setForm({ ...form, paymentStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2">{SERVICE_PAYMENT_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
                     <div><label className="font-semibold block mb-1">Due Date</label><input type="date" value={form.paymentDueDate} onChange={(e) => setForm({ ...form, paymentDueDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-2" /></div>
                   </div>
@@ -478,7 +490,7 @@ export default function JrpPage() {
 
               <div className="p-4 border-t border-[#DDDBDA] flex justify-end gap-2 bg-[#F8FAFC]">
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs border rounded-md bg-white">Cancel</button>
-                <button type="submit" className="px-4 py-2 text-xs bg-[#C59326] hover:bg-[#A67919] text-white font-semibold rounded-md">Save JRP Student</button>
+                <button type="submit" className="px-4 py-2 text-xs bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] border border-[#FCA5A5] font-semibold rounded-md">Save JRP Student</button>
               </div>
             </form>
           </div>

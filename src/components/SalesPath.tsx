@@ -7,9 +7,10 @@ interface SalesPathProps {
   currentStage: string;
   onSelectStage?: (stage: string) => void;
   compact?: boolean;
+  activeClassName?: string;
 }
 
-export function SalesPath({ stages, currentStage, onSelectStage, compact = false }: SalesPathProps) {
+export function SalesPath({ stages, currentStage, onSelectStage, compact = false, activeClassName }: SalesPathProps) {
   const currentIdx = stages.indexOf(currentStage);
 
   return (
@@ -29,7 +30,7 @@ export function SalesPath({ stages, currentStage, onSelectStage, compact = false
                 isCompleted
                   ? 'bg-[#2E844A] text-white hover:bg-[#236B3B]'
                   : isCurrent
-                  ? 'bg-[#C59326] text-white ring-1 ring-[#C59326]/30'
+                  ? activeClassName || 'bg-[#C59326] text-white ring-1 ring-[#C59326]/30'
                   : 'bg-[#F3F3F3] text-[#444] hover:bg-[#E5E5E5]'
               }`}
             >

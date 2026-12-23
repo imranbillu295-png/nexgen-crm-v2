@@ -75,6 +75,7 @@ export interface WhatsAppQualificationResult {
   englishScore?: string;
   summaryNote?: string;
   qualified: boolean;
+  isRelevantLead: boolean;
   provider: 'claude' | 'local-engine';
 }
 
@@ -102,6 +103,7 @@ Your goal is to reply briefly (2-3 sentences max, warm and professional) to the 
 
 Return STRICT JSON only:
 {
+  "isRelevantLead": boolean,
   "reply": "string",
   "interestedIn": "Admission|Migration|ART|JRP|Skills Assessment|null",
   "visaSubclass": "string or null",
@@ -109,7 +111,9 @@ Return STRICT JSON only:
   "englishScore": "string or null",
   "summaryNote": "short 1-line CRM note summarizing what we learned from this message",
   "qualified": boolean
-}`,
+}
+
+Set "isRelevantLead" to true ONLY if the message is related to our CRM services: Australian Student Visa (500), Admissions/Courses/Universities/Colleges/CoE/OSHC, Graduate Visa (485), Migration/PR (189, 190, 491, 482, 407, partner/visitor visas), TRA JRP (Job Ready Program, PSA, EVR, JRWA, FSA), Skills Assessment (TRA, VETASSESS, ACS, etc.), ART/AAT Appeal, IELTS/PTE, or booking an education/migration consultation. Set "isRelevantLead" to false for casual greetings without intent (e.g. "hi", "hello", "ok", "thanks"), personal messages, spam, wrong numbers, or unrelated topics.`,
         messages: [
           {
             role: 'user',
@@ -137,6 +141,7 @@ Return STRICT JSON only:
           englishScore: parsed.englishScore || undefined,
           summaryNote: parsed.summaryNote || undefined,
           qualified: Boolean(parsed.qualified),
+          isRelevantLead: parsed.isRelevantLead !== undefined ? Boolean(parsed.isRelevantLead) : true,
           provider: 'claude',
         };
       }
@@ -147,8 +152,13 @@ Return STRICT JSON only:
 
   // Deterministic fallback when ANTHROPIC_API_KEY is not set
   const lower = input.messageText.toLowerCase();
-  const visaMatch = input.messageText.match(/\b(500|485|482|189|190|491|407|600|309|820)\b/);
-  const interestedIn = lower.includes('jrp')
+  const visaMatch = input.messageText.match(/\b(500|485|482|189|190|491|407|600|309|820|186|887|191)\b/);
+  const isRelevantLead =
+    /\b(visa|student|study|admission|course|college|university|uni|coe|oshc|jrp|job\s*ready|tra|psa|evr|jrwa|fsa|migration|migrate|pr|permanent\s*residen|skill|skills\s*assessment|vetassess|acs|art|aat|appeal|tribunal|ielts|pte|toefl|consult|consultation|appointment|enquir|inquiry|subclass|onshore|offshore|cookery|chef|carpentry|automotive|nursing|diploma|bachelor|master|trade)\b/i.test(
+      input.messageText
+    ) || Boolean(visaMatch);
+
+  const interestedIn = lower.includes('jrp') || /\b(tra|psa|evr|jrwa|fsa)\b/.test(lower)
     ? 'JRP'
     : lower.includes('art') || lower.includes('appeal')
       ? 'ART'
@@ -171,6 +181,7 @@ Return STRICT JSON only:
     onshoreStatus,
     summaryNote: `WhatsApp query (${interestedIn}${visaMatch ? `, Subclass ${visaMatch[1]}` : ''}): ${input.messageText.slice(0, 120)}`,
     qualified: false,
+    isRelevantLead,
     provider: 'local-engine',
   };
 }

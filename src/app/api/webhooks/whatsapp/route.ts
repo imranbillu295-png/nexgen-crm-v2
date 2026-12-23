@@ -105,13 +105,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      if (config.autoReplyWhatsApp && entryMsg && qual.reply) {
-        await sendWhatsAppMessage({
-          to: phone,
-          message: qual.reply,
-          subject: `WhatsApp AI Qualification Reply: ${existingEnquiry.firstName}`,
-        });
-      }
+      // Auto-reply is sent only once on the initial WhatsApp message; skip follow-up auto-replies.
     }
 
     return NextResponse.json({
@@ -122,17 +116,27 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const [ai, qual, config] = await Promise.all([
+  const qual = await qualifyWhatsAppLeadWithAI({
+    senderName: firstName,
+    messageText,
+  });
+
+  // Filter out unrelated / casual messages so they do not create CRM leads or trigger auto-replies
+  if (!qual.isRelevantLead) {
+    return NextResponse.json({
+      ok: true,
+      filtered: true,
+      reason: 'Message not related to CRM services (Student Visa / JRP / Migration / Admissions / ART / Skills Assessment)',
+    });
+  }
+
+  const [ai, config] = await Promise.all([
     scoreEnquiryWithAI({
       firstName,
       lastName,
       source: 'WhatsApp',
-      interestedIn: 'Admission',
+      interestedIn: qual.interestedIn || 'Admission',
       notes: messageText,
-    }),
-    qualifyWhatsAppLeadWithAI({
-      senderName: firstName,
-      messageText,
     }),
     getAutomationConfig(),
   ]);
