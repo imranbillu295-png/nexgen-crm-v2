@@ -490,9 +490,16 @@ export default function JrpPage() {
                               />
                               <select
                                 value={stepStatus}
-                                onChange={(e) =>
-                                  inlinePatch(c.id, { [step.statusField]: e.target.value })
-                                }
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value;
+                                  const today = new Date().toISOString().slice(0, 10);
+                                  inlinePatch(c.id, {
+                                    [step.statusField]: nextStatus,
+                                    ...(nextStatus === 'Approved' && !stepDate
+                                      ? { [step.dateField]: today }
+                                      : {}),
+                                  });
+                                }}
                                 className="w-full border border-[#DDDBDA] rounded px-1.5 py-1 bg-white text-[11px]"
                               >
                                 {JRP_STAGE_STATUSES.map((s) => (
