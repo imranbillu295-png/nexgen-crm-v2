@@ -1,7 +1,6 @@
 'use client';
 
 import { LightningShell } from '@/components/LightningShell';
-import { SalesPath } from '@/components/SalesPath';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { QuickContactActions } from '@/components/QuickContactActions';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
@@ -69,6 +68,51 @@ interface JrpRow {
   notes: string | null;
   createdAt: string;
   student: { firstName: string; lastName: string; studentCode: string; phone?: string };
+}
+
+const JRP_STEPS = [
+  {
+    key: 'PSA',
+    num: 1,
+    label: 'Step 1: PSA',
+    subtitle: 'Skills check',
+    dateField: 'psaDate' as const,
+    statusField: 'psaStatus' as const,
+    defaultStatus: 'Pending',
+  },
+  {
+    key: 'EVR',
+    num: 2,
+    label: 'Step 2: EVR',
+    subtitle: 'Employment verification',
+    dateField: 'evrDate' as const,
+    statusField: 'jreStatus' as const,
+    defaultStatus: 'Not Submitted',
+  },
+  {
+    key: 'JRWA',
+    num: 3,
+    label: 'Step 3: JRWA',
+    subtitle: 'Workplace assessment',
+    dateField: 'jrwaDate' as const,
+    statusField: 'jrwaStatus' as const,
+    defaultStatus: 'Not Submitted',
+  },
+  {
+    key: 'FSA',
+    num: 4,
+    label: 'Step 4: FSA',
+    subtitle: 'Final assessment',
+    dateField: 'fsaDate' as const,
+    statusField: 'jrfaStatus' as const,
+    defaultStatus: 'Not Submitted',
+  },
+] as const;
+
+function normalizeJrpStep(step?: string | null): string {
+  if (step === 'JRE') return 'EVR';
+  if (step === 'JRFA') return 'FSA';
+  return step || 'PSA';
 }
 
 const EMPTY_JRP = {
@@ -144,12 +188,18 @@ export default function JrpPage() {
   }, []);
 
   const inlinePatch = async (id: string, patch: Record<string, unknown>) => {
-    await fetch('/api/jrp', {
+    setCases((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    const res = await fetch('/api/jrp', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...patch }),
     });
-    load();
+    if (res.ok) {
+      const updated = await res.json();
+      setCases((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    } else {
+      load();
+    }
   };
 
   const openEdit = (c: JrpRow) => {
@@ -310,47 +360,93 @@ export default function JrpPage() {
                 </div>
               </div>
 
-              <SalesPath
-                compact
-                stages={['PSA', 'EVR', 'JRWA', 'FSA', 'COMPLETED']}
-                currentStage={
-                  c.currentStep === 'JRE'
-                    ? 'EVR'
-                    : c.currentStep === 'JRFA'
-                    ? 'FSA'
-                    : c.currentStep || 'PSA'
-                }
-                onSelectStage={(step) => inlinePatch(c.id, { currentStep: step })}
-                activeClassName="bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] ring-1 ring-[#FCA5A5]/40"
-              />
+              {(() => {
+                const activeStep = normalizeJrpStep(c.currentStep);
 
-              <div>
-                <div className="font-bold text-xs text-[#B91C1C] border-b border-[#FCA5A5]/60 pb-1 mb-2">
-                  TRA JRP Pathway &amp; Milestones
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                  <div className={`p-2 border rounded space-y-1.5 ${c.psaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
-                    <div className="font-bold text-[#0F172A]">Step 1: PSA</div>
-                    <input type="date" value={c.psaDate || ''} onChange={(e) => inlinePatch(c.id, { psaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
-                    <select value={c.psaStatus || 'Pending'} onChange={(e) => inlinePatch(c.id, { psaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                return (
+                  <div>
+                    <div className="font-bold text-xs text-[#0F172A] border-b border-[#DDDBDA] pb-1 mb-2">
+                      TRA JRP Pathway &amp; Milestones
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                      {JRP_STEPS.map((step) => {
+                        const stepDate = (c[step.dateField] as string | null) || '';
+                        const stepStatus = (c[step.statusField] as string) || step.defaultStatus;
+                        const isApproved = stepStatus === 'Approved';
+                        const isCurrent = activeStep === step.key;
+
+                        return (
+                          <div
+                            key={`${c.id}-${step.key}`}
+                            className={`p-2.5 border rounded-lg space-y-2 transition-colors ${
+                              isApproved
+                                ? 'bg-emerald-50/70 border-emerald-300'
+                                : isCurrent
+                                ? 'bg-[#FEF2F2]/80 border-[#DC2626] ring-1 ring-[#FCA5A5]/60'
+                                : 'bg-[#F8FAFC] border-[#DDDBDA]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => inlinePatch(c.id, { currentStep: step.key })}
+                              className="w-full text-left group"
+                            >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="font-bold text-[#0F172A] group-hover:text-[#B91C1C]">
+                                  {step.label}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                    isApproved
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : isCurrent
+                                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                      : 'bg-slate-200/70 text-slate-600'
+                                  }`}
+                                >
+                                  {isApproved ? 'Approved' : isCurrent ? 'Current' : 'Upcoming'}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">{step.subtitle}</div>
+                            </button>
+
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                Submitted date
+                              </label>
+                              <input
+                                type="date"
+                                value={stepDate}
+                                onChange={(e) =>
+                                  inlinePatch(c.id, { [step.dateField]: e.target.value })
+                                }
+                                className="w-full border border-[#DDDBDA] rounded px-2 py-1.5 bg-white text-xs"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                Status
+                              </label>
+                              <select
+                                value={stepStatus}
+                                onChange={(e) =>
+                                  inlinePatch(c.id, { [step.statusField]: e.target.value })
+                                }
+                                className="w-full border border-[#DDDBDA] rounded px-2 py-1.5 bg-white text-xs"
+                              >
+                                {JRP_STAGE_STATUSES.map((s) => (
+                                  <option key={s}>{s}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className={`p-2 border rounded space-y-1.5 ${c.jreStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
-                    <div className="font-bold text-[#0F172A]">Step 2: EVR</div>
-                    <input type="date" value={c.evrDate || ''} onChange={(e) => inlinePatch(c.id, { evrDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
-                    <select value={c.jreStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jreStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                  </div>
-                  <div className={`p-2 border rounded space-y-1.5 ${c.jrwaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
-                    <div className="font-bold text-[#0F172A]">Step 3: JRWA</div>
-                    <input type="date" value={c.jrwaDate || ''} onChange={(e) => inlinePatch(c.id, { jrwaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
-                    <select value={c.jrwaStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jrwaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                  </div>
-                  <div className={`p-2 border rounded space-y-1.5 ${c.jrfaStatus === 'Approved' ? 'bg-emerald-50/60 border-emerald-300' : 'bg-[#F8FAFC] border-[#DDDBDA]'}`}>
-                    <div className="font-bold text-[#0F172A]">Step 4: FSA</div>
-                    <input type="date" value={c.fsaDate || ''} onChange={(e) => inlinePatch(c.id, { fsaDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white" />
-                    <select value={c.jrfaStatus || 'Not Submitted'} onChange={(e) => inlinePatch(c.id, { jrfaStatus: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white">{JRP_STAGE_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
             );
           })}
