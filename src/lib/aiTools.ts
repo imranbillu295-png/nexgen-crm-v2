@@ -716,7 +716,6 @@ export async function executeCrmTool(
       if (caseType === 'JRP') {
         const cases = await prisma.jrpCase.findMany({
           where: {
-            ...studentRelationFilter,
             ...tokenFilter((t) => [
               { traRef: { contains: t, mode: 'insensitive' } },
               { occupation: { contains: t, mode: 'insensitive' } },
