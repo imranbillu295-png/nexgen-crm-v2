@@ -68,6 +68,7 @@ export default function EmailAgentPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newSignature, setNewSignature] = useState('');
   const [learningId, setLearningId] = useState<string | null>(null);
+  const [runningAutopilot, setRunningAutopilot] = useState(false);
 
   // Composer state
   const [selectedMailboxId, setSelectedMailboxId] = useState('');
@@ -125,6 +126,25 @@ export default function EmailAgentPage() {
       </LightningShell>
     );
   }
+
+  const runAutopilotNow = async () => {
+    setRunningAutopilot(true);
+    setBanner(null);
+    try {
+      const res = await fetch('/api/admin/email-agent/autopilot', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({ type: 'err', text: data.error || 'Autopilot run failed' });
+      } else {
+        setBanner({
+          type: 'ok',
+          text: `Email Autopilot complete: ${data.mailboxesChecked} mailbox(es) checked, ${data.inboxProcessed} unread inbox email(s) synced, ${data.autoRepliesSent} auto-replie(s), ${data.autoFollowUpsSent} follow-up(s), ${data.intakesCreated} auto-intake(s).`,
+        });
+      }
+    } finally {
+      setRunningAutopilot(false);
+    }
+  };
 
   const addMailbox = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -263,11 +283,26 @@ export default function EmailAgentPage() {
               <Mail className="w-5 h-5 text-[#DC2626]" /> Email Agent &amp; Multi-Mailbox ({mailboxes.length})
             </h1>
           </div>
-          <div className="text-[11px] text-slate-600 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-3 py-1.5">
-            Google OAuth:{' '}
-            <span className={googleConfigured ? 'font-bold text-emerald-700' : 'font-bold text-amber-700'}>
-              {googleConfigured ? 'Configured' : 'Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env'}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={runningAutopilot}
+              onClick={runAutopilotNow}
+              className="bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 disabled:opacity-60"
+            >
+              {runningAutopilot ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
+              )}
+              Run Full Email Autopilot Now
+            </button>
+            <div className="text-[11px] text-slate-600 bg-[#F8FAFC] border border-[#DDDBDA] rounded px-3 py-1.5">
+              Google OAuth:{' '}
+              <span className={googleConfigured ? 'font-bold text-emerald-700' : 'font-bold text-amber-700'}>
+                {googleConfigured ? 'Configured' : 'Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env'}
+              </span>
+            </div>
           </div>
         </div>
 

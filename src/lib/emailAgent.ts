@@ -165,6 +165,55 @@ export async function fetchRecentSentEmailsFromGmail(
   return samples;
 }
 
+export interface GmailInboxMessage {
+  id: string;
+  threadId: string;
+  from: string;
+  fromEmail: string;
+  subject: string;
+  body: string;
+}
+
+export async function fetchRecentInboxEmailsFromGmail(
+  accessToken: string,
+  maxResults = 10
+): Promise<GmailInboxMessage[]> {
+  const listRes = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(
+      'in:inbox is:unread -from:me newer_than:3d'
+    )}&maxResults=${maxResults}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!listRes.ok) {
+    const err = await listRes.text();
+    throw new Error(`Gmail inbox list failed: ${err}`);
+  }
+  const listData = await listRes.json();
+  const messages: Array<{ id: string; threadId: string }> = Array.isArray(listData.messages)
+    ? listData.messages
+    : [];
+
+  const results: GmailInboxMessage[] = [];
+  for (const m of messages.slice(0, maxResults)) {
+    const msgRes = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!msgRes.ok) continue;
+    const msgData = await msgRes.json();
+    const headers: Array<{ name: string; value: string }> = msgData.payload?.headers || [];
+    const subject = headers.find((h) => h.name.toLowerCase() === 'subject')?.value || '(No Subject)';
+    const from = headers.find((h) => h.name.toLowerCase() === 'from')?.value || '';
+    const emailMatch = from.match(/<([^>]+)>/) || from.match(/([^\s<>]+@[^\s<>]+)/);
+    const fromEmail = (emailMatch?.[1] || from).trim().toLowerCase();
+    const body = extractPlainBody(msgData.payload).slice(0, 2000).trim();
+    if (fromEmail && !fromEmail.includes('mailer-daemon') && !fromEmail.includes('noreply')) {
+      results.push({ id: m.id, threadId: m.threadId, from, fromEmail, subject, body });
+    }
+  }
+  return results;
+}
+
 export async function learnEmailStyleWithAI(params: {
   department: string;
   email: string;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { runFullAutopilot } from '@/lib/automationEngine';
 import { sendDailyMorningBriefing } from '@/lib/morningBriefing';
+import { runEmailAgentAutopilot } from '@/lib/emailAutopilot';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
@@ -11,19 +12,20 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const [result, briefing] = await Promise.all([
+  const [result, briefing, emailAutopilot] = await Promise.all([
     runFullAutopilot(null),
     sendDailyMorningBriefing(false),
+    runEmailAgentAutopilot(),
   ]);
   await prisma.auditLog.create({
     data: {
       userName: 'CRON_AUTOPILOT',
       action: 'CREATE',
       entity: 'Automation',
-      details: `Daily Cron ran: ${result.createdTitles.length} tasks created, ${result.skippedDuplicates} skipped, briefing sent=${briefing.sent}.`,
+      details: `Daily Cron ran: ${result.createdTitles.length} tasks created, ${result.skippedDuplicates} skipped, briefing sent=${briefing.sent}, emailAutopilot(replies=${emailAutopilot.autoRepliesSent}, followUps=${emailAutopilot.autoFollowUpsSent}, intakes=${emailAutopilot.intakesCreated}).`,
     },
   });
-  return NextResponse.json({ ...result, briefing });
+  return NextResponse.json({ ...result, briefing, emailAutopilot });
 }
 
 export async function POST() {
