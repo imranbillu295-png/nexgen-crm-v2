@@ -100,14 +100,11 @@ export async function POST(req: NextRequest) {
 
     // Two-way smart qualification for existing Enquiries
     if (existingEnquiry && !existingStudent) {
-      const [config, recentLogs] = await Promise.all([
-        getAutomationConfig(),
-        prisma.communicationLog.findMany({
-          where: { channel: 'WHATSAPP', subject: { contains: existingEnquiry.firstName } },
-          orderBy: { createdAt: 'desc' },
-          take: 5,
-        }),
-      ]);
+      const recentLogs = await prisma.communicationLog.findMany({
+        where: { channel: 'WHATSAPP', subject: { contains: existingEnquiry.firstName } },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+      });
 
       const qual = await qualifyWhatsAppLeadWithAI({
         senderName: `${existingEnquiry.firstName} ${existingEnquiry.lastName}`,
