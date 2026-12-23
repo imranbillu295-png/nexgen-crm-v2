@@ -12,6 +12,7 @@ import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import { Plane, Plus, X, Trash2, Pencil } from 'lucide-react';
 import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
+import { useHighlightId, pinHighlightedFirst } from '@/lib/useHighlight';
 import {
   VISA_SUBCLASSES,
   VISA_CATEGORIES,
@@ -163,6 +164,7 @@ export default function MigrationPage() {
   const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const { highlightId } = useHighlightId();
 
   const [form, setForm] = useState({
     visaSubclass: VISA_SUBCLASSES[0],
@@ -509,20 +511,28 @@ export default function MigrationPage() {
 
         <div className="space-y-2">
           {paginate(
-            sortCasesWorkingFirst(
-              cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
-              (c) => c.stage,
-              'MIGRATION'
+            pinHighlightedFirst(
+              sortCasesWorkingFirst(
+                cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
+                (c) => c.stage,
+                'MIGRATION'
+              ),
+              highlightId
             ),
             page,
             pageSize
           ).map((c) => {
             const done = isCompletedStage(c.stage, 'MIGRATION');
+            const isHighlighted = highlightId === c.id;
             return (
             <div
               key={c.id}
               className={`bg-white border rounded-lg px-3 py-2.5 shadow-sm space-y-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
-                done ? 'opacity-70 border-slate-200 bg-slate-50/70' : 'border-[#DDDBDA]'
+                isHighlighted
+                  ? 'border-[#C59326] ring-2 ring-[#C59326] bg-[#FFFBEB]/60 shadow-lg'
+                  : done
+                  ? 'opacity-70 border-slate-200 bg-slate-50/70'
+                  : 'border-[#DDDBDA]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">

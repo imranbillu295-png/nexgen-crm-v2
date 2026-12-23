@@ -2,6 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
+import { useHighlightId, pinHighlightedFirst } from '@/lib/useHighlight';
 import { useEffect, useState } from 'react';
 import { Calendar, Plus, ArrowRightLeft, Trash2, Pencil } from 'lucide-react';
 
@@ -23,6 +24,7 @@ export default function AppointmentsPage() {
   const [filter, setFilter] = useState<'ALL' | 'TODAY' | 'TOMORROW' | 'NEXT7' | 'PAST'>('TODAY');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const { highlightId } = useHighlightId();
   const [showNew, setShowNew] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -153,8 +155,15 @@ export default function AppointmentsPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
-          {paginate(filtered, page, pageSize).map((a) => (
-            <div key={a.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5">
+          {paginate(pinHighlightedFirst(filtered, highlightId), page, pageSize).map((a) => (
+            <div
+              key={a.id}
+              className={`bg-white border rounded-lg p-4 shadow-sm space-y-2.5 ${
+                highlightId === a.id
+                  ? 'border-[#C59326] ring-2 ring-[#C59326] bg-[#FFFBEB]/60 shadow-lg'
+                  : 'border-[#DDDBDA]'
+              }`}
+            >
               <div className="flex justify-between items-start">
                 <div>
                   <div className="font-bold text-sm text-[#032D60]">{a.clientName}</div>

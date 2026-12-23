@@ -4,6 +4,7 @@ import { LightningShell } from '@/components/LightningShell';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
+import { useHighlightId, pinHighlightedFirst } from '@/lib/useHighlight';
 import { DuplicateWarningBanner, DupMatch } from '@/components/DuplicateWarningBanner';
 import { QuickContactActions } from '@/components/QuickContactActions';
 import { useEffect, useState } from 'react';
@@ -83,6 +84,7 @@ export default function EnquiriesPage() {
   const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const { highlightId } = useHighlightId();
   const [form, setForm] = useState(EMPTY_FORM);
   const [consultTarget, setConsultTarget] = useState<Enquiry | null>(null);
   const [consultForm, setConsultForm] = useState({
@@ -290,15 +292,28 @@ export default function EnquiriesPage() {
             </thead>
             <tbody className="divide-y divide-[#F3F3F3]">
               {paginate(
-                [...enquiries]
-                  .filter((e) => matchesMonth(e.createdAt, monthFilter))
-                  .sort((a, b) => Number(isUntouched48h(b)) - Number(isUntouched48h(a))),
+                pinHighlightedFirst(
+                  [...enquiries]
+                    .filter((e) => matchesMonth(e.createdAt, monthFilter))
+                    .sort((a, b) => Number(isUntouched48h(b)) - Number(isUntouched48h(a))),
+                  highlightId
+                ),
                 page,
                 pageSize
               ).map((e) => {
                 const untouched = isUntouched48h(e);
+                const isHighlighted = highlightId === e.id;
                 return (
-                <tr key={e.id} className={`hover:bg-[#F8FAFC] ${untouched ? 'bg-red-50/50' : ''}`}>
+                <tr
+                  key={e.id}
+                  className={`hover:bg-[#F8FAFC] ${
+                    isHighlighted
+                      ? 'bg-[#FFFBEB] ring-2 ring-inset ring-[#C59326]'
+                      : untouched
+                      ? 'bg-red-50/50'
+                      : ''
+                  }`}
+                >
                   <td className="p-3 font-bold text-[#0F172A]">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span>{e.firstName} {e.lastName}</span>

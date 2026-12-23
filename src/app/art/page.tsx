@@ -10,6 +10,7 @@ import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { useEffect, useState } from 'react';
 import { Scale, Plus, Pencil, Trash2, X } from 'lucide-react';
 import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
+import { useHighlightId, pinHighlightedFirst } from '@/lib/useHighlight';
 import {
   ART_CURRENT_VISAS,
   ART_APPEALED_SUBCLASSES,
@@ -121,6 +122,7 @@ export default function ArtPage() {
   const [monthFilter, setMonthFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const { highlightId } = useHighlightId();
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_ART);
@@ -296,13 +298,22 @@ export default function ArtPage() {
 
         {/* Compact Migration-Style Cards + SalesPath */}
         <div className="space-y-2">
-          {paginate(sortCasesWorkingFirst(filtered, (c) => c.stage, 'ART'), page, pageSize).map((c) => {
+          {paginate(
+            pinHighlightedFirst(sortCasesWorkingFirst(filtered, (c) => c.stage, 'ART'), highlightId),
+            page,
+            pageSize
+          ).map((c) => {
             const done = isCompletedStage(c.stage, 'ART');
+            const isHighlighted = highlightId === c.id;
             return (
             <div
               key={c.id}
               className={`bg-white border rounded-lg px-3 py-2.5 shadow-sm space-y-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
-                done ? 'opacity-70 border-slate-200 bg-slate-50/70' : 'border-[#DDDBDA]'
+                isHighlighted
+                  ? 'border-[#C59326] ring-2 ring-[#C59326] bg-[#FFFBEB]/60 shadow-lg'
+                  : done
+                  ? 'opacity-70 border-slate-200 bg-slate-50/70'
+                  : 'border-[#DDDBDA]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">

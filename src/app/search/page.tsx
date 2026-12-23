@@ -223,7 +223,7 @@ function SearchContent() {
                     key={e.id}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
-                    <Link href="/enquiries" className="flex-1 min-w-0">
+                    <Link href={`/enquiries?highlight=${e.id}`} className="flex-1 min-w-0">
                       <span className="font-bold text-[#0F172A] hover:underline">{e.firstName} {e.lastName}</span>
                       <div className="text-slate-600">{e.phone} • {e.interestedIn} {e.visaSubclass ? `(${e.visaSubclass})` : ''}</div>
                     </Link>
@@ -253,7 +253,7 @@ function SearchContent() {
                 {data.migrations.map((m) => (
                   <Link
                     key={m.id}
-                    href="/migration"
+                    href={`/migration?highlight=${m.id}`}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
                     <div>
@@ -279,7 +279,7 @@ function SearchContent() {
                 {data.arts.map((a) => (
                   <Link
                     key={a.id}
-                    href="/art"
+                    href={`/art?highlight=${a.id}`}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
                     <div>
@@ -305,7 +305,7 @@ function SearchContent() {
                 {data.jrps.map((j) => (
                   <Link
                     key={j.id}
-                    href="/jrp"
+                    href={`/jrp?highlight=${j.id}`}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
                     <div>
@@ -331,7 +331,7 @@ function SearchContent() {
                 {data.skills.map((s) => (
                   <Link
                     key={s.id}
-                    href="/skills-assessment"
+                    href={`/skills-assessment?highlight=${s.id}`}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
                     <div>
@@ -356,7 +356,7 @@ function SearchContent() {
                 {data.appointments.map((a) => (
                   <Link
                     key={a.id}
-                    href="/appointments"
+                    href={`/appointments?highlight=${a.id}`}
                     className="py-2.5 px-2 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F8FAFC] rounded-lg transition text-xs"
                   >
                     <div>

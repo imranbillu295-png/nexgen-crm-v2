@@ -10,6 +10,7 @@ import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
 import { Briefcase, Plus, Pencil, Trash2, X } from 'lucide-react';
 import { sortCasesWorkingFirst, isCompletedStage } from '@/lib/caseSort';
+import { useHighlightId, pinHighlightedFirst } from '@/lib/useHighlight';
 import {
   JRP_OCCUPATIONS,
   JRP_STAGE_STATUSES,
@@ -190,6 +191,7 @@ export default function JrpPage() {
   const [monthFilter, setMonthFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const { highlightId, clearHighlight } = useHighlightId();
   const [form, setForm] = useState(EMPTY_JRP);
 
   const load = async () => {
@@ -342,18 +344,34 @@ export default function JrpPage() {
         />
 
         {/* Compact Migration-Style Cards + 4-Step Milestones */}
+        {highlightId && (
+          <div className="bg-[#FFFBEB] border border-[#C59326] rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#92400E]">Showing highlighted search match at top</span>
+            <button type="button" onClick={clearHighlight} className="text-[#0F172A] font-bold underline">
+              Clear highlight
+            </button>
+          </div>
+        )}
         <div className="space-y-2">
           {paginate(
-            cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
+            pinHighlightedFirst(
+              cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
+              highlightId
+            ),
             page,
             pageSize
           ).map((c) => {
             const done = isJrpCaseCompleted(c);
+            const isHighlighted = highlightId === c.id;
             return (
             <div
               key={c.id}
               className={`bg-white border rounded-lg px-3 py-2 shadow-sm space-y-2 transition-all duration-200 hover:shadow-md ${
-                done ? 'opacity-70 border-slate-200 bg-slate-50/70' : 'border-[#DDDBDA]'
+                isHighlighted
+                  ? 'border-[#C59326] ring-2 ring-[#C59326] bg-[#FFFBEB]/60 shadow-lg'
+                  : done
+                  ? 'opacity-70 border-slate-200 bg-slate-50/70'
+                  : 'border-[#DDDBDA]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">

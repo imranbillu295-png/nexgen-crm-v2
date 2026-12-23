@@ -174,7 +174,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'Enquiry',
             title: `${e.firstName} ${e.lastName}`,
             subtitle: `${e.status} • ${e.phone}${e.email ? ` • ${e.email}` : ''}`,
-            href: '/enquiries',
+            href: `/enquiries?highlight=${e.id}`,
           });
         });
         (d.migrations || []).slice(0, 3).forEach((m: { id: string; caseNumber: string; firstName?: string; lastName?: string; stage: string; student: { firstName: string; lastName: string } }) => {
@@ -183,7 +183,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'Migration',
             title: `${m.firstName || m.student.firstName} ${m.lastName || m.student.lastName}`,
             subtitle: `${m.caseNumber} • ${m.stage}`,
-            href: '/migration',
+            href: `/migration?highlight=${m.id}`,
           });
         });
         (d.jrps || []).slice(0, 3).forEach((j: { id: string; traRef: string; firstName?: string; lastName?: string; currentStep: string; student: { firstName: string; lastName: string } }) => {
@@ -192,7 +192,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'JRP',
             title: `${j.firstName || j.student.firstName} ${j.lastName || j.student.lastName}`,
             subtitle: `${j.traRef} • Step: ${j.currentStep}`,
-            href: '/jrp',
+            href: `/jrp?highlight=${j.id}`,
           });
         });
         (d.arts || []).slice(0, 2).forEach((a: { id: string; tribunalRef: string; firstName?: string; lastName?: string; stage: string; student: { firstName: string; lastName: string } }) => {
@@ -201,7 +201,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'ART',
             title: `${a.firstName || a.student.firstName} ${a.lastName || a.student.lastName}`,
             subtitle: `${a.tribunalRef} • ${a.stage}`,
-            href: '/art',
+            href: `/art?highlight=${a.id}`,
           });
         });
         (d.skills || []).slice(0, 2).forEach((sk: { id: string; authority: string; firstName?: string; lastName?: string; status: string; student: { firstName: string; lastName: string } }) => {
@@ -210,7 +210,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'Skills',
             title: `${sk.firstName || sk.student.firstName} ${sk.lastName || sk.student.lastName}`,
             subtitle: `${sk.authority} • ${sk.status}`,
-            href: '/skills-assessment',
+            href: `/skills-assessment?highlight=${sk.id}`,
           });
         });
         (d.appointments || []).slice(0, 2).forEach((ap: { id: string; clientName: string; clientPhone: string; status: string }) => {
@@ -219,7 +219,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
             badge: 'Appt',
             title: ap.clientName,
             subtitle: `${ap.clientPhone} • ${ap.status}`,
-            href: '/appointments',
+            href: `/appointments?highlight=${ap.id}`,
           });
         });
         setSearchPreview(items);
