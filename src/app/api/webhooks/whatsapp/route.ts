@@ -46,6 +46,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: 'No message/phone in payload' });
   }
 
+  const digitsOnly = phone.replace(/\D/g, '');
+  const phoneKey = digitsOnly.length >= 8 ? digitsOnly.slice(-9) : phone;
+  const phoneWhere =
+    digitsOnly.length >= 8
+      ? { OR: [{ phone }, { phone: { endsWith: phoneKey } }] }
+      : { phone };
+
+  // Deduplicate Meta webhook retries by message ID (wamid)
+  const wamid = entryMsg?.id ? String(entryMsg.id) : null;
+  if (wamid) {
+    const dupMsg = await prisma.communicationLog.findFirst({
+      where: { channel: 'WHATSAPP', subject: { contains: wamid } },
+    });
+    if (dupMsg) {
+      return NextResponse.json({ ok: true, deduplicated: true, reason: 'Duplicate wamid' });
+    }
+  }
+
   const branch =
     (await prisma.branch.findFirst({ where: { code: { startsWith: 'MELBOURNE' } } })) ||
     (await prisma.branch.findFirst());
@@ -55,19 +73,27 @@ export async function POST(req: NextRequest) {
   const firstName = toTitleCase(parts[0] || 'there');
   const lastName = toTitleCase(parts.slice(1).join(' ') || '');
 
-  // Check if phone already belongs to an existing Student or Enquiry (prevent duplicate leads)
-  const [existingStudent, existingEnquiry] = await Promise.all([
-    prisma.student.findFirst({ where: { phone } }),
-    prisma.enquiry.findFirst({ where: { phone } }),
+  // Check if phone already belongs to an existing Student, Enquiry, WhatsAppQuery, or already received an auto-reply
+  const [existingStudent, existingEnquiry, existingWaQuery, alreadyReplied] = await Promise.all([
+    prisma.student.findFirst({ where: phoneWhere }),
+    prisma.enquiry.findFirst({ where: phoneWhere }),
+    prisma.whatsAppQuery.findFirst({ where: phoneWhere }),
+    prisma.communicationLog.findFirst({
+      where: {
+        channel: 'WHATSAPP',
+        direction: 'OUTBOUND',
+        subject: { contains: phoneKey },
+      },
+    }),
   ]);
 
-  if (existingStudent || existingEnquiry) {
+  if (existingStudent || existingEnquiry || existingWaQuery || alreadyReplied) {
     await prisma.communicationLog.create({
       data: {
         studentId: existingStudent?.id ?? null,
         channel: 'WHATSAPP',
         direction: 'INBOUND',
-        subject: `WhatsApp Follow-up: ${existingStudent ? `${existingStudent.firstName} ${existingStudent.lastName}` : `${existingEnquiry!.firstName} ${existingEnquiry!.lastName}`}`,
+        subject: `WhatsApp Follow-up (${phoneKey})${wamid ? ` [${wamid}]` : ''}: ${existingStudent ? `${existingStudent.firstName} ${existingStudent.lastName}` : existingEnquiry ? `${existingEnquiry.firstName} ${existingEnquiry.lastName}` : senderName}`,
         summary: messageText,
       },
     });
@@ -183,12 +209,12 @@ export async function POST(req: NextRequest) {
     data: {
       channel: 'WHATSAPP',
       direction: 'INBOUND',
-      subject: `WhatsApp Lead: ${firstName} ${lastName}`,
+      subject: `WhatsApp Lead (${phoneKey})${wamid ? ` [${wamid}]` : ''}: ${firstName} ${lastName}`,
       summary: messageText,
     },
   });
 
-  // 4. Smart Two-Way AI Qualification Reply via Meta WhatsApp Cloud API
+  // 4. Smart Two-Way AI Qualification Reply via Meta WhatsApp Cloud API (sent ONLY once for new leads)
   if (config.autoReplyWhatsApp && entryMsg) {
     const replyText =
       qual.reply ||
@@ -196,7 +222,7 @@ export async function POST(req: NextRequest) {
     await sendWhatsAppMessage({
       to: phone,
       message: replyText,
-      subject: `WhatsApp AI Reply: ${firstName} ${lastName}`,
+      subject: `WhatsApp AI Reply (${phoneKey}): ${firstName} ${lastName}`,
     });
   }
 
