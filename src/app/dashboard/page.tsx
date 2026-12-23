@@ -112,7 +112,7 @@ export default async function DashboardPage({
     }),
   ]);
 
-  const [visaRecordsRaw, studentsWithVisa, migrationsWithVisa, failedJobsCount, failedDeliveriesCount] = await Promise.all([
+  const [visaRecordsRaw, studentsWithVisa, migrationsWithVisa] = await Promise.all([
     prisma.visaRecord.findMany({
       where: { status: { in: ['ACTIVE', 'EXPIRING_SOON', 'BRIDGING'] } },
       include: { student: { select: { id: true, firstName: true, lastName: true } } },
@@ -127,13 +127,6 @@ export default async function DashboardPage({
       where: { ...branchWhere, visaExpiryDate: { not: null } },
       select: { id: true, studentId: true, firstName: true, lastName: true, visaSubclass: true, visaExpiryDate: true },
       take: 30,
-    }),
-    prisma.automationJob.count({ where: { status: 'FAILED' } }),
-    prisma.communicationLog.count({
-      where: {
-        summary: { contains: '[Delivery note:' },
-        createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-      },
     }),
   ]);
 
@@ -206,24 +199,6 @@ export default async function DashboardPage({
             </Link>
           </div>
         </div>
-
-        {/* Silent Failure Health Alert Banner (Admin Only) */}
-        {user.role === 'SUPER_ADMIN' && (failedJobsCount > 0 || failedDeliveriesCount > 0) && (
-          <div className="bg-red-50 border border-red-300 rounded-xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-red-800 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>
-                Automation / Delivery Alert: {failedJobsCount} failed reminder job(s) and {failedDeliveriesCount} delivery warning(s) in the last 7 days.
-              </span>
-            </div>
-            <Link
-              href="/automations"
-              className="px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white font-semibold shrink-0"
-            >
-              Inspect &amp; Retry →
-            </Link>
-          </div>
-        )}
 
         {/* Month Filter Bar */}
         <div className="flex flex-wrap items-center gap-1.5">
