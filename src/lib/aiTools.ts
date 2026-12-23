@@ -229,6 +229,33 @@ export const CRM_AGENT_TOOLS: Anthropic.Tool[] = [
       required: ['clientName', 'clientPhone', 'scheduledAt'],
     },
   },
+  {
+    name: 'update_enquiry_status',
+    description: 'Update an enquiry status, priority, or notes.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        enquiryId: { type: 'string' },
+        status: { type: 'string' },
+        priority: { type: 'string', enum: ['Low', 'Medium', 'High', 'Urgent'] },
+        notes: { type: 'string' },
+      },
+      required: ['enquiryId'],
+    },
+  },
+  {
+    name: 'update_migration_stage',
+    description: 'Update a migration case stage or visa status.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        migrationId: { type: 'string' },
+        stage: { type: 'string' },
+        visaStatus: { type: 'string' },
+      },
+      required: ['migrationId'],
+    },
+  },
 ];
 
 function clampLimit(val: unknown, def = 20, max = 40): number {
@@ -942,6 +969,49 @@ export async function executeCrmTool(
         },
       });
       return { success: true, appointment: { id: created.id, clientName: created.clientName, scheduledAt: created.scheduledAt } };
+    }
+
+    case 'update_enquiry_status': {
+      const enquiryId = typeof rawInput.enquiryId === 'string' ? rawInput.enquiryId.trim() : '';
+      if (!enquiryId) return { error: 'enquiryId is required.' };
+      const existing = await prisma.enquiry.findUnique({
+        where: { id: enquiryId },
+        select: { id: true, branchId: true },
+      });
+      if (!existing || !canEditRecord(user, existing.branchId)) {
+        return { error: 'Enquiry not found or permission denied.' };
+      }
+      const updated = await prisma.enquiry.update({
+        where: { id: enquiryId },
+        data: {
+          ...(typeof rawInput.status === 'string' ? { status: rawInput.status.trim() } : {}),
+          ...(typeof rawInput.priority === 'string' ? { priority: rawInput.priority.trim() } : {}),
+          ...(typeof rawInput.notes === 'string' ? { notes: rawInput.notes.trim() } : {}),
+        },
+        select: { id: true, firstName: true, lastName: true, status: true, priority: true },
+      });
+      return { success: true, enquiry: updated };
+    }
+
+    case 'update_migration_stage': {
+      const migrationId = typeof rawInput.migrationId === 'string' ? rawInput.migrationId.trim() : '';
+      if (!migrationId) return { error: 'migrationId is required.' };
+      const existing = await prisma.migrationCase.findUnique({
+        where: { id: migrationId },
+        select: { id: true, branchId: true },
+      });
+      if (!existing || !canEditRecord(user, existing.branchId)) {
+        return { error: 'Migration case not found or permission denied.' };
+      }
+      const updated = await prisma.migrationCase.update({
+        where: { id: migrationId },
+        data: {
+          ...(typeof rawInput.stage === 'string' ? { stage: rawInput.stage.trim() } : {}),
+          ...(typeof rawInput.visaStatus === 'string' ? { visaStatus: rawInput.visaStatus.trim() } : {}),
+        },
+        select: { id: true, caseNumber: true, stage: true, visaStatus: true },
+      });
+      return { success: true, migrationCase: updated };
     }
 
     default:

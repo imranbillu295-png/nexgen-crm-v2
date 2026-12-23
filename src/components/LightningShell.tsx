@@ -88,6 +88,53 @@ interface NotificationItem {
   href: string;
 }
 
+function renderAgentTextWithLinks(text: string, onNavigate?: () => void) {
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s)]+)/g);
+  return parts.map((part, idx) => {
+    const mdMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (mdMatch) {
+      const [, label, href] = mdMatch;
+      if (href.startsWith('/')) {
+        return (
+          <Link
+            key={idx}
+            href={href}
+            onClick={onNavigate}
+            className="text-[#0176D3] underline font-semibold hover:text-[#032D60]"
+          >
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <a
+          key={idx}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#0176D3] underline font-semibold hover:text-[#032D60]"
+        >
+          {label}
+        </a>
+      );
+    }
+    if (part.startsWith('http://') || part.startsWith('https://')) {
+      return (
+        <a
+          key={idx}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#0176D3] underline font-semibold hover:text-[#032D60]"
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function LightningShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -618,7 +665,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                           : 'bg-white border border-[#DDDBDA] text-slate-800 mr-4'
                       }`}
                     >
-                      {m.content}
+                      {m.role === 'assistant' ? renderAgentTextWithLinks(m.content) : m.content}
                     </div>
                   ))
                 )}
