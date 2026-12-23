@@ -4,7 +4,7 @@ import { LightningShell } from '@/components/LightningShell';
 import { SendInvoiceButtons } from '@/components/SendInvoiceButtons';
 import { QuickContactActions } from '@/components/QuickContactActions';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
-import { MonthFilterBar, matchesMonth, getCurrentMonthKey } from '@/components/MonthFilterBar';
+import { MonthFilterBar, matchesMonth } from '@/components/MonthFilterBar';
 import { PaginationBar, paginate } from '@/components/PaginationBar';
 import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { useEffect, useState } from 'react';
@@ -187,7 +187,7 @@ export default function JrpPage() {
   const [cases, setCases] = useState<JrpRow[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
+  const [monthFilter, setMonthFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [form, setForm] = useState(EMPTY_JRP);
@@ -334,6 +334,7 @@ export default function JrpPage() {
           items={cases}
           getDate={(c) => c.createdAt}
           selectedMonth={monthFilter}
+          allFirst
           onSelectMonth={(m) => {
             setMonthFilter(m);
             setPage(1);
