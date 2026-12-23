@@ -445,9 +445,14 @@ export default function SkillsAssessmentPage() {
                   <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#A67919] border border-[#D4A843]/40 px-1.5 py-0.5 rounded font-bold">
                     {s.authority}
                   </span>
-                  <span className="text-sm font-bold text-[#0F172A]">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(s)}
+                    title="Edit Assessment"
+                    className="text-sm font-bold text-[#0F172A] hover:text-[#0176D3] hover:underline text-left cursor-pointer"
+                  >
                     {s.firstName || s.student.firstName} {s.lastName || s.student.lastName}
-                  </span>
+                  </button>
                   <span className="text-xs text-slate-500">
                     — {s.occupation} {s.anzscoCode ? `(${s.anzscoCode})` : ''}
                   </span>

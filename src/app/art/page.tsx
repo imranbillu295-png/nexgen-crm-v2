@@ -321,9 +321,14 @@ export default function ArtPage() {
                   <span className="text-[11px] font-mono bg-[#FFFBEB] text-[#A67919] border border-[#D4A843]/40 px-1.5 py-0.5 rounded font-bold">
                     {c.tribunalRef}
                   </span>
-                  <span className="text-sm font-bold text-[#0F172A]">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(c)}
+                    title="Edit ART Appeal"
+                    className="text-sm font-bold text-[#0F172A] hover:text-[#0176D3] hover:underline text-left cursor-pointer"
+                  >
                     {c.firstName || c.student.firstName} {c.lastName || c.student.lastName}
-                  </span>
+                  </button>
                   <span className="text-xs text-slate-500">
                     — Subclass {c.visaRefused} ({c.appealOutcome})
                   </span>

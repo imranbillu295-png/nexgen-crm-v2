@@ -379,9 +379,14 @@ export default function JrpPage() {
                   <span className="text-[11px] font-mono bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded font-bold">
                     {c.traRef}
                   </span>
-                  <span className="text-sm font-bold text-[#0F172A]">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(c)}
+                    title="Edit JRP Student"
+                    className="text-sm font-bold text-[#0F172A] hover:text-[#B91C1C] hover:underline text-left cursor-pointer"
+                  >
                     {c.firstName || c.student.firstName} {c.lastName || c.student.lastName}
-                  </span>
+                  </button>
                   <span className="text-xs text-slate-500">
                     — {c.occupation} ({c.candidateStatus})
                   </span>
