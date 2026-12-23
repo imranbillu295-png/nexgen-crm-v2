@@ -32,6 +32,8 @@ import {
   Zap,
   BarChart3,
   Mail,
+  Minus,
+  Maximize2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isSuperAdmin, type SessionUser } from '@/lib/rbac';
@@ -104,6 +106,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   }>>([]);
 
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiMinimized, setAiMinimized] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [aiLoading, setAiLoading] = useState(false);
@@ -567,61 +570,83 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
                   Clear
                 </button>
               )}
-              <button type="button" onClick={() => setAiOpen(false)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiMinimized(!aiMinimized);
+                }}
+                title={aiMinimized ? 'Restore' : 'Minimize'}
+                className="p-0.5 rounded hover:bg-white/10"
+              >
+                {aiMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minus className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiOpen(false);
+                  setAiMinimized(false);
+                }}
+                title="Close"
+                className="p-0.5 rounded hover:bg-white/10"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
-          <div className="p-3 text-xs space-y-2.5 h-80 overflow-y-auto bg-[#F8FAFC]">
-            {aiMessages.length === 0 ? (
-              <div className="text-slate-600 space-y-2">
-                <div className="font-semibold text-[#0F172A]">
-                  Main aapka full-access CRM AI Agent hoon (Claude). Kuch bhi boleinge, main CRM mein check ya update kar doonga:
-                </div>
-                <ul className="list-disc pl-4 space-y-1 text-[11px] text-slate-500">
-                  <li>&ldquo;Pending CoEs dikhao&rdquo;</li>
-                  <li>&ldquo;Naya enquiry add karo: Ali 0412345678&rdquo;</li>
-                  <li>&ldquo;Rohit Singh ka JRP step JRWA karo&rdquo;</li>
-                  <li>&ldquo;Kal 2pm par appointment book karo&rdquo;</li>
-                </ul>
+          {!aiMinimized && (
+            <>
+              <div className="p-3 text-xs space-y-2.5 h-80 overflow-y-auto bg-[#F8FAFC]">
+                {aiMessages.length === 0 ? (
+                  <div className="text-slate-600 space-y-2">
+                    <div className="font-semibold text-[#0F172A]">
+                      Main aapka full-access CRM AI Agent hoon (Claude). Kuch bhi boleinge, main CRM mein check ya update kar doonga:
+                    </div>
+                    <ul className="list-disc pl-4 space-y-1 text-[11px] text-slate-500">
+                      <li>&ldquo;Pending CoEs dikhao&rdquo;</li>
+                      <li>&ldquo;Naya enquiry add karo: Ali 0412345678&rdquo;</li>
+                      <li>&ldquo;Rohit Singh ka JRP step JRWA karo&rdquo;</li>
+                      <li>&ldquo;Kal 2pm par appointment book karo&rdquo;</li>
+                    </ul>
+                  </div>
+                ) : (
+                  aiMessages.map((m, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-2.5 rounded-lg whitespace-pre-wrap leading-relaxed ${
+                        m.role === 'user'
+                          ? 'bg-[#0F172A] text-white ml-6'
+                          : 'bg-white border border-[#DDDBDA] text-slate-800 mr-4'
+                      }`}
+                    >
+                      {m.content}
+                    </div>
+                  ))
+                )}
+                {aiLoading && (
+                  <div className="text-[11px] text-[#A67919] font-semibold animate-pulse">
+                    Agent CRM mein kaam kar raha hai...
+                  </div>
+                )}
               </div>
-            ) : (
-              aiMessages.map((m, idx) => (
-                <div
-                  key={idx}
-                  className={`p-2.5 rounded-lg whitespace-pre-wrap leading-relaxed ${
-                    m.role === 'user'
-                      ? 'bg-[#0F172A] text-white ml-6'
-                      : 'bg-white border border-[#DDDBDA] text-slate-800 mr-4'
-                  }`}
+              <form onSubmit={askCopilot} className="p-2 border-t border-[#DDDBDA] flex gap-2 bg-white">
+                <input
+                  type="text"
+                  data-nocaps="true"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  placeholder="Order dein (e.g. Create task, Search student, Update JRP)..."
+                  className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#C59326]"
+                />
+                <button
+                  type="submit"
+                  disabled={aiLoading}
+                  className="bg-[#C59326] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
                 >
-                  {m.content}
-                </div>
-              ))
-            )}
-            {aiLoading && (
-              <div className="text-[11px] text-[#A67919] font-semibold animate-pulse">
-                Agent CRM mein kaam kar raha hai...
-              </div>
-            )}
-          </div>
-          <form onSubmit={askCopilot} className="p-2 border-t border-[#DDDBDA] flex gap-2 bg-white">
-            <input
-              type="text"
-              data-nocaps="true"
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Order dein (e.g. Create task, Search student, Update JRP)..."
-              className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#C59326]"
-            />
-            <button
-              type="submit"
-              disabled={aiLoading}
-              className="bg-[#C59326] text-white px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            </>
+          )}
         </div>
       )}
     </div>
