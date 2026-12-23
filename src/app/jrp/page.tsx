@@ -382,10 +382,10 @@ export default function JrpPage() {
 
                 return (
                   <div>
-                    <div className="font-bold text-xs text-[#0F172A] border-b border-[#DDDBDA] pb-1 mb-2">
+                    <div className="font-bold text-xs text-[#0F172A] border-b border-[#DDDBDA] pb-1 mb-1.5">
                       TRA JRP Pathway &amp; Milestones
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-4xl text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                       {JRP_STEPS.map((step, idx) => {
                         const stepDate = (c[step.dateField] as string | null) || '';
                         const stepStatus = (c[step.statusField] as string) || step.defaultStatus;
@@ -404,7 +404,7 @@ export default function JrpPage() {
                                 selectStepBox(idx);
                               }
                             }}
-                            className={`p-2 border rounded-md space-y-1.5 cursor-pointer transition-colors ${
+                            className={`px-2.5 py-2 border rounded-md space-y-1.5 cursor-pointer transition-colors ${
                               isApproved
                                 ? 'bg-emerald-50/70 border-emerald-300'
                                 : isCurrent
@@ -412,30 +412,24 @@ export default function JrpPage() {
                                 : 'bg-[#F8FAFC] border-[#DDDBDA] hover:border-slate-300'
                             }`}
                           >
-                            <div>
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-bold text-[11px] text-[#0F172A]">
-                                  {step.label}
-                                </span>
-                                <span
-                                  className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
-                                    isApproved
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : isCurrent
-                                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                      : 'bg-slate-200/70 text-slate-600'
-                                  }`}
-                                >
-                                  {isApproved ? 'Approved' : isCurrent ? 'Current' : 'Upcoming'}
-                                </span>
-                              </div>
-                              <div className="text-[10px] text-slate-500">{step.subtitle}</div>
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="font-bold text-[11px] text-[#0F172A] truncate">
+                                {step.label}
+                              </span>
+                              <span
+                                className={`text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                                  isApproved
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : isCurrent
+                                    ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                    : 'bg-slate-200/70 text-slate-600'
+                                }`}
+                              >
+                                {isApproved ? 'Approved' : isCurrent ? 'Current' : 'Upcoming'}
+                              </span>
                             </div>
 
-                            <div onClick={(e) => e.stopPropagation()}>
-                              <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
-                                Submitted date
-                              </label>
+                            <div className="grid grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()}>
                               <input
                                 type="date"
                                 value={stepDate}
@@ -444,12 +438,6 @@ export default function JrpPage() {
                                 }
                                 className="w-full border border-[#DDDBDA] rounded px-1.5 py-1 bg-white text-[11px]"
                               />
-                            </div>
-
-                            <div onClick={(e) => e.stopPropagation()}>
-                              <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
-                                Status
-                              </label>
                               <select
                                 value={stepStatus}
                                 onChange={(e) =>
