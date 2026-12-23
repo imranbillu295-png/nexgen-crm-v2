@@ -115,6 +115,22 @@ function normalizeJrpStep(step?: string | null): string {
   return step || 'PSA';
 }
 
+function isJrpCaseCompleted(c: JrpRow): boolean {
+  if (c.currentStep === 'COMPLETED' || c.candidateStatus === 'Completed') return true;
+  if (isCompletedStage(c.currentStep || 'PSA', 'JRP')) return true;
+  return JRP_STEPS.every((s) => (c[s.statusField] || s.defaultStatus) === 'Approved');
+}
+
+function sortJrpPendingFirst(list: JrpRow[]): JrpRow[] {
+  const working = sortCasesWorkingFirst(
+    list.filter((c) => !isJrpCaseCompleted(c)),
+    (c) => c.currentStep || 'PSA',
+    'JRP'
+  );
+  const completed = list.filter((c) => isJrpCaseCompleted(c));
+  return [...working, ...completed];
+}
+
 const EMPTY_JRP = {
   firstName: '',
   lastName: '',
@@ -180,7 +196,7 @@ export default function JrpPage() {
     const res = await fetch('/api/jrp');
     if (res.ok) {
       const data: JrpRow[] = await res.json();
-      setCases(sortCasesWorkingFirst(data, (c) => c.currentStep || 'PSA', 'JRP'));
+      setCases(sortJrpPendingFirst(data));
     }
   };
 
@@ -191,15 +207,30 @@ export default function JrpPage() {
   }, []);
 
   const inlinePatch = async (id: string, patch: Record<string, unknown>) => {
-    setCases((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    setCases((prev) => {
+      const updatedList = prev.map((item) => (item.id === id ? { ...item, ...patch } : item));
+      const target = updatedList.find((item) => item.id === id);
+      const wasCompleted = prev.find((item) => item.id === id);
+      if (target && wasCompleted && isJrpCaseCompleted(target) !== isJrpCaseCompleted(wasCompleted)) {
+        return sortJrpPendingFirst(updatedList);
+      }
+      return updatedList;
+    });
     const res = await fetch('/api/jrp', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...patch }),
     });
     if (res.ok) {
-      const updated = await res.json();
-      setCases((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      const updated: JrpRow = await res.json();
+      setCases((prev) => {
+        const next = prev.map((item) => (item.id === id ? updated : item));
+        const prevItem = prev.find((item) => item.id === id);
+        if (prevItem && isJrpCaseCompleted(updated) !== isJrpCaseCompleted(prevItem)) {
+          return sortJrpPendingFirst(next);
+        }
+        return next;
+      });
     } else {
       load();
     }
@@ -316,7 +347,7 @@ export default function JrpPage() {
             page,
             pageSize
           ).map((c) => {
-            const done = isCompletedStage(c.currentStep || 'PSA', 'JRP');
+            const done = isJrpCaseCompleted(c);
             return (
             <div
               key={c.id}
