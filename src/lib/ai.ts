@@ -87,6 +87,29 @@ export async function qualifyWhatsAppLeadWithAI(input: {
   existingVisaSubclass?: string | null;
   recentHistory?: string[];
 }): Promise<WhatsAppQualificationResult> {
+  const trimmed = input.messageText.trim();
+  const hasCrmIntentKeyword =
+    /\b(visa|student|study|admission|admit|course|college|university|uni|coe|oshc|jrp|job\s*ready|tra|psa|evr|jrwa|fsa|migration|migrate|pr|permanent\s*residen|skill|skills\s*assessment|vetassess|acs|art|aat|appeal|tribunal|ielts|pte|toefl|consult|consultation|appointment|enquir|inquiry|subclass|onshore|offshore|cookery|chef|carpentry|automotive|nursing|diploma|bachelor|master|trade|fee|fees|offer\s*letter|485|500|482|189|190|491|407|600|309|820|186)\b/i.test(
+      trimmed
+    );
+
+  // Block casual greetings, friend/family personal chats, and short non-CRM messages immediately
+  const isObviousPersonalOrGreeting =
+    !hasCrmIntentKeyword &&
+    (trimmed.length <= 25 ||
+      /\b(salam|assalam|kaise\s*ho|kaisa\s*hai|kahan\s*ho|kidhar\s*ho|ghar|bhai|bro|mama|yaar|dost|dinner|lunch|chai|coffee|happy\s*birthday|good\s*morning|good\s*night|call\s*me|call\s*karo|free\s*ho|miss\s*call|location|photo|pic)\b/i.test(
+        trimmed
+      ));
+
+  if (isObviousPersonalOrGreeting) {
+    return {
+      reply: '',
+      qualified: false,
+      isRelevantLead: false,
+      provider: 'local-engine',
+    };
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
 
   if (apiKey) {
@@ -113,7 +136,8 @@ Return STRICT JSON only:
   "qualified": boolean
 }
 
-Set "isRelevantLead" to true ONLY if the message is related to our CRM services: Australian Student Visa (500), Admissions/Courses/Universities/Colleges/CoE/OSHC, Graduate Visa (485), Migration/PR (189, 190, 491, 482, 407, partner/visitor visas), TRA JRP (Job Ready Program, PSA, EVR, JRWA, FSA), Skills Assessment (TRA, VETASSESS, ACS, etc.), ART/AAT Appeal, IELTS/PTE, or booking an education/migration consultation. Set "isRelevantLead" to false for casual greetings without intent (e.g. "hi", "hello", "ok", "thanks"), personal messages, spam, wrong numbers, or unrelated topics.`,
+Set "isRelevantLead" to true ONLY if the message is clearly related to our CRM services: Australian Student Visa (500), Admissions/Courses/Universities/Colleges/CoE/OSHC, Graduate Visa (485), Migration/PR (189, 190, 491, 482, 407, partner/visitor visas), TRA JRP (Job Ready Program, PSA, EVR, JRWA, FSA), Skills Assessment (TRA, VETASSESS, ACS, etc.), ART/AAT Appeal, IELTS/PTE, or booking an education/migration consultation.
+Set "isRelevantLead" to false for casual greetings without intent (e.g. "hi", "hello", "salam", "ok", "thanks"), friend/family/personal messages (in English, Hindi, or Roman Urdu like "kahan ho", "bhai", "call karo", "ghar", "dinner"), spam, wrong numbers, or unrelated topics. When unsure, set "isRelevantLead" to false.`,
         messages: [
           {
             role: 'user',
@@ -141,7 +165,7 @@ Set "isRelevantLead" to true ONLY if the message is related to our CRM services:
           englishScore: parsed.englishScore || undefined,
           summaryNote: parsed.summaryNote || undefined,
           qualified: Boolean(parsed.qualified),
-          isRelevantLead: parsed.isRelevantLead !== undefined ? Boolean(parsed.isRelevantLead) : true,
+          isRelevantLead: Boolean(parsed.isRelevantLead),
           provider: 'claude',
         };
       }
