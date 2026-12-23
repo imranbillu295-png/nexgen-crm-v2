@@ -178,7 +178,10 @@ export default function JrpPage() {
 
   const load = async () => {
     const res = await fetch('/api/jrp');
-    if (res.ok) setCases(await res.json());
+    if (res.ok) {
+      const data: JrpRow[] = await res.json();
+      setCases(sortCasesWorkingFirst(data, (c) => c.currentStep || 'PSA', 'JRP'));
+    }
   };
 
   useEffect(() => {
@@ -306,14 +309,10 @@ export default function JrpPage() {
           }}
         />
 
-        {/* Compact Migration-Style Cards + 4-Step SalesPath */}
+        {/* Compact Migration-Style Cards + 4-Step Milestones */}
         <div className="space-y-2">
           {paginate(
-            sortCasesWorkingFirst(
-              cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
-              (c) => c.currentStep || 'PSA',
-              'JRP'
-            ),
+            cases.filter((c) => matchesMonth(c.createdAt, monthFilter)),
             page,
             pageSize
           ).map((c) => {
@@ -321,13 +320,13 @@ export default function JrpPage() {
             return (
             <div
               key={c.id}
-              className={`bg-white border rounded-lg px-3 py-2.5 shadow-sm space-y-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
+              className={`bg-white border rounded-lg px-3 py-2 shadow-sm space-y-2 transition-all duration-200 hover:shadow-md ${
                 done ? 'opacity-70 border-slate-200 bg-slate-50/70' : 'border-[#DDDBDA]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-mono bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] px-1.5 py-0.5 rounded font-bold">
+                  <span className="text-[11px] font-mono bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded font-bold">
                     {c.traRef}
                   </span>
                   <span className="text-sm font-bold text-[#0F172A]">
@@ -362,14 +361,32 @@ export default function JrpPage() {
 
               {(() => {
                 const activeStep = normalizeJrpStep(c.currentStep);
+                const selectStepBox = (clickedIdx: number) => {
+                  const clickedStep = JRP_STEPS[clickedIdx];
+                  const patch: Record<string, unknown> = { currentStep: clickedStep.key };
+                  JRP_STEPS.forEach((s, idx) => {
+                    const currentVal = (c[s.statusField] as string) || s.defaultStatus;
+                    if (idx < clickedIdx) {
+                      patch[s.statusField] = 'Approved';
+                    } else if (idx === clickedIdx) {
+                      patch[s.statusField] =
+                        currentVal === 'Approved' || currentVal === 'Not Submitted'
+                          ? 'Pending'
+                          : currentVal;
+                    } else if (currentVal === 'Approved') {
+                      patch[s.statusField] = 'Not Submitted';
+                    }
+                  });
+                  inlinePatch(c.id, patch);
+                };
 
                 return (
                   <div>
                     <div className="font-bold text-xs text-[#0F172A] border-b border-[#DDDBDA] pb-1 mb-2">
                       TRA JRP Pathway &amp; Milestones
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                      {JRP_STEPS.map((step) => {
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-4xl text-xs">
+                      {JRP_STEPS.map((step, idx) => {
                         const stepDate = (c[step.dateField] as string | null) || '';
                         const stepStatus = (c[step.statusField] as string) || step.defaultStatus;
                         const isApproved = stepStatus === 'Approved';
@@ -378,25 +395,30 @@ export default function JrpPage() {
                         return (
                           <div
                             key={`${c.id}-${step.key}`}
-                            className={`p-2.5 border rounded-lg space-y-2 transition-colors ${
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => selectStepBox(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                selectStepBox(idx);
+                              }
+                            }}
+                            className={`p-2 border rounded-md space-y-1.5 cursor-pointer transition-colors ${
                               isApproved
                                 ? 'bg-emerald-50/70 border-emerald-300'
                                 : isCurrent
                                 ? 'bg-[#FEF2F2]/80 border-[#DC2626] ring-1 ring-[#FCA5A5]/60'
-                                : 'bg-[#F8FAFC] border-[#DDDBDA]'
+                                : 'bg-[#F8FAFC] border-[#DDDBDA] hover:border-slate-300'
                             }`}
                           >
-                            <button
-                              type="button"
-                              onClick={() => inlinePatch(c.id, { currentStep: step.key })}
-                              className="w-full text-left group"
-                            >
-                              <div className="flex items-center justify-between gap-1.5">
-                                <span className="font-bold text-[#0F172A] group-hover:text-[#B91C1C]">
+                            <div>
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-[11px] text-[#0F172A]">
                                   {step.label}
                                 </span>
                                 <span
-                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                  className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
                                     isApproved
                                       ? 'bg-emerald-100 text-emerald-800'
                                       : isCurrent
@@ -407,11 +429,11 @@ export default function JrpPage() {
                                   {isApproved ? 'Approved' : isCurrent ? 'Current' : 'Upcoming'}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">{step.subtitle}</div>
-                            </button>
+                              <div className="text-[10px] text-slate-500">{step.subtitle}</div>
+                            </div>
 
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
                                 Submitted date
                               </label>
                               <input
@@ -420,12 +442,12 @@ export default function JrpPage() {
                                 onChange={(e) =>
                                   inlinePatch(c.id, { [step.dateField]: e.target.value })
                                 }
-                                className="w-full border border-[#DDDBDA] rounded px-2 py-1.5 bg-white text-xs"
+                                className="w-full border border-[#DDDBDA] rounded px-1.5 py-1 bg-white text-[11px]"
                               />
                             </div>
 
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
                                 Status
                               </label>
                               <select
@@ -433,7 +455,7 @@ export default function JrpPage() {
                                 onChange={(e) =>
                                   inlinePatch(c.id, { [step.statusField]: e.target.value })
                                 }
-                                className="w-full border border-[#DDDBDA] rounded px-2 py-1.5 bg-white text-xs"
+                                className="w-full border border-[#DDDBDA] rounded px-1.5 py-1 bg-white text-[11px]"
                               >
                                 {JRP_STAGE_STATUSES.map((s) => (
                                   <option key={s}>{s}</option>

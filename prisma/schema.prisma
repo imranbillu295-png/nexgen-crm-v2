@@ -757,3 +757,22 @@ model ConsentRecord {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
+model DepartmentMailbox {
+  id                  String    @id @default(cuid())
+  department          String    // ADMIN | ADMISSIONS | VISA | MIGRATION | GENERAL
+  displayName         String
+  email               String    @unique
+  provider            String    @default("GOOGLE_WORKSPACE")
+  accessToken         String?
+  refreshToken        String?
+  tokenExpiry         DateTime?
+  signature           String?
+  sampleEmails        String?
+  learnedStyle        String?
+  autoFollowUpEnabled Boolean   @default(false)
+  isActive            Boolean   @default(true)
+  lastSyncedAt        DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}

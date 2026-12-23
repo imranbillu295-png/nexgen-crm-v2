@@ -31,6 +31,7 @@ import {
   Menu,
   Zap,
   BarChart3,
+  Mail,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isSuperAdmin, type SessionUser } from '@/lib/rbac';
@@ -73,6 +74,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/admin/users', label: 'Users & Access', icon: Users, superAdminOnly: true },
       { href: '/admin/duplicates', label: 'Duplicate Review', icon: Users, superAdminOnly: true },
       { href: '/admin/financials', label: 'Invoices & Financials', icon: DollarSign, superAdminOnly: true },
+      { href: '/admin/email-agent', label: 'Email Agent', icon: Mail, superAdminOnly: true },
     ],
   },
 ];
