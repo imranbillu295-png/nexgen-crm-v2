@@ -8,10 +8,16 @@ function normalizeDigits(val: string | null | undefined): string {
 }
 
 function matchesQuery(q: string, qDigits: string, fields: (string | null | undefined)[]): boolean {
-  const lowerQ = q.toLowerCase();
+  const normalized = q.trim().toLowerCase().replace(/\s+/g, ' ');
+  const tokens = normalized.split(' ').filter(Boolean);
+  const joinedFields = fields.filter(Boolean).join(' ').toLowerCase().replace(/\s+/g, ' ');
+
+  if (joinedFields.includes(normalized)) return true;
+  if (tokens.length > 1 && tokens.every((t) => joinedFields.includes(t))) return true;
+
   for (const f of fields) {
     if (!f) continue;
-    if (f.toLowerCase().includes(lowerQ)) return true;
+    if (f.toLowerCase().includes(normalized)) return true;
     if (qDigits.length >= 4) {
       const fDigits = normalizeDigits(f);
       if (fDigits.includes(qDigits)) return true;
@@ -68,7 +74,7 @@ export async function GET(req: NextRequest) {
           courseName: true,
         },
         orderBy: { updatedAt: 'desc' },
-        take: 500,
+        take: 2000,
       }),
       prisma.enquiry.findMany({
         where: branchWhere,
@@ -86,7 +92,7 @@ export async function GET(req: NextRequest) {
           visaSubclass: true,
         },
         orderBy: { updatedAt: 'desc' },
-        take: 500,
+        take: 2000,
       }),
       prisma.migrationCase.findMany({
         where: branchWhere,
@@ -105,7 +111,7 @@ export async function GET(req: NextRequest) {
           student: { select: { id: true, firstName: true, lastName: true, phone: true, studentCode: true } },
         },
         orderBy: { updatedAt: 'desc' },
-        take: 400,
+        take: 1000,
       }),
       prisma.artCase.findMany({
         where: studentRelationFilter,
@@ -121,7 +127,7 @@ export async function GET(req: NextRequest) {
           student: { select: { id: true, firstName: true, lastName: true, phone: true, studentCode: true } },
         },
         orderBy: { updatedAt: 'desc' },
-        take: 400,
+        take: 1000,
       }),
       prisma.jrpCase.findMany({
         where: studentRelationFilter,
@@ -138,7 +144,7 @@ export async function GET(req: NextRequest) {
           student: { select: { id: true, firstName: true, lastName: true, phone: true, studentCode: true } },
         },
         orderBy: { updatedAt: 'desc' },
-        take: 400,
+        take: 1000,
       }),
       prisma.skillsAssessment.findMany({
         where: studentRelationFilter,

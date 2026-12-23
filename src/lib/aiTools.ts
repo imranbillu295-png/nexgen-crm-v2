@@ -156,6 +156,79 @@ export const CRM_AGENT_TOOLS: Anthropic.Tool[] = [
       required: ['taskId', 'status'],
     },
   },
+  {
+    name: 'create_enquiry',
+    description: 'Create a new lead/enquiry in the CRM.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        firstName: { type: 'string' },
+        lastName: { type: 'string' },
+        phone: { type: 'string' },
+        email: { type: 'string' },
+        interestedIn: {
+          type: 'string',
+          description: 'Admission | Migration | ART | JRP | Skills Assessment | General Enquiry | Other',
+        },
+        source: { type: 'string', description: 'Walk-in, Referral, WhatsApp, Instagram, etc.' },
+        priority: { type: 'string', enum: ['Low', 'Medium', 'High', 'Urgent'] },
+        notes: { type: 'string' },
+      },
+      required: ['firstName', 'phone'],
+    },
+  },
+  {
+    name: 'update_student',
+    description: 'Update an existing student profile fields (phone, email, currentVisa, visaExpiry, coeStatus, collegeProvider, courseName, notes).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        studentId: { type: 'string', description: 'Student ID (look up via search_students first if unknown).' },
+        phone: { type: 'string' },
+        email: { type: 'string' },
+        currentVisa: { type: 'string' },
+        visaExpiry: { type: 'string' },
+        coeStatus: { type: 'string', enum: ['PENDING', 'RECEIVED', 'NA'] },
+        collegeProvider: { type: 'string' },
+        courseName: { type: 'string' },
+        notes: { type: 'string' },
+      },
+      required: ['studentId'],
+    },
+  },
+  {
+    name: 'update_jrp_step',
+    description: 'Update a TRA JRP student case step (PSA, EVR, JRWA, FSA) and step statuses.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        jrpId: { type: 'string', description: 'JRP Case ID (look up via list_cases caseType=JRP if unknown).' },
+        currentStep: { type: 'string', enum: ['PSA', 'EVR', 'JRWA', 'FSA'] },
+        psaStatus: { type: 'string' },
+        jreStatus: { type: 'string' },
+        jrwaStatus: { type: 'string' },
+        jrfaStatus: { type: 'string' },
+      },
+      required: ['jrpId'],
+    },
+  },
+  {
+    name: 'create_appointment',
+    description: 'Schedule a new CRM appointment for a client.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        clientName: { type: 'string' },
+        clientPhone: { type: 'string' },
+        clientEmail: { type: 'string' },
+        mode: { type: 'string', enum: ['IN_PERSON', 'PHONE', 'VIDEO'] },
+        scheduledAt: { type: 'string', description: 'ISO date-time string, e.g. 2026-12-24T14:00' },
+        staffName: { type: 'string' },
+        notes: { type: 'string' },
+      },
+      required: ['clientName', 'clientPhone', 'scheduledAt'],
+    },
+  },
 ];
 
 function clampLimit(val: unknown, def = 20, max = 40): number {
@@ -755,6 +828,120 @@ export async function executeCrmTool(
         data: { status },
       });
       return { success: true, task: updated };
+    }
+
+    case 'create_enquiry': {
+      const firstName = typeof rawInput.firstName === 'string' ? rawInput.firstName.trim() : '';
+      const phone = typeof rawInput.phone === 'string' ? rawInput.phone.trim() : '';
+      if (!firstName || !phone) return { error: 'firstName and phone are required.' };
+
+      const branchId =
+        user.branchId || (await prisma.branch.findFirst({ select: { id: true } }))?.id;
+      if (!branchId) return { error: 'No branch found.' };
+
+      const created = await prisma.enquiry.create({
+        data: {
+          firstName,
+          lastName: typeof rawInput.lastName === 'string' ? rawInput.lastName.trim() : '',
+          phone,
+          email: typeof rawInput.email === 'string' ? rawInput.email.trim().toLowerCase() : null,
+          interestedIn:
+            typeof rawInput.interestedIn === 'string' && rawInput.interestedIn.trim()
+              ? rawInput.interestedIn.trim()
+              : 'Admission',
+          source:
+            typeof rawInput.source === 'string' && rawInput.source.trim()
+              ? rawInput.source.trim()
+              : 'AI Agent',
+          priority:
+            typeof rawInput.priority === 'string' && rawInput.priority.trim()
+              ? rawInput.priority.trim()
+              : 'Medium',
+          notes: typeof rawInput.notes === 'string' ? rawInput.notes.trim() : null,
+          branchId,
+          assignedToId: user.id,
+        },
+      });
+      return { success: true, enquiry: { id: created.id, firstName: created.firstName, phone: created.phone } };
+    }
+
+    case 'update_student': {
+      const studentId = typeof rawInput.studentId === 'string' ? rawInput.studentId.trim() : '';
+      if (!studentId) return { error: 'studentId is required.' };
+      const existing = await prisma.student.findUnique({
+        where: { id: studentId },
+        select: { id: true, branchId: true },
+      });
+      if (!existing || !canEditRecord(user, existing.branchId)) {
+        return { error: 'Student not found or permission denied.' };
+      }
+
+      const updated = await prisma.student.update({
+        where: { id: studentId },
+        data: {
+          ...(typeof rawInput.phone === 'string' ? { phone: rawInput.phone.trim() } : {}),
+          ...(typeof rawInput.email === 'string' ? { email: rawInput.email.trim().toLowerCase() } : {}),
+          ...(typeof rawInput.currentVisa === 'string' ? { currentVisa: rawInput.currentVisa.trim() } : {}),
+          ...(typeof rawInput.visaExpiry === 'string' ? { visaExpiry: rawInput.visaExpiry.trim() } : {}),
+          ...(typeof rawInput.coeStatus === 'string' ? { coeStatus: rawInput.coeStatus.trim() } : {}),
+          ...(typeof rawInput.collegeProvider === 'string'
+            ? { collegeProvider: rawInput.collegeProvider.trim() }
+            : {}),
+          ...(typeof rawInput.courseName === 'string' ? { courseName: rawInput.courseName.trim() } : {}),
+          ...(typeof rawInput.notes === 'string' ? { notes: rawInput.notes.trim() } : {}),
+        },
+        select: { id: true, studentCode: true, firstName: true, lastName: true, coeStatus: true },
+      });
+      return { success: true, student: updated };
+    }
+
+    case 'update_jrp_step': {
+      const jrpId = typeof rawInput.jrpId === 'string' ? rawInput.jrpId.trim() : '';
+      if (!jrpId) return { error: 'jrpId is required.' };
+      const updated = await prisma.jrpCase.update({
+        where: { id: jrpId },
+        data: {
+          ...(typeof rawInput.currentStep === 'string' ? { currentStep: rawInput.currentStep } : {}),
+          ...(typeof rawInput.psaStatus === 'string' ? { psaStatus: rawInput.psaStatus } : {}),
+          ...(typeof rawInput.jreStatus === 'string' ? { jreStatus: rawInput.jreStatus } : {}),
+          ...(typeof rawInput.jrwaStatus === 'string' ? { jrwaStatus: rawInput.jrwaStatus } : {}),
+          ...(typeof rawInput.jrfaStatus === 'string' ? { jrfaStatus: rawInput.jrfaStatus } : {}),
+        },
+        select: { id: true, traRef: true, currentStep: true, psaStatus: true, jreStatus: true, jrwaStatus: true, jrfaStatus: true },
+      });
+      return { success: true, jrpCase: updated };
+    }
+
+    case 'create_appointment': {
+      const clientName = typeof rawInput.clientName === 'string' ? rawInput.clientName.trim() : '';
+      const clientPhone = typeof rawInput.clientPhone === 'string' ? rawInput.clientPhone.trim() : '';
+      const scheduledStr = typeof rawInput.scheduledAt === 'string' ? rawInput.scheduledAt.trim() : '';
+      if (!clientName || !clientPhone || !scheduledStr) {
+        return { error: 'clientName, clientPhone, and scheduledAt are required.' };
+      }
+      const parsedDate = new Date(scheduledStr);
+      if (isNaN(parsedDate.getTime())) return { error: 'Invalid scheduledAt date/time.' };
+
+      const branchId =
+        user.branchId || (await prisma.branch.findFirst({ select: { id: true } }))?.id;
+      if (!branchId) return { error: 'No branch found.' };
+
+      const created = await prisma.appointment.create({
+        data: {
+          clientName,
+          clientPhone,
+          clientEmail:
+            typeof rawInput.clientEmail === 'string' ? rawInput.clientEmail.trim().toLowerCase() : null,
+          mode: typeof rawInput.mode === 'string' ? rawInput.mode : 'IN_PERSON',
+          scheduledAt: parsedDate,
+          staffName:
+            typeof rawInput.staffName === 'string' && rawInput.staffName.trim()
+              ? rawInput.staffName.trim()
+              : user.name,
+          branchId,
+        },
+      });
+      return { success: true, appointment: { id: created.id, clientName: created.clientName, scheduledAt: created.scheduledAt } };
     }
 
     default:

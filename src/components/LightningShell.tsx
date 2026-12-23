@@ -93,9 +93,19 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
   const user = session?.user as SessionUser | undefined;
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchPreview, setSearchPreview] = useState<Array<{
+    key: string;
+    badge: string;
+    title: string;
+    subtitle: string;
+    href: string;
+  }>>([]);
+
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
-  const [aiReply, setAiReply] = useState<string | null>(null);
+  const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [aiLoading, setAiLoading] = useState(false);
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -132,24 +142,123 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [pathname]);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSearchPreview([]);
+      setSearchDropdownOpen(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        const items: Array<{ key: string; badge: string; title: string; subtitle: string; href: string }> = [];
+        (d.students || []).slice(0, 5).forEach((s: { id: string; firstName: string; lastName: string; studentCode: string; phone: string; email?: string }) => {
+          items.push({
+            key: `st-${s.id}`,
+            badge: 'Student',
+            title: `${s.firstName} ${s.lastName}`,
+            subtitle: `${s.studentCode} • ${s.phone}${s.email ? ` • ${s.email}` : ''}`,
+            href: `/students/${s.id}`,
+          });
+        });
+        (d.enquiries || []).slice(0, 4).forEach((e: { id: string; firstName: string; lastName: string; phone: string; email?: string; status: string }) => {
+          items.push({
+            key: `enq-${e.id}`,
+            badge: 'Enquiry',
+            title: `${e.firstName} ${e.lastName}`,
+            subtitle: `${e.status} • ${e.phone}${e.email ? ` • ${e.email}` : ''}`,
+            href: '/enquiries',
+          });
+        });
+        (d.migrations || []).slice(0, 3).forEach((m: { id: string; caseNumber: string; firstName?: string; lastName?: string; stage: string; student: { firstName: string; lastName: string } }) => {
+          items.push({
+            key: `mig-${m.id}`,
+            badge: 'Migration',
+            title: `${m.firstName || m.student.firstName} ${m.lastName || m.student.lastName}`,
+            subtitle: `${m.caseNumber} • ${m.stage}`,
+            href: '/migration',
+          });
+        });
+        (d.jrps || []).slice(0, 3).forEach((j: { id: string; traRef: string; firstName?: string; lastName?: string; currentStep: string; student: { firstName: string; lastName: string } }) => {
+          items.push({
+            key: `jrp-${j.id}`,
+            badge: 'JRP',
+            title: `${j.firstName || j.student.firstName} ${j.lastName || j.student.lastName}`,
+            subtitle: `${j.traRef} • Step: ${j.currentStep}`,
+            href: '/jrp',
+          });
+        });
+        (d.arts || []).slice(0, 2).forEach((a: { id: string; tribunalRef: string; firstName?: string; lastName?: string; stage: string; student: { firstName: string; lastName: string } }) => {
+          items.push({
+            key: `art-${a.id}`,
+            badge: 'ART',
+            title: `${a.firstName || a.student.firstName} ${a.lastName || a.student.lastName}`,
+            subtitle: `${a.tribunalRef} • ${a.stage}`,
+            href: '/art',
+          });
+        });
+        (d.skills || []).slice(0, 2).forEach((sk: { id: string; authority: string; firstName?: string; lastName?: string; status: string; student: { firstName: string; lastName: string } }) => {
+          items.push({
+            key: `sk-${sk.id}`,
+            badge: 'Skills',
+            title: `${sk.firstName || sk.student.firstName} ${sk.lastName || sk.student.lastName}`,
+            subtitle: `${sk.authority} • ${sk.status}`,
+            href: '/skills-assessment',
+          });
+        });
+        (d.appointments || []).slice(0, 2).forEach((ap: { id: string; clientName: string; clientPhone: string; status: string }) => {
+          items.push({
+            key: `ap-${ap.id}`,
+            badge: 'Appt',
+            title: ap.clientName,
+            subtitle: `${ap.clientPhone} • ${ap.status}`,
+            href: '/appointments',
+          });
+        });
+        setSearchPreview(items);
+        setSearchDropdownOpen(true);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
+    setSearchDropdownOpen(false);
     router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   const askCopilot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!aiPrompt.trim()) return;
+    const prompt = aiPrompt.trim();
+    if (!prompt || aiLoading) return;
+    const nextHistory = [...aiMessages, { role: 'user' as const, content: prompt }];
+    setAiMessages(nextHistory);
+    setAiPrompt('');
     setAiLoading(true);
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: aiPrompt }),
+        body: JSON.stringify({ prompt, history: nextHistory }),
       });
       const data = await res.json();
-      setAiReply(data.reply || 'No response.');
+      setAiMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: data.reply || data.error || 'No response.' },
+      ]);
+    } catch {
+      setAiMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: 'Network error while contacting CRM AI Agent.' },
+      ]);
     } finally {
       setAiLoading(false);
     }
@@ -182,8 +291,8 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
           </span>
         </div>
 
-        {/* Global Search by phone number / name across CRM */}
-        <form onSubmit={handleGlobalSearch} className="flex-1 max-w-md hidden sm:block">
+        {/* Global Search by phone number / name / email across CRM */}
+        <form onSubmit={handleGlobalSearch} className="flex-1 max-w-md hidden sm:block relative">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -191,10 +300,64 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               data-nocaps="true"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by phone number / name across CRM..."
+              onFocus={() => {
+                if (searchPreview.length > 0) setSearchDropdownOpen(true);
+              }}
+              placeholder="Search name, phone, email, or ref across CRM..."
               className="w-full bg-white/10 border border-white/20 rounded-md pl-9 pr-3 py-1.5 text-sm text-white placeholder:text-slate-300 focus:outline-none focus:bg-white focus:text-[#181818]"
             />
           </div>
+
+          {searchDropdownOpen && (
+            <div className="absolute left-0 right-0 top-10 bg-white text-[#181818] border border-[#DDDBDA] rounded-xl shadow-2xl z-50 overflow-hidden">
+              <div className="px-3 py-1.5 bg-[#F8FAFC] border-b border-[#DDDBDA] flex justify-between items-center text-[11px] font-semibold text-slate-600">
+                <span>
+                  {searchLoading
+                    ? 'Searching CRM...'
+                    : `${searchPreview.length} instant match(es)`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchDropdownOpen(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#F3F3F3]">
+                {searchPreview.map((item) => (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    onClick={() => setSearchDropdownOpen(false)}
+                    className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-[#FFFBEB] text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0F172A] truncate">{item.title}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{item.subtitle}</div>
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0F172A] text-[#FCD34D] shrink-0">
+                      {item.badge}
+                    </span>
+                  </Link>
+                ))}
+                {!searchLoading && searchPreview.length === 0 && (
+                  <div className="p-3 text-xs text-slate-500 text-center">
+                    No matches found for &ldquo;{searchQuery}&rdquo;
+                  </div>
+                )}
+              </div>
+              {searchQuery.trim() && (
+                <Link
+                  href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                  onClick={() => setSearchDropdownOpen(false)}
+                  className="block text-center py-2 text-[11px] font-bold text-[#C59326] bg-[#F8FAFC] border-t border-[#DDDBDA] hover:bg-[#FFFBEB]"
+                >
+                  View all results on Search page →
+                </Link>
+              )}
+            </div>
+          )}
         </form>
 
         {/* Right Controls: Notifications Bell + Einstein AI */}
@@ -372,24 +535,73 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-4 md:p-6 overflow-y-auto min-w-0">{children}</main>
       </div>
 
-      {/* Einstein AI Side Drawer */}
+      {/* Always-On Floating Bottom-Right CRM AI Agent Button */}
+      {!aiOpen && (
+        <button
+          type="button"
+          onClick={() => setAiOpen(true)}
+          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 rounded-full shadow-2xl border-2 border-[#C59326] text-xs font-bold transition-transform hover:scale-105"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <Sparkles className="w-4 h-4 text-[#FCD34D]" />
+          <span>CRM AI Agent</span>
+        </button>
+      )}
+
+      {/* Full-Access CRM AI Agent Drawer */}
       {aiOpen && (
-        <div className="fixed right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] bg-white border border-[#DDDBDA] rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden">
+        <div className="fixed right-4 bottom-4 w-[400px] max-w-[calc(100vw-2rem)] bg-white border border-[#DDDBDA] rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden">
           <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#C59326]">
             <div className="flex items-center gap-2 font-semibold text-sm">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <Sparkles className="w-4 h-4 text-[#FCD34D]" />
-              <span>NexGen Einstein AI (Claude)</span>
+              <span>NexGen CRM AI Agent</span>
             </div>
-            <button type="button" onClick={() => setAiOpen(false)}>
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              {aiMessages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAiMessages([])}
+                  className="text-[10px] text-slate-300 hover:text-white px-1.5 py-0.5 rounded border border-white/20"
+                >
+                  Clear
+                </button>
+              )}
+              <button type="button" onClick={() => setAiOpen(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-          <div className="p-4 text-xs space-y-3 max-h-72 overflow-y-auto bg-[#F8FAFC]">
-            {aiReply ? (
-              <div className="whitespace-pre-wrap text-slate-700 leading-relaxed">{aiReply}</div>
+          <div className="p-3 text-xs space-y-2.5 h-80 overflow-y-auto bg-[#F8FAFC]">
+            {aiMessages.length === 0 ? (
+              <div className="text-slate-600 space-y-2">
+                <div className="font-semibold text-[#0F172A]">
+                  Main aapka full-access CRM AI Agent hoon (Claude). Kuch bhi boleinge, main CRM mein check ya update kar doonga:
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-[11px] text-slate-500">
+                  <li>&ldquo;Pending CoEs dikhao&rdquo;</li>
+                  <li>&ldquo;Naya enquiry add karo: Ali 0412345678&rdquo;</li>
+                  <li>&ldquo;Rohit Singh ka JRP step JRWA karo&rdquo;</li>
+                  <li>&ldquo;Kal 2pm par appointment book karo&rdquo;</li>
+                </ul>
+              </div>
             ) : (
-              <div className="text-slate-500">
-                Ask about pending CoEs, high-priority leads, ART deadlines, or draft a student follow-up message.
+              aiMessages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`p-2.5 rounded-lg whitespace-pre-wrap leading-relaxed ${
+                    m.role === 'user'
+                      ? 'bg-[#0F172A] text-white ml-6'
+                      : 'bg-white border border-[#DDDBDA] text-slate-800 mr-4'
+                  }`}
+                >
+                  {m.content}
+                </div>
+              ))
+            )}
+            {aiLoading && (
+              <div className="text-[11px] text-[#A67919] font-semibold animate-pulse">
+                Agent CRM mein kaam kar raha hai...
               </div>
             )}
           </div>
@@ -399,7 +611,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
               data-nocaps="true"
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Ask Einstein AI..."
+              placeholder="Order dein (e.g. Create task, Search student, Update JRP)..."
               className="flex-1 text-xs border border-[#DDDBDA] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#C59326]"
             />
             <button
