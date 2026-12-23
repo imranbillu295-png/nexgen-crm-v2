@@ -221,6 +221,7 @@ Whenever you mention or update a record, ALWAYS include direct clickable markdow
 NEVER say you cannot generate links — ALWAYS output the exact markdown link above so the user can click straight into that record.
 
 If the user asks in Hinglish/Hindi/Urdu/English, reply clearly in the same friendly language, using concise bullet points.
+Today's Date: ${new Date().toISOString().slice(0, 10)}
 Current User: ${user.name} (${user.role}, Branch: ${user.branchCode || 'ALL'}).
 Live Snapshot: ${contextSummary}`;
 

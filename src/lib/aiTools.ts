@@ -198,16 +198,20 @@ export const CRM_AGENT_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: 'update_jrp_step',
-    description: 'Update a TRA JRP student case step (PSA, EVR, JRWA, FSA) and step statuses.',
+    description: 'Update a TRA JRP student case step (PSA, EVR, JRWA, FSA), step statuses, and step dates (YYYY-MM-DD).',
     input_schema: {
       type: 'object',
       properties: {
         jrpId: { type: 'string', description: 'JRP Case ID (look up via list_cases caseType=JRP if unknown).' },
         currentStep: { type: 'string', enum: ['PSA', 'EVR', 'JRWA', 'FSA'] },
         psaStatus: { type: 'string' },
-        jreStatus: { type: 'string' },
+        psaDate: { type: 'string', description: 'YYYY-MM-DD' },
+        jreStatus: { type: 'string', description: 'EVR status (Pending, Approved, Not Eligible, Not Submitted)' },
+        evrDate: { type: 'string', description: 'YYYY-MM-DD' },
         jrwaStatus: { type: 'string' },
-        jrfaStatus: { type: 'string' },
+        jrwaDate: { type: 'string', description: 'YYYY-MM-DD' },
+        jrfaStatus: { type: 'string', description: 'FSA status' },
+        fsaDate: { type: 'string', description: 'YYYY-MM-DD' },
       },
       required: ['jrpId'],
     },
@@ -424,16 +428,19 @@ export async function executeCrmTool(
 
       const where: Record<string, unknown> = { ...branchWhere };
       if (q) {
-        where.OR = [
-          { firstName: { contains: q, mode: 'insensitive' } },
-          { lastName: { contains: q, mode: 'insensitive' } },
-          { studentCode: { contains: q, mode: 'insensitive' } },
-          { phone: { contains: q, mode: 'insensitive' } },
-          { email: { contains: q, mode: 'insensitive' } },
-          { passportNumber: { contains: q, mode: 'insensitive' } },
-          { courseName: { contains: q, mode: 'insensitive' } },
-          { collegeProvider: { contains: q, mode: 'insensitive' } },
-        ];
+        const tokens = q.split(/\s+/).filter(Boolean);
+        where.AND = tokens.map((t) => ({
+          OR: [
+            { firstName: { contains: t, mode: 'insensitive' } },
+            { lastName: { contains: t, mode: 'insensitive' } },
+            { studentCode: { contains: t, mode: 'insensitive' } },
+            { phone: { contains: t, mode: 'insensitive' } },
+            { email: { contains: t, mode: 'insensitive' } },
+            { passportNumber: { contains: t, mode: 'insensitive' } },
+            { courseName: { contains: t, mode: 'insensitive' } },
+            { collegeProvider: { contains: t, mode: 'insensitive' } },
+          ],
+        }));
       }
       if (coeStatus) where.coeStatus = { equals: coeStatus, mode: 'insensitive' };
       if (paymentStatus) where.paymentStatus = { equals: paymentStatus, mode: 'insensitive' };
@@ -657,20 +664,31 @@ export async function executeCrmTool(
       const caseType = String(rawInput.caseType || '').toUpperCase();
       const q = typeof rawInput.query === 'string' ? rawInput.query.trim() : '';
 
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const tokenFilter = (extraFields: (t: string) => Record<string, unknown>[]) =>
+        tokens.length > 0
+          ? {
+              AND: tokens.map((t) => ({
+                OR: [
+                  { firstName: { contains: t, mode: 'insensitive' } },
+                  { lastName: { contains: t, mode: 'insensitive' } },
+                  { student: { firstName: { contains: t, mode: 'insensitive' } } },
+                  { student: { lastName: { contains: t, mode: 'insensitive' } } },
+                  { student: { studentCode: { contains: t, mode: 'insensitive' } } },
+                  ...extraFields(t),
+                ],
+              })),
+            }
+          : {};
+
       if (caseType === 'MIGRATION') {
         const cases = await prisma.migrationCase.findMany({
           where: {
             ...branchWhere,
-            ...(q
-              ? {
-                  OR: [
-                    { caseNumber: { contains: q, mode: 'insensitive' } },
-                    { visaSubclass: { contains: q, mode: 'insensitive' } },
-                    { student: { firstName: { contains: q, mode: 'insensitive' } } },
-                    { student: { lastName: { contains: q, mode: 'insensitive' } } },
-                  ],
-                }
-              : {}),
+            ...tokenFilter((t) => [
+              { caseNumber: { contains: t, mode: 'insensitive' } },
+              { visaSubclass: { contains: t, mode: 'insensitive' } },
+            ]),
           },
           include: { student: { select: { studentCode: true, firstName: true, lastName: true, phone: true } } },
           orderBy: { updatedAt: 'desc' },
@@ -683,16 +701,10 @@ export async function executeCrmTool(
         const cases = await prisma.artCase.findMany({
           where: {
             ...studentRelationFilter,
-            ...(q
-              ? {
-                  OR: [
-                    { tribunalRef: { contains: q, mode: 'insensitive' } },
-                    { visaRefused: { contains: q, mode: 'insensitive' } },
-                    { student: { firstName: { contains: q, mode: 'insensitive' } } },
-                    { student: { lastName: { contains: q, mode: 'insensitive' } } },
-                  ],
-                }
-              : {}),
+            ...tokenFilter((t) => [
+              { tribunalRef: { contains: t, mode: 'insensitive' } },
+              { visaRefused: { contains: t, mode: 'insensitive' } },
+            ]),
           },
           include: { student: { select: { studentCode: true, firstName: true, lastName: true, phone: true } } },
           orderBy: { updatedAt: 'desc' },
@@ -705,16 +717,10 @@ export async function executeCrmTool(
         const cases = await prisma.jrpCase.findMany({
           where: {
             ...studentRelationFilter,
-            ...(q
-              ? {
-                  OR: [
-                    { traRef: { contains: q, mode: 'insensitive' } },
-                    { occupation: { contains: q, mode: 'insensitive' } },
-                    { student: { firstName: { contains: q, mode: 'insensitive' } } },
-                    { student: { lastName: { contains: q, mode: 'insensitive' } } },
-                  ],
-                }
-              : {}),
+            ...tokenFilter((t) => [
+              { traRef: { contains: t, mode: 'insensitive' } },
+              { occupation: { contains: t, mode: 'insensitive' } },
+            ]),
           },
           include: { student: { select: { studentCode: true, firstName: true, lastName: true, phone: true } } },
           orderBy: { updatedAt: 'desc' },
@@ -727,16 +733,10 @@ export async function executeCrmTool(
         const cases = await prisma.skillsAssessment.findMany({
           where: {
             ...studentRelationFilter,
-            ...(q
-              ? {
-                  OR: [
-                    { occupation: { contains: q, mode: 'insensitive' } },
-                    { authority: { contains: q, mode: 'insensitive' } },
-                    { student: { firstName: { contains: q, mode: 'insensitive' } } },
-                    { student: { lastName: { contains: q, mode: 'insensitive' } } },
-                  ],
-                }
-              : {}),
+            ...tokenFilter((t) => [
+              { occupation: { contains: t, mode: 'insensitive' } },
+              { authority: { contains: t, mode: 'insensitive' } },
+            ]),
           },
           include: { student: { select: { studentCode: true, firstName: true, lastName: true, phone: true } } },
           orderBy: { updatedAt: 'desc' },
@@ -925,16 +925,49 @@ export async function executeCrmTool(
     case 'update_jrp_step': {
       const jrpId = typeof rawInput.jrpId === 'string' ? rawInput.jrpId.trim() : '';
       if (!jrpId) return { error: 'jrpId is required.' };
+      const today = new Date().toISOString().slice(0, 10);
       const updated = await prisma.jrpCase.update({
         where: { id: jrpId },
         data: {
           ...(typeof rawInput.currentStep === 'string' ? { currentStep: rawInput.currentStep } : {}),
           ...(typeof rawInput.psaStatus === 'string' ? { psaStatus: rawInput.psaStatus } : {}),
+          ...(typeof rawInput.psaDate === 'string'
+            ? { psaDate: rawInput.psaDate }
+            : rawInput.psaStatus === 'Approved'
+            ? { psaDate: today }
+            : {}),
           ...(typeof rawInput.jreStatus === 'string' ? { jreStatus: rawInput.jreStatus } : {}),
+          ...(typeof rawInput.evrDate === 'string'
+            ? { evrDate: rawInput.evrDate }
+            : rawInput.jreStatus === 'Approved'
+            ? { evrDate: today }
+            : {}),
           ...(typeof rawInput.jrwaStatus === 'string' ? { jrwaStatus: rawInput.jrwaStatus } : {}),
+          ...(typeof rawInput.jrwaDate === 'string'
+            ? { jrwaDate: rawInput.jrwaDate }
+            : rawInput.jrwaStatus === 'Approved'
+            ? { jrwaDate: today }
+            : {}),
           ...(typeof rawInput.jrfaStatus === 'string' ? { jrfaStatus: rawInput.jrfaStatus } : {}),
+          ...(typeof rawInput.fsaDate === 'string'
+            ? { fsaDate: rawInput.fsaDate }
+            : rawInput.jrfaStatus === 'Approved'
+            ? { fsaDate: today }
+            : {}),
         },
-        select: { id: true, traRef: true, currentStep: true, psaStatus: true, jreStatus: true, jrwaStatus: true, jrfaStatus: true },
+        select: {
+          id: true,
+          traRef: true,
+          currentStep: true,
+          psaStatus: true,
+          psaDate: true,
+          jreStatus: true,
+          evrDate: true,
+          jrwaStatus: true,
+          jrwaDate: true,
+          jrfaStatus: true,
+          fsaDate: true,
+        },
       });
       return { success: true, jrpCase: updated };
     }
