@@ -582,7 +582,7 @@ export function LightningShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-y-auto min-w-0">{children}</main>
+        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-20 overflow-y-auto min-w-0">{children}</main>
       </div>
 
       {/* Always-On Floating Bottom-Right CRM AI Agent Button */}
