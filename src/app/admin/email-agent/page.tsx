@@ -117,7 +117,7 @@ export default function EmailAgentPage() {
     return (
       <LightningShell>
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-8 text-center space-y-2 max-w-md mx-auto mt-10">
-          <Lock className="w-8 h-8 text-[#DC2626] mx-auto" />
+          <Lock className="w-8 h-8 text-[#C59326] mx-auto" />
           <h1 className="text-base font-bold text-[#0F172A]">Admin Access Only</h1>
           <p className="text-xs text-slate-500">
             Email Agent is restricted to Super Admin only.
@@ -276,11 +276,11 @@ export default function EmailAgentPage() {
       <div className="space-y-4">
         <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-[11px] font-semibold text-[#DC2626] uppercase">
+            <div className="text-[11px] font-semibold text-[#C59326] uppercase">
               Admin Only • Google Workspace AI
             </div>
             <h1 className="text-lg font-bold flex items-center gap-2 text-[#0F172A]">
-              <Mail className="w-5 h-5 text-[#DC2626]" /> Email Agent &amp; Multi-Mailbox ({mailboxes.length})
+              <Mail className="w-5 h-5 text-[#C59326]" /> Email Agent &amp; Multi-Mailbox ({mailboxes.length})
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -361,7 +361,7 @@ export default function EmailAgentPage() {
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] border border-[#FCA5A5] font-semibold px-3 py-2 rounded-md flex items-center justify-center gap-1.5"
+                className="w-full bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] border border-[#D4A843] font-semibold px-3 py-2 rounded-md flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Mailbox
               </button>
@@ -385,7 +385,7 @@ export default function EmailAgentPage() {
             <div key={m.id} className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] mr-2">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FFFBEB] text-[#92400E] border border-[#D4A843] mr-2">
                     {m.department}
                   </span>
                   <span className="font-bold text-sm text-[#0F172A]">{m.displayName}</span>
@@ -429,7 +429,7 @@ export default function EmailAgentPage() {
                   type="button"
                   disabled={learningId === m.id}
                   onClick={() => learnStyle(m)}
-                  className="bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] px-2.5 py-1 rounded font-semibold inline-flex items-center gap-1 disabled:opacity-60"
+                  className="bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#D4A843] px-2.5 py-1 rounded font-semibold inline-flex items-center gap-1 disabled:opacity-60"
                 >
                   {learningId === m.id ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -537,7 +537,7 @@ export default function EmailAgentPage() {
           </div>
 
           {selectedStudent && (
-            <div className="bg-[#FEF2F2]/60 border border-[#FCA5A5]/60 rounded p-2.5 text-[11px] text-slate-700">
+            <div className="bg-[#FFFBEB]/80 border border-[#D4A843]/60 rounded p-2.5 text-[11px] text-slate-700">
               <span className="font-bold text-[#0F172A]">Attached Context:</span>{' '}
               {selectedStudent.documents.length} document(s) saved
               {selectedStudent.applications[0]?.driveLink
@@ -560,7 +560,7 @@ export default function EmailAgentPage() {
               type="button"
               disabled={drafting || !selectedMailboxId}
               onClick={generateDraft}
-              className="bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] border border-[#FCA5A5] font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] border border-[#D4A843] font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               {drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
               AI Draft (Match Past Style)
