@@ -174,20 +174,21 @@ export async function POST(req: NextRequest) {
 The FIRST attached document is the EMPTY FORM (${emptyForm.name}).
 ${supportingDocs.length > 0 ? `The remaining ${supportingDocs.length} attachment(s) are supporting client documents (Passport, IELTS/PTE, Transcripts, etc.).` : ''}
 
+HIGHEST PRIORITY — USER-PROVIDED EXTRA DETAILS (MUST USE ALL OF THESE TO FILL THE FORM):
+${extraDetails || 'None'}
+
 CRM Student Profile:
 ${studentProfile ? JSON.stringify(studentProfile, null, 2) : 'None selected'}
-
-Extra Pasted Details:
-${extraDetails || 'None'}
 
 ${
   acroFields.length > 0
     ? `Detected Fillable PDF AcroForm Fields (${acroFields.length}):
-${JSON.stringify(acroFields)}`
+${JSON.stringify(acroFields)}
+IMPORTANT: Map every matching value from User-Provided Extra Details, Supporting Docs, and Student Profile to the EXACT AcroForm field name above.`
     : 'Note: This PDF does not have interactive AcroForm fields. For EVERY blank field on the form where you have a value, estimate its exact position on the page (1-indexed page number, xPct 0-100 from left edge, yPct 0-100 from top edge) so we can stamp the text directly onto the PDF form.'
 }
 
-Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include fields in acroValues/placements/mappedFields where you have a real value, and list any blank form fields that could NOT be filled in "missingFields":
+Return STRICT JSON only (no markdown fences). Include EVERY field you can fill from Extra Details, Supporting Docs, or Student Profile. Only list genuinely still-blank fields in "missingFields":
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
@@ -249,7 +250,9 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
           try {
             const field = form.getField(fieldName);
             if (field instanceof PDFTextField) {
-              field.setText(String(rawVal));
+              const maxLen = field.getMaxLength();
+              const textVal = maxLen ? String(rawVal).slice(0, maxLen) : String(rawVal);
+              field.setText(textVal);
               filledAcroCount++;
             } else if (field instanceof PDFCheckBox) {
               if (rawVal === true || String(rawVal).toLowerCase() === 'true' || String(rawVal).toLowerCase() === 'yes') {
