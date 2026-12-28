@@ -187,12 +187,12 @@ ${JSON.stringify(acroFields)}`
     : 'Note: This form does not have interactive AcroForm fields (flat/scanned form). Extract every blank question/field from the form and fill it using the student details.'
 }
 
-Return STRICT JSON only:
+Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include fields where you have a real value (skip empty/unknown fields):
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
   "mappedFields": [
-    { "label": "Human-readable form field label", "value": "Filled value (or empty string if unknown)" }
+    { "label": "Human-readable form field label", "value": "Filled value" }
   ]
 }`,
     });
@@ -200,24 +200,35 @@ Return STRICT JSON only:
     const client = new Anthropic({ apiKey });
     const msg = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 2000,
+      max_tokens: 8192,
       messages: [{ role: 'user', content: contentBlocks }],
     });
 
-    const text = msg.content
+    const rawText = msg.content
       .filter((b): b is Anthropic.TextBlock => b.type === 'text')
       .map((b) => b.text)
-      .join('\n');
-    const match = text.match(/\{[\s\S]*\}/);
+      .join('\n')
+      .replace(/```json\s*/gi, '')
+      .replace(/```/g, '')
+      .trim();
+    const match = rawText.match(/\{[\s\S]*\}/);
     if (!match) {
       return NextResponse.json({ error: 'AI could not parse form fields.' }, { status: 500 });
     }
 
-    const parsed = JSON.parse(match[0]) as {
+    let parsed: {
       formTitle?: string;
       acroValues?: Record<string, string | boolean>;
       mappedFields?: Array<{ label: string; value: string }>;
     };
+    try {
+      parsed = JSON.parse(match[0]);
+    } catch {
+      return NextResponse.json(
+        { error: 'Form had too many fields and AI response was truncated. Please try again.' },
+        { status: 500 }
+      );
+    }
 
     let filledAcroCount = 0;
     let filledPdfBase64: string | null = null;
