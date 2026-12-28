@@ -187,7 +187,7 @@ ${JSON.stringify(acroFields)}`
     : 'Note: This PDF does not have interactive AcroForm fields. For EVERY blank field on the form where you have a value, estimate its exact position on the page (1-indexed page number, xPct 0-100 from left edge, yPct 0-100 from top edge) so we can stamp the text directly onto the PDF form.'
 }
 
-Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include fields where you have a real value (skip empty/unknown fields):
+Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include fields in acroValues/placements/mappedFields where you have a real value, and list any blank form fields that could NOT be filled in "missingFields":
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
@@ -196,7 +196,8 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
   ],
   "mappedFields": [
     { "label": "Human-readable form field label", "value": "Filled value" }
-  ]
+  ],
+  "missingFields": ["Missing Field 1", "Missing Field 2"]
 }`,
     });
 
@@ -224,6 +225,7 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
       acroValues?: Record<string, string | boolean>;
       placements?: Array<{ page: number; xPct: number; yPct: number; value: string }>;
       mappedFields?: Array<{ label: string; value: string }>;
+      missingFields?: string[];
     };
     try {
       parsed = JSON.parse(match[0]);
@@ -300,6 +302,7 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
       acroFieldCount: acroFields.length,
       filledAcroCount,
       mappedFields: parsed.mappedFields || [],
+      missingFields: parsed.missingFields || [],
       filledPdfBase64,
       fileName: `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`,
     });

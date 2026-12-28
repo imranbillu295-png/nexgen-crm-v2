@@ -32,6 +32,10 @@ export default function FormFillerPage() {
   const [formTitle, setFormTitle] = useState('');
   const [acroInfo, setAcroInfo] = useState<{ total: number; filled: number } | null>(null);
   const [mappedFields, setMappedFields] = useState<MappedField[]>([]);
+  const [missingFields, setMissingFields] = useState<string[]>([]);
+  const [missingValues, setMissingValues] = useState<Record<string, string>>({});
+  const [missingDocs, setMissingDocs] = useState<File[]>([]);
+  const [refilling, setRefilling] = useState(false);
   const [filledPdfBase64, setFilledPdfBase64] = useState<string | null>(null);
   const [outputFileName, setOutputFileName] = useState('filled-form.pdf');
   const [copied, setCopied] = useState(false);
@@ -79,6 +83,9 @@ export default function FormFillerPage() {
       setFormTitle(data.formTitle || emptyForm.name);
       setAcroInfo({ total: data.acroFieldCount || 0, filled: data.filledAcroCount || 0 });
       setMappedFields(data.mappedFields || []);
+      setMissingFields(data.missingFields || []);
+      setMissingValues({});
+      setMissingDocs([]);
       setFilledPdfBase64(data.filledPdfBase64 || null);
       setOutputFileName(data.fileName || 'filled-form.pdf');
     } catch {
@@ -105,6 +112,44 @@ export default function FormFillerPage() {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleRefillMissing = async () => {
+    if (!emptyForm) return;
+    setRefilling(true);
+    setError(null);
+    try {
+      const providedLines = Object.entries(missingValues)
+        .filter(([, v]) => v.trim())
+        .map(([k, v]) => `${k}: ${v.trim()}`)
+        .join('\n');
+      const combinedExtra = [extraDetails.trim(), providedLines].filter(Boolean).join('\n');
+
+      const fd = new FormData();
+      fd.append('emptyForm', emptyForm);
+      if (studentId) fd.append('studentId', studentId);
+      if (combinedExtra) fd.append('extraDetails', combinedExtra);
+      [...supportingDocs, ...missingDocs].slice(0, 4).forEach((doc) => fd.append('supportingDocs', doc));
+
+      const res = await fetch('/api/form-filler', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Failed to re-fill form');
+        return;
+      }
+      setFormTitle(data.formTitle || emptyForm.name);
+      setAcroInfo({ total: data.acroFieldCount || 0, filled: data.filledAcroCount || 0 });
+      setMappedFields(data.mappedFields || []);
+      setMissingFields(data.missingFields || []);
+      setMissingValues({});
+      setMissingDocs([]);
+      setFilledPdfBase64(data.filledPdfBase64 || null);
+      setOutputFileName(data.fileName || 'filled-form.pdf');
+    } catch {
+      setError('Network error while re-filling missing fields.');
+    } finally {
+      setRefilling(false);
+    }
   };
 
   return (
@@ -271,6 +316,70 @@ export default function FormFillerPage() {
                 </div>
               ))}
             </div>
+
+            {missingFields.length > 0 && (
+              <div className="mt-4 bg-[#FFFBEB] border border-[#D4A843] rounded-lg p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-xs text-[#92400E]">
+                      Missing Fields Found ({missingFields.length}) — Fill Below or Upload Extra File
+                    </div>
+                    <div className="text-[11px] text-[#B45309]">
+                      Yeh fields form mein blank reh gayi hain — value likhein ya document upload karke &ldquo;Re-Fill PDF&rdquo; click karein.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={refilling}
+                    onClick={handleRefillMissing}
+                    className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-md font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    {refilling ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
+                    )}
+                    {refilling ? 'Re-Filling PDF...' : 'Re-Fill PDF with Missing Details'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {missingFields.map((mf) => (
+                    <div key={mf} className="bg-white border border-[#D4A843]/60 rounded p-2">
+                      <label className="block text-[10px] font-bold text-[#92400E] uppercase mb-1">
+                        {mf}
+                      </label>
+                      <input
+                        placeholder={`Enter ${mf}...`}
+                        value={missingValues[mf] || ''}
+                        onChange={(e) =>
+                          setMissingValues((prev) => ({ ...prev, [mf]: e.target.value }))
+                        }
+                        className="w-full border border-[#DDDBDA] rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="inline-flex items-center gap-2 border border-dashed border-[#D4A843] bg-white hover:bg-[#FEF3C7]/40 rounded px-3 py-2 cursor-pointer text-[#92400E] font-semibold">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>
+                      {missingDocs.length > 0
+                        ? `${missingDocs.length} extra file(s) selected: ${missingDocs.map((d) => d.name).join(', ')}`
+                        : 'Optional: Upload extra document for missing fields (PDF / Image)'}
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => setMissingDocs(Array.from(e.target.files || []))}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
