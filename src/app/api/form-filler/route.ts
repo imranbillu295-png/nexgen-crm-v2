@@ -13,6 +13,7 @@ import {
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
+import { uploadBufferToStorage } from '@/lib/storage';
 
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 
@@ -209,6 +210,42 @@ export async function POST(req: NextRequest) {
       const buf = Buffer.from(await docFile.arrayBuffer());
       const block = toClaudeFileBlock(buf, docFile.type || '', docFile.name);
       if (block) contentBlocks.push(block);
+
+      // Save supporting doc to student's Documents in Supabase/Storage when a CRM student is selected
+      if (studentId) {
+        try {
+          const upperName = docFile.name.toUpperCase();
+          const alreadyExists = await prisma.document.findFirst({
+            where: { studentId, fileName: upperName },
+            select: { id: true },
+          });
+          if (!alreadyExists) {
+            const fileUrl = await uploadBufferToStorage({
+              buffer: buf,
+              fileName: docFile.name,
+              mimeType: docFile.type || 'application/pdf',
+            });
+            await prisma.document.create({
+              data: {
+                studentId,
+                category: upperName.includes('PASSPORT')
+                  ? 'PASSPORT'
+                  : upperName.includes('COE')
+                  ? 'COE'
+                  : upperName.includes('VISA')
+                  ? 'VISA'
+                  : 'OTHER',
+                fileName: upperName,
+                fileUrl,
+                fileSize: buf.length,
+                uploadedBy: user.name || 'FORM_AUTO_FILLER',
+              },
+            });
+          }
+        } catch {
+          // Do not block form filling if storage save fails
+        }
+      }
     }
 
     contentBlocks.push({
@@ -347,7 +384,32 @@ Return STRICT JSON only (no markdown fences):
       }
 
       const pdfBytes = await pdfDoc.save();
-      filledPdfBase64 = Buffer.from(pdfBytes).toString('base64');
+      const outBuf = Buffer.from(pdfBytes);
+      filledPdfBase64 = outBuf.toString('base64');
+
+      // Also save the filled PDF to the selected student's Documents
+      if (studentId) {
+        try {
+          const outName = `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`;
+          const fileUrl = await uploadBufferToStorage({
+            buffer: outBuf,
+            fileName: outName,
+            mimeType: 'application/pdf',
+          });
+          await prisma.document.create({
+            data: {
+              studentId,
+              category: 'OTHER',
+              fileName: outName.toUpperCase(),
+              fileUrl,
+              fileSize: outBuf.length,
+              uploadedBy: user.name || 'FORM_AUTO_FILLER',
+            },
+          });
+        } catch {
+          // Do not block response if storage save fails
+        }
+      }
     }
 
     return NextResponse.json({
