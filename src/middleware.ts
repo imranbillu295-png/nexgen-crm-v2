@@ -45,6 +45,7 @@ export const config = {
     '/courses/:path*',
     '/intakes/:path*',
     '/documents/:path*',
+    '/form-filler/:path*',
     '/migration/:path*',
     '/visas/:path*',
     '/art/:path*',

@@ -38,7 +38,13 @@ export default function FormFillerPage() {
 
   useEffect(() => {
     fetch('/api/form-filler')
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (r.status === 401) {
+          setError('Session expired or not signed in. Please sign in to the CRM first.');
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
       .then((d) => {
         if (d?.students) setStudents(d.students);
       })
