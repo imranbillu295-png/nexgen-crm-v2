@@ -34,6 +34,7 @@ import {
   Mail,
   Minus,
   Maximize2,
+  FileCheck2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isSuperAdmin, type SessionUser } from '@/lib/rbac';
@@ -65,6 +66,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/appointments', label: 'Appointments Schedule', icon: Calendar },
       { href: '/tasks', label: 'Tasks & Follow-ups', icon: CheckSquare },
       { href: '/documents', label: 'Documents', icon: FileText },
+      { href: '/form-filler', label: 'Form Auto-Filler', icon: FileCheck2 },
       { href: '/courses', label: 'Courses', icon: BookOpen },
       { href: '/providers', label: 'Providers', icon: Building2 },
       { href: '/intakes', label: 'Intakes', icon: Calendar },
