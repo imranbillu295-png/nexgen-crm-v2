@@ -330,30 +330,97 @@ Return STRICT JSON only (no markdown fences):
     if (pdfDoc) {
       const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-      if (acroFields.length > 0 && parsed.acroValues) {
+      if (acroFields.length > 0) {
         const form = pdfDoc.getForm();
-        for (const [fieldName, rawVal] of Object.entries(parsed.acroValues)) {
+        const allFormFields = form.getFields();
+        const pages = pdfDoc.getPages();
+        const mergedAcroValues: Record<string, string | boolean> = { ...(parsed.acroValues || {}) };
+
+        // Deterministic fallback: ensure Extra Details (email, phone, key:-value) never get missed
+        if (extraDetails) {
+          const emailMatch = extraDetails.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+          const phoneMatch = extraDetails.match(/(?:\+?\d[\d\s-]{7,}\d)/);
+          const kvPairs = extraDetails
+            .split(/\r?\n/)
+            .map((line) => line.match(/^\s*([A-Za-z0-9 _/()-]+?)\s*[:=-]+\s*(.+?)\s*$/))
+            .filter((m): m is RegExpMatchArray => Boolean(m));
+
+          for (const af of acroFields) {
+            if (mergedAcroValues[af.name] !== undefined && mergedAcroValues[af.name] !== '') continue;
+            const hay = `${af.name} ${af.tooltip || ''}`.toLowerCase();
+            if (emailMatch && hay.includes('email') && !hay.includes('emergency')) {
+              mergedAcroValues[af.name] = emailMatch[0];
+              continue;
+            }
+            if (
+              phoneMatch &&
+              (hay.includes('phone') || hay.includes('mobile') || hay.includes('contact')) &&
+              !hay.includes('emergency')
+            ) {
+              mergedAcroValues[af.name] = phoneMatch[0].trim();
+              continue;
+            }
+            for (const kv of kvPairs) {
+              const k = kv[1].trim().toLowerCase();
+              if (k.length >= 3 && hay.includes(k)) {
+                mergedAcroValues[af.name] = kv[2].trim();
+                break;
+              }
+            }
+          }
+        }
+
+        for (const [fieldName, rawVal] of Object.entries(mergedAcroValues)) {
           if (rawVal === null || rawVal === undefined || rawVal === '') continue;
+          const targetField =
+            allFormFields.find((f) => f.getName() === fieldName) ||
+            allFormFields.find(
+              (f) => f.getName().trim().toLowerCase() === fieldName.trim().toLowerCase()
+            );
+          if (!targetField) continue;
+
           try {
-            const field = form.getField(fieldName);
-            if (field instanceof PDFTextField) {
-              const maxLen = field.getMaxLength();
+            if (targetField instanceof PDFTextField) {
+              const maxLen = targetField.getMaxLength();
               const textVal = maxLen ? String(rawVal).slice(0, maxLen) : String(rawVal);
-              field.setText(textVal);
+              targetField.setText(textVal);
               filledAcroCount++;
-            } else if (field instanceof PDFCheckBox) {
-              if (rawVal === true || String(rawVal).toLowerCase() === 'true' || String(rawVal).toLowerCase() === 'yes') {
-                field.check();
+            } else if (targetField instanceof PDFCheckBox) {
+              if (
+                rawVal === true ||
+                String(rawVal).toLowerCase() === 'true' ||
+                String(rawVal).toLowerCase() === 'yes'
+              ) {
+                targetField.check();
               } else {
-                field.uncheck();
+                targetField.uncheck();
               }
               filledAcroCount++;
-            } else if (field instanceof PDFDropdown || field instanceof PDFRadioGroup) {
-              field.select(String(rawVal));
+            } else if (targetField instanceof PDFDropdown || targetField instanceof PDFRadioGroup) {
+              targetField.select(String(rawVal));
               filledAcroCount++;
             }
           } catch {
-            // Skip mismatched field names or invalid options
+            // Fallback: draw text directly at the widget rectangle if setText/select fails
+            try {
+              const widget = targetField.acroField.getWidgets()[0];
+              if (widget) {
+                const rect = widget.getRectangle();
+                const pRef = widget.P();
+                const pIdx = pRef ? pages.findIndex((p) => p.ref === pRef) : 0;
+                const page = pages[pIdx >= 0 ? pIdx : 0];
+                page?.drawText(String(rawVal).slice(0, 80), {
+                  x: rect.x + 2,
+                  y: rect.y + Math.max(2, (rect.height - 9) / 2),
+                  size: 9,
+                  font,
+                  color: rgb(0.05, 0.09, 0.2),
+                });
+                filledAcroCount++;
+              }
+            } catch {
+              // Ignore if widget cannot be drawn
+            }
           }
         }
         try {
