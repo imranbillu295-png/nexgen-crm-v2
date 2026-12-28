@@ -227,8 +227,8 @@ export default function FormFillerPage() {
                 <h2 className="font-bold text-sm text-[#0F172A]">{formTitle}</h2>
                 <div className="text-[11px] text-slate-500">
                   {acroInfo && acroInfo.total > 0
-                    ? `Interactive PDF: ${acroInfo.filled} of ${acroInfo.total} AcroForm fields filled directly inside PDF`
-                    : `Mapped ${mappedFields.length} fields (summary page appended to PDF)`}
+                    ? `Interactive PDF: ${acroInfo.filled} of ${acroInfo.total} fields filled directly inside PDF`
+                    : `Flat PDF: ${mappedFields.length} fields stamped directly onto PDF pages`}
                 </div>
               </div>
               <div className="flex items-center gap-2">

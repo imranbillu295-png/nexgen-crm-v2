@@ -184,13 +184,16 @@ ${
   acroFields.length > 0
     ? `Detected Fillable PDF AcroForm Fields (${acroFields.length}):
 ${JSON.stringify(acroFields)}`
-    : 'Note: This form does not have interactive AcroForm fields (flat/scanned form). Extract every blank question/field from the form and fill it using the student details.'
+    : 'Note: This PDF does not have interactive AcroForm fields. For EVERY blank field on the form where you have a value, estimate its exact position on the page (1-indexed page number, xPct 0-100 from left edge, yPct 0-100 from top edge) so we can stamp the text directly onto the PDF form.'
 }
 
 Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include fields where you have a real value (skip empty/unknown fields):
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
+  "placements": [
+    { "page": 1, "xPct": 28, "yPct": 22, "value": "Text to draw directly on PDF" }
+  ],
   "mappedFields": [
     { "label": "Human-readable form field label", "value": "Filled value" }
   ]
@@ -219,6 +222,7 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
     let parsed: {
       formTitle?: string;
       acroValues?: Record<string, string | boolean>;
+      placements?: Array<{ page: number; xPct: number; yPct: number; value: string }>;
       mappedFields?: Array<{ label: string; value: string }>;
     };
     try {
@@ -234,6 +238,8 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
     let filledPdfBase64: string | null = null;
 
     if (pdfDoc) {
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
       if (acroFields.length > 0 && parsed.acroValues) {
         const form = pdfDoc.getForm();
         for (const [fieldName, rawVal] of Object.entries(parsed.acroValues)) {
@@ -258,53 +264,30 @@ Return STRICT JSON only (no markdown fences). To keep JSON compact, ONLY include
             // Skip mismatched field names or invalid options
           }
         }
+        try {
+          form.updateFieldAppearances(font);
+        } catch {
+          // Ignore appearance update errors on custom/complex widgets
+        }
       }
 
-      // If flat PDF (or 0 AcroForm fields filled), append a clean Auto-Filled Form Summary page
-      if (filledAcroCount === 0 && Array.isArray(parsed.mappedFields) && parsed.mappedFields.length > 0) {
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        let page = pdfDoc.addPage([595, 842]);
-        let y = 795;
-
-        page.drawText('NEXGEN CRM — AUTO-FILLED FORM DATA', {
-          x: 45,
-          y,
-          size: 13,
-          font: fontBold,
-          color: rgb(0.06, 0.09, 0.16),
-        });
-        y -= 18;
-        page.drawText(`Form: ${parsed.formTitle || emptyForm.name}`, {
-          x: 45,
-          y,
-          size: 10,
-          font,
-          color: rgb(0.3, 0.35, 0.42),
-        });
-        y -= 24;
-
-        for (const item of parsed.mappedFields) {
-          if (!item.value) continue;
-          if (y < 60) {
-            page = pdfDoc.addPage([595, 842]);
-            y = 795;
-          }
-          page.drawText(`${item.label}:`, {
-            x: 45,
+      // If flat PDF (or 0 AcroForm fields filled), draw text directly onto the PDF pages
+      if (filledAcroCount === 0 && Array.isArray(parsed.placements) && parsed.placements.length > 0) {
+        const pages = pdfDoc.getPages();
+        for (const p of parsed.placements) {
+          if (!p.value) continue;
+          const pageIdx = Math.max(0, Math.min(pages.length - 1, (Number(p.page) || 1) - 1));
+          const page = pages[pageIdx];
+          const { width, height } = page.getSize();
+          const x = Math.max(10, Math.min(width - 40, (Number(p.xPct) / 100) * width));
+          const y = Math.max(15, Math.min(height - 15, height - (Number(p.yPct) / 100) * height));
+          page.drawText(String(p.value).slice(0, 80), {
+            x,
             y,
-            size: 9.5,
-            font: fontBold,
-            color: rgb(0.1, 0.15, 0.22),
-          });
-          page.drawText(String(item.value).slice(0, 85), {
-            x: 235,
-            y,
-            size: 9.5,
+            size: 9,
             font,
-            color: rgb(0.05, 0.05, 0.05),
+            color: rgb(0.05, 0.09, 0.2),
           });
-          y -= 18;
         }
       }
 
