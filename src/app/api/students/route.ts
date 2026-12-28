@@ -5,6 +5,7 @@ import { getBranchFilter } from '@/lib/rbac';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 import { runAutoFollowUpEngine } from '@/lib/followUpEngine';
 import { findDuplicates } from '@/lib/duplicateCheck';
+import { saveScannedDocsToStudent } from '@/lib/storage';
 import crypto from 'crypto';
 
 export async function GET(req: NextRequest) {
@@ -161,6 +162,7 @@ export async function POST(req: NextRequest) {
   });
 
   // Auto-Workflow: Generate Client Document Portal link & auto-create follow-up tasks if Payment/CoE pending
+  await saveScannedDocsToStudent(student.id, body.scannedDocs, user.name || 'AI_SCANNER');
   await prisma.uploadToken.create({
     data: {
       token: crypto.randomBytes(16).toString('hex'),

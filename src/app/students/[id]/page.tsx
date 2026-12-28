@@ -191,6 +191,23 @@ export default function StudentWorkspacePage() {
     }
   };
 
+  const renameDocument = async (docId: string, currentName: string) => {
+    const nextName = window.prompt('Enter new document name:', currentName);
+    if (!nextName || !nextName.trim() || nextName.trim() === currentName) return;
+    const res = await fetch(`/api/documents/${docId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: nextName.trim() }),
+    });
+    if (res.ok) load();
+  };
+
+  const deleteDocument = async (docId: string, fileName: string) => {
+    if (!confirm(`Delete document "${fileName}"?`)) return;
+    const res = await fetch(`/api/documents/${docId}`, { method: 'DELETE' });
+    if (res.ok) load();
+  };
+
   const updateCoe = async (coeStatus: string) => {
     await fetch(`/api/students/${params.id}`, {
       method: 'PATCH',
@@ -336,7 +353,9 @@ export default function StudentWorkspacePage() {
               {editingProfile ? (
                 <form onSubmit={saveProfileEdits} className="space-y-2">
                   <AiDocAutoFill
-                    onExtracted={(d) => {
+                    studentId={student.id}
+                    onExtracted={(d, docs) => {
+                      if (docs && docs.length > 0) load();
                       setProfileForm((f) => ({
                         ...f,
                         ...(d.firstName ? { firstName: d.firstName } : {}),
@@ -568,16 +587,34 @@ export default function StudentWorkspacePage() {
                         <div className="text-[10px] text-slate-400">{d.category} • By {d.uploadedBy}</div>
                       </div>
                     </div>
-                    {d.fileUrl && (
-                      <a
-                        href={d.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-[#0176D3] hover:bg-sky-100 font-semibold text-[11px] inline-flex items-center gap-1"
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {d.fileUrl && (
+                        <a
+                          href={d.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-[#0176D3] hover:bg-sky-100 font-semibold text-[11px] inline-flex items-center gap-1"
+                        >
+                          Open <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => renameDocument(d.id, d.fileName)}
+                        title="Rename Document"
+                        className="p-1.5 rounded bg-slate-50 border border-[#DDDBDA] text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
                       >
-                        Open <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDocument(d.id, d.fileName)}
+                        title="Delete Document"
+                        className="p-1.5 rounded bg-red-50 border border-red-200 text-red-600 hover:bg-red-100"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 ))}
                 {student.documents.length === 0 && (

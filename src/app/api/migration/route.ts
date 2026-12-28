@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { saveScannedDocsToStudent } from '@/lib/storage';
 import { getBranchFilter } from '@/lib/rbac';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 import { runAutoFollowUpEngine } from '@/lib/followUpEngine';
@@ -187,6 +188,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
     },
   });
+  await saveScannedDocsToStudent(student.id, body.scannedDocs, user.name || 'AI_SCANNER');
   await runAutoFollowUpEngine(branchId);
 
   return NextResponse.json(created, { status: 201 });

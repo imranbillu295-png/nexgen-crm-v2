@@ -192,6 +192,7 @@ export default function JrpPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const { highlightId, clearHighlight } = useHighlightId();
+  const [scannedDocs, setScannedDocs] = useState<Array<{ fileName: string; fileUrl: string; fileSize: number; category: string }>>([]);
   const [form, setForm] = useState(EMPTY_JRP);
 
   const load = async () => {
@@ -292,11 +293,12 @@ export default function JrpPage() {
     const res = await fetch('/api/jrp', {
       method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(editingId ? { id: editingId, ...form } : form),
+      body: JSON.stringify(editingId ? { id: editingId, ...form } : { ...form, scannedDocs }),
     });
     if (res.ok) {
       setShowModal(false);
       setEditingId(null);
+      setScannedDocs([]);
       load();
     }
   };
@@ -545,7 +547,8 @@ export default function JrpPage() {
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
                 <AiDocAutoFill
-                  onExtracted={(d) => {
+                  onExtracted={(d, docs) => {
+                    if (docs && docs.length > 0) setScannedDocs((prev) => [...prev, ...docs]);
                     setForm((f) => ({
                       ...f,
                       ...(d.firstName ? { firstName: d.firstName } : {}),

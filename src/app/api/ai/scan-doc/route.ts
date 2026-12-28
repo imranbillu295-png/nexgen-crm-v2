@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import Anthropic from '@anthropic-ai/sdk';
+import {
+  uploadBufferToStorage,
+  inferDocCategory,
+  saveScannedDocsToStudent,
+  type ScannedUploadedDoc,
+} from '@/lib/storage';
 
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 
@@ -74,6 +80,7 @@ export async function POST(req: NextRequest) {
   }
 
   const formData = await req.formData();
+  const studentId = String(formData.get('studentId') || '').trim();
   const files = formData.getAll('files').filter((f): f is File => f instanceof File);
   if (files.length === 0) {
     return NextResponse.json({ error: 'Please select or drop at least one image or PDF document.' }, { status: 400 });
@@ -82,10 +89,12 @@ export async function POST(req: NextRequest) {
   const client = new Anthropic({ apiKey });
   const contentBlocks: Anthropic.ContentBlockParam[] = [];
   const fileNames: string[] = [];
+  const uploadedDocs: ScannedUploadedDoc[] = [];
 
   for (const file of files.slice(0, 8)) {
     const ab = await file.arrayBuffer();
-    const base64 = Buffer.from(ab).toString('base64');
+    const buf = Buffer.from(ab);
+    const base64 = buf.toString('base64');
     const mime = file.type || '';
     const isPdf = mime === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime);
@@ -110,6 +119,24 @@ export async function POST(req: NextRequest) {
         },
       });
       fileNames.push(file.name);
+    }
+
+    if (isImage || isPdf) {
+      try {
+        const fileUrl = await uploadBufferToStorage({
+          buffer: buf,
+          fileName: file.name,
+          mimeType: mime || (isPdf ? 'application/pdf' : 'image/jpeg'),
+        });
+        uploadedDocs.push({
+          fileName: file.name.toUpperCase(),
+          fileUrl,
+          fileSize: buf.length,
+          category: inferDocCategory(file.name),
+        });
+      } catch {
+        // Continue scanning even if storage upload fails
+      }
     }
   }
 
@@ -197,9 +224,14 @@ Merge all extracted information into a single STRICT JSON object (use null if no
       ([k, v]) => k !== 'detectedDocs' && v !== null && v !== undefined && (!Array.isArray(v) || v.length > 0)
     ).length;
 
+    if (studentId && uploadedDocs.length > 0) {
+      await saveScannedDocsToStudent(studentId, uploadedDocs, user.name || 'AI_SCANNER');
+    }
+
     return NextResponse.json({
       ok: true,
       fields,
+      uploadedDocs,
       filesScanned: fileNames.length,
       filledCount,
     });

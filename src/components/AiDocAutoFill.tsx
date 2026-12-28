@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { Sparkles, Upload, Loader2, CheckCircle2, FileText } from 'lucide-react';
 import type { AutoFillFields } from '@/app/api/ai/scan-doc/route';
+import type { ScannedUploadedDoc } from '@/lib/storage';
 
 export function AiDocAutoFill({
   onExtracted,
+  studentId,
 }: {
-  onExtracted: (fields: AutoFillFields) => void;
+  onExtracted: (fields: AutoFillFields, uploadedDocs?: ScannedUploadedDoc[]) => void;
+  studentId?: string;
 }) {
   const [scanning, setScanning] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -25,6 +28,7 @@ export function AiDocAutoFill({
 
     try {
       const fd = new FormData();
+      if (studentId) fd.append('studentId', studentId);
       selected.forEach((f) => fd.append('files', f));
 
       const res = await fetch('/api/ai/scan-doc', { method: 'POST', body: fd });
@@ -34,7 +38,8 @@ export function AiDocAutoFill({
         return;
       }
       const fields = (data.fields || {}) as AutoFillFields;
-      onExtracted(fields);
+      const uploadedDocs = (data.uploadedDocs || []) as ScannedUploadedDoc[];
+      onExtracted(fields, uploadedDocs);
       const docTypes =
         Array.isArray(fields.detectedDocs) && fields.detectedDocs.length > 0
           ? fields.detectedDocs.join(', ')

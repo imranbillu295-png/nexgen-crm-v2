@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { saveScannedDocsToStudent } from '@/lib/storage';
 import { toTitleCase, toLowerEmail } from '@/lib/format';
 
 export async function GET() {
@@ -106,6 +107,7 @@ export async function POST(req: NextRequest) {
   // Sync Reminders & Next Follow-up into Tasks + Follow-up Logs into CommunicationLog
   await syncSkillsFollowUps(created.id, student.id, branchId, user.id, `${created.firstName} ${created.lastName || ''}`.trim(), created.authority, body.nextFollowUpDate, body.reminders, body.followUpLogs);
 
+  await saveScannedDocsToStudent(student.id, body.scannedDocs, user.name || 'AI_SCANNER');
   return NextResponse.json(created, { status: 201 });
 }
 

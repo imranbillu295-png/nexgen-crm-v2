@@ -161,6 +161,7 @@ export default function StudentsAdmissionPage() {
   const [monthFilter, setMonthFilter] = useState(() => getCurrentMonthKey());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const [scannedDocs, setScannedDocs] = useState<Array<{ fileName: string; fileUrl: string; fileSize: number; category: string }>>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dupMatches, setDupMatches] = useState<DupMatch[]>([]);
@@ -307,6 +308,7 @@ export default function StudentsAdmissionPage() {
       previousInstitution: primaryEdu.institution || form.previousInstitution,
       graduationYear: primaryEdu.graduationYear || form.graduationYear,
       educationHistory: educationList,
+      scannedDocs,
       forceCreate,
     };
     const res = await fetch(editingId ? `/api/students/${editingId}` : '/api/students', {
@@ -517,7 +519,8 @@ export default function StudentsAdmissionPage() {
 
               <div className="p-5 overflow-y-auto space-y-6 text-xs">
                 <AiDocAutoFill
-                  onExtracted={(d) => {
+                  onExtracted={(d, docs) => {
+                    if (docs && docs.length > 0) setScannedDocs((prev) => [...prev, ...docs]);
                     setForm((f) => ({
                       ...f,
                       ...(d.firstName ? { firstName: d.firstName } : {}),
