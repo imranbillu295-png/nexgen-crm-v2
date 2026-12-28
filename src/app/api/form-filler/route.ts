@@ -182,19 +182,25 @@ ${studentProfile ? JSON.stringify(studentProfile, null, 2) : 'None selected'}
 
 ${
   acroFields.length > 0
-    ? `Detected Fillable PDF AcroForm Fields (${acroFields.length}):
+    ? `Detected Interactive PDF AcroForm Fields (${acroFields.length} total across all pages):
 ${JSON.stringify(acroFields)}
-IMPORTANT: Map every matching value from User-Provided Extra Details, Supporting Docs, and Student Profile to the EXACT AcroForm field name above.`
-    : 'Note: This PDF does not have interactive AcroForm fields. For EVERY blank field on the form where you have a value, estimate its exact position on the page (1-indexed page number, xPct 0-100 from left edge, yPct 0-100 from top edge) so we can stamp the text directly onto the PDF form.'
+
+CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
+1. Read EVERY page of the PDF from Page 1 to the final page (Personal Details, Address, Emergency Contact, Passport/Visa, Education History, English/IELTS/PTE, Course/Intake Selection, OSHC, Agent Details, Declaration).
+2. Map EVERY matching value from User-Provided Extra Details, Supporting Docs, and Student Profile to the EXACT AcroForm field name in "acroValues". Do NOT skip fields on later pages!
+3. Do NOT output "placements" (leave it omitted or empty) since this is an interactive AcroForm PDF.
+4. For "missingFields", list the human-readable names of any important blank fields on the form that still have no value.`
+    : `Note: This PDF does not have interactive AcroForm fields.
+1. Read EVERY page of the PDF from Page 1 to the final page.
+2. For EVERY blank field where you have a value, estimate its exact position (1-indexed page, xPct 0-100 from left, yPct 0-100 from top) in "placements" so we stamp it directly onto the PDF.
+3. List all filled fields in "mappedFields" and any still-blank fields in "missingFields".`
 }
 
-Return STRICT JSON only (no markdown fences). Include EVERY field you can fill from Extra Details, Supporting Docs, or Student Profile. Only list genuinely still-blank fields in "missingFields":
+Return STRICT JSON only (no markdown fences):
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
-  "placements": [
-    { "page": 1, "xPct": 28, "yPct": 22, "value": "Text to draw directly on PDF" }
-  ],
+  ${acroFields.length === 0 ? `"placements": [{ "page": 1, "xPct": 28, "yPct": 22, "value": "Text" }],` : ''}
   "mappedFields": [
     { "label": "Human-readable form field label", "value": "Filled value" }
   ],
