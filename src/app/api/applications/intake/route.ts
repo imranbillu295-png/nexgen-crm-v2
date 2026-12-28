@@ -3,6 +3,9 @@ import { getCurrentUser } from '@/lib/auth';
 import { processAdmissionIntake } from '@/lib/admissionIntake';
 import type { DownloadedIntakeFile } from '@/lib/driveIntake';
 
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
 /**
  * Authenticated CRM endpoint to auto-create/fill a Student & Admission Application
  * from uploaded documents, Google Drive links, and email text.

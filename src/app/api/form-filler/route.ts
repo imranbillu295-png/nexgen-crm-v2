@@ -15,6 +15,9 @@ import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { uploadBufferToStorage } from '@/lib/storage';
 
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 
 export async function GET() {

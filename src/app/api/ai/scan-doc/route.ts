@@ -8,6 +8,9 @@ import {
   type ScannedUploadedDoc,
 } from '@/lib/storage';
 
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
 const CLAUDE_MODEL = 'claude-sonnet-4-6';
 
 export interface AutoFillEducationItem {
