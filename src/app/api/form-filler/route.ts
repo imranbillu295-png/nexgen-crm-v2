@@ -142,23 +142,59 @@ export async function POST(req: NextRequest) {
       emptyForm.type === 'application/pdf' || emptyForm.name.toLowerCase().endsWith('.pdf');
 
     let pdfDoc: PDFDocument | null = null;
-    let acroFields: Array<{ name: string; type: string; tooltip?: string; options?: string[] }> = [];
+    let acroFields: Array<{
+      name: string;
+      type: string;
+      tooltip?: string;
+      page?: number;
+      xPct?: number;
+      yPct?: number;
+      options?: string[];
+    }> = [];
 
     if (isEmptyPdf) {
       pdfDoc = await PDFDocument.load(emptyBuffer, { ignoreEncryption: true });
       const form = pdfDoc.getForm();
+      const pages = pdfDoc.getPages();
       acroFields = form.getFields().map((field) => {
         const name = field.getName();
         const tu = field.acroField.dict.get(PDFName.of('TU'));
         const tooltip = tu ? String(tu.toString()).replace(/^\(|\)$/g, '').trim() : undefined;
-        if (field instanceof PDFCheckBox) return { name, type: 'checkbox', ...(tooltip ? { tooltip } : {}) };
+
+        let pageNum: number | undefined;
+        let xPct: number | undefined;
+        let yPct: number | undefined;
+        try {
+          const widget = field.acroField.getWidgets()[0];
+          if (widget) {
+            const rect = widget.getRectangle();
+            const pRef = widget.P();
+            const pIdx = pRef ? pages.findIndex((p) => p.ref === pRef) : -1;
+            const targetPage = pIdx >= 0 ? pages[pIdx] : pages[0];
+            if (targetPage) {
+              const { width, height } = targetPage.getSize();
+              pageNum = pIdx >= 0 ? pIdx + 1 : 1;
+              xPct = Math.round((rect.x / width) * 100);
+              yPct = Math.round(((height - rect.y - rect.height) / height) * 100);
+            }
+          }
+        } catch {
+          // Ignore widget geometry errors
+        }
+
+        const meta = {
+          name,
+          ...(tooltip ? { tooltip } : {}),
+          ...(pageNum ? { page: pageNum, xPct, yPct } : {}),
+        };
+        if (field instanceof PDFCheckBox) return { ...meta, type: 'checkbox' };
         if (field instanceof PDFDropdown) {
-          return { name, type: 'dropdown', options: field.getOptions(), ...(tooltip ? { tooltip } : {}) };
+          return { ...meta, type: 'dropdown', options: field.getOptions() };
         }
         if (field instanceof PDFRadioGroup) {
-          return { name, type: 'radio', options: field.getOptions(), ...(tooltip ? { tooltip } : {}) };
+          return { ...meta, type: 'radio', options: field.getOptions() };
         }
-        return { name, type: 'text', ...(tooltip ? { tooltip } : {}) };
+        return { ...meta, type: 'text' };
       });
     }
 
@@ -194,10 +230,10 @@ ${JSON.stringify(acroFields)}
 
 CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 1. Read EVERY page of the PDF from Page 1 to the final page (Personal Details, Address, Emergency Contact, Passport/Visa, Education History, English/IELTS/PTE, Course/Intake Selection, OSHC, Agent Details, Declaration).
-2. Every field matters! Use the field's "name" AND "tooltip" (and its visual position on the PDF) to map EVERY value from User-Provided Extra Details, Supporting Docs, and Student Profile into "acroValues".
-3. Especially check User-Provided Extra Details (emails, phone numbers, dates, courses, USI, addresses, etc.) — match them to their exact AcroForm field names (even if the field name is generic like Text1/Text2, use its tooltip and page context!).
+2. Every AcroForm field includes its "name", "tooltip" (if any), and exact location on the page ("page", "xPct" from left, "yPct" from top). Even if a field name is generic like "Text1" or "undefined_2", look at that exact (page, xPct, yPct) position on the PDF visually to see what label is next to it!
+3. MANDATORY: Map EVERY value from User-Provided Extra Details (such as Email, Contact/Phone, Address, Street, Suburb, State, Course, etc.), Supporting Docs, and Student Profile into "acroValues" AND "mappedFields". NEVER put a field in "missingFields" if the user already gave it in Extra Details!
 4. Do NOT output "placements" since this is an interactive AcroForm PDF.
-5. In "mappedFields", list every filled field with a human-readable label and value. In "missingFields", list only important blank fields that still have no value.`
+5. In "missingFields", list ONLY fields that truly have no value anywhere.`
     : `Note: This PDF does not have interactive AcroForm fields.
 1. Read EVERY page of the PDF from Page 1 to the final page.
 2. For EVERY blank field where you have a value, estimate its exact position (1-indexed page, xPct 0-100 from left, yPct 0-100 from top) in "placements" so we stamp it directly onto the PDF.
