@@ -2,7 +2,7 @@
 
 import { LightningShell } from '@/components/LightningShell';
 import { useEffect, useState } from 'react';
-import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check } from 'lucide-react';
+import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X } from 'lucide-react';
 
 interface StudentOption {
   id: string;
@@ -200,23 +200,52 @@ export default function FormFillerPage() {
 
             <div>
               <label className="font-bold text-[#0F172A] block mb-1.5">
-                2. Supporting Client Docs (Optional — Passport, IELTS, etc.)
+                2. Supporting Client Docs (Multiple files allowed — Passport, IELTS, Marksheets, etc.)
               </label>
               <label className="flex items-center justify-center gap-2 border-2 border-dashed border-[#DDDBDA] bg-[#F8FAFC] hover:bg-slate-100 rounded-lg p-4 cursor-pointer text-slate-700 font-semibold">
                 <Upload className="w-4 h-4 shrink-0" />
                 <span className="truncate">
                   {supportingDocs.length > 0
-                    ? `${supportingDocs.length} doc(s): ${supportingDocs.map((d) => d.name).join(', ')}`
-                    : 'Optional: attach Passport / IELTS / Transcripts'}
+                    ? `${supportingDocs.length} doc(s) attached — click to add more (up to 10)`
+                    : 'Click to attach multiple Passport / IELTS / Transcripts'}
                 </span>
                 <input
                   type="file"
                   multiple
                   accept=".pdf,image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
-                  onChange={(e) => setSupportingDocs(Array.from(e.target.files || []))}
+                  onChange={(e) => {
+                    const picked = Array.from(e.target.files || []);
+                    setSupportingDocs((prev) => {
+                      const existing = new Set(prev.map((f) => `${f.name}-${f.size}`));
+                      const merged = [...prev, ...picked.filter((f) => !existing.has(`${f.name}-${f.size}`))];
+                      return merged.slice(0, 10);
+                    });
+                    e.target.value = '';
+                  }}
                 />
               </label>
+              {supportingDocs.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {supportingDocs.map((doc, idx) => (
+                    <span
+                      key={`${doc.name}-${idx}`}
+                      className="inline-flex items-center gap-1 bg-[#FFFBEB] border border-[#D4A843] text-[#92400E] px-2 py-0.5 rounded text-[11px] font-medium"
+                    >
+                      <span className="truncate max-w-[180px]">{doc.name}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSupportingDocs((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="hover:text-red-700"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

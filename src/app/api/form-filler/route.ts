@@ -6,6 +6,7 @@ import {
   PDFCheckBox,
   PDFDropdown,
   PDFRadioGroup,
+  PDFName,
   StandardFonts,
   rgb,
 } from 'pdf-lib';
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
     const supportingDocs = formData
       .getAll('supportingDocs')
       .filter((f): f is File => f instanceof File)
-      .slice(0, 4);
+      .slice(0, 10);
 
     let studentProfile: Record<string, unknown> | null = null;
     if (studentId) {
@@ -141,17 +142,23 @@ export async function POST(req: NextRequest) {
       emptyForm.type === 'application/pdf' || emptyForm.name.toLowerCase().endsWith('.pdf');
 
     let pdfDoc: PDFDocument | null = null;
-    let acroFields: Array<{ name: string; type: string; options?: string[] }> = [];
+    let acroFields: Array<{ name: string; type: string; tooltip?: string; options?: string[] }> = [];
 
     if (isEmptyPdf) {
       pdfDoc = await PDFDocument.load(emptyBuffer, { ignoreEncryption: true });
       const form = pdfDoc.getForm();
       acroFields = form.getFields().map((field) => {
         const name = field.getName();
-        if (field instanceof PDFCheckBox) return { name, type: 'checkbox' };
-        if (field instanceof PDFDropdown) return { name, type: 'dropdown', options: field.getOptions() };
-        if (field instanceof PDFRadioGroup) return { name, type: 'radio', options: field.getOptions() };
-        return { name, type: 'text' };
+        const tu = field.acroField.dict.get(PDFName.of('TU'));
+        const tooltip = tu ? String(tu.toString()).replace(/^\(|\)$/g, '').trim() : undefined;
+        if (field instanceof PDFCheckBox) return { name, type: 'checkbox', ...(tooltip ? { tooltip } : {}) };
+        if (field instanceof PDFDropdown) {
+          return { name, type: 'dropdown', options: field.getOptions(), ...(tooltip ? { tooltip } : {}) };
+        }
+        if (field instanceof PDFRadioGroup) {
+          return { name, type: 'radio', options: field.getOptions(), ...(tooltip ? { tooltip } : {}) };
+        }
+        return { name, type: 'text', ...(tooltip ? { tooltip } : {}) };
       });
     }
 
@@ -187,9 +194,10 @@ ${JSON.stringify(acroFields)}
 
 CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 1. Read EVERY page of the PDF from Page 1 to the final page (Personal Details, Address, Emergency Contact, Passport/Visa, Education History, English/IELTS/PTE, Course/Intake Selection, OSHC, Agent Details, Declaration).
-2. Map EVERY matching value from User-Provided Extra Details, Supporting Docs, and Student Profile to the EXACT AcroForm field name in "acroValues". Do NOT skip fields on later pages!
-3. Do NOT output "placements" (leave it omitted or empty) since this is an interactive AcroForm PDF.
-4. For "missingFields", list the human-readable names of any important blank fields on the form that still have no value.`
+2. Every field matters! Use the field's "name" AND "tooltip" (and its visual position on the PDF) to map EVERY value from User-Provided Extra Details, Supporting Docs, and Student Profile into "acroValues".
+3. Especially check User-Provided Extra Details (emails, phone numbers, dates, courses, USI, addresses, etc.) — match them to their exact AcroForm field names (even if the field name is generic like Text1/Text2, use its tooltip and page context!).
+4. Do NOT output "placements" since this is an interactive AcroForm PDF.
+5. In "mappedFields", list every filled field with a human-readable label and value. In "missingFields", list only important blank fields that still have no value.`
     : `Note: This PDF does not have interactive AcroForm fields.
 1. Read EVERY page of the PDF from Page 1 to the final page.
 2. For EVERY blank field where you have a value, estimate its exact position (1-indexed page, xPct 0-100 from left, yPct 0-100 from top) in "placements" so we stamp it directly onto the PDF.
