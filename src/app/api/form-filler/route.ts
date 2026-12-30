@@ -282,7 +282,7 @@ export async function POST(req: NextRequest) {
     }
 
     const compactAnchors = textAnchors
-      .slice(0, 180)
+      .slice(0, 260)
       .map((a) => `P${a.page} (${a.xPct}->${a.endXPct}, y${a.yPct}) "${a.text}"`)
       .join('\n');
 

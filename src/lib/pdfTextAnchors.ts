@@ -71,6 +71,29 @@ export function extractPdfTextAnchors(pdfDoc: PDFDocument): PdfTextAnchor[] {
     const btBlocks = stream.match(/BT[\s\S]*?ET/g) || [];
     const pageAnchors: PdfTextAnchor[] = [];
 
+    // Also track simple page-level CTM scale/translate if present before BT blocks
+    let ctmScaleX = 1;
+    let ctmScaleY = 1;
+    let ctmOffsetX = 0;
+    let ctmOffsetY = 0;
+    const cmMatches = stream.match(/(-?[\d.]+)\s+0\s+0\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm/g) || [];
+    for (const cmStr of cmMatches) {
+      const m = cmStr.match(/(-?[\d.]+)\s+0\s+0\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm/);
+      if (m) {
+        const sx = Number(m[1]);
+        const sy = Number(m[2]);
+        const ox = Number(m[3]);
+        const oy = Number(m[4]);
+        if (sx > 0 && sx <= 2 && sy > 0 && sy <= 2) {
+          ctmScaleX = sx;
+          ctmScaleY = sy;
+          ctmOffsetX = ox;
+          ctmOffsetY = oy;
+          break;
+        }
+      }
+    }
+
     for (const block of btBlocks) {
       let tx = 0;
       let ty = 0;
@@ -131,16 +154,18 @@ export function extractPdfTextAnchors(pdfDoc: PDFDocument): PdfTextAnchor[] {
         }
 
         const clean = text.replace(/\s+/g, ' ').trim();
-        if (clean.length >= 2 && clean.length <= 55 && ty > 0 && ty < height) {
-          const estWidth = clean.length * fontSize * 0.48;
-          const xPct = Math.max(0, Math.min(99, Number(((tx / width) * 100).toFixed(1))));
+        const realTx = tx * ctmScaleX + ctmOffsetX;
+        const realTy = ty * ctmScaleY + ctmOffsetY;
+        if (clean.length >= 2 && clean.length <= 55 && realTy > 0 && realTy < height) {
+          const estWidth = clean.length * fontSize * ctmScaleX * 0.48;
+          const xPct = Math.max(0, Math.min(99, Number(((realTx / width) * 100).toFixed(1))));
           const endXPct = Math.max(
             xPct,
-            Math.min(99, Number((((tx + estWidth) / width) * 100).toFixed(1)))
+            Math.min(99, Number((((realTx + estWidth) / width) * 100).toFixed(1)))
           );
           const yPct = Math.max(
             0,
-            Math.min(99, Number((((height - ty) / height) * 100).toFixed(1)))
+            Math.min(99, Number((((height - realTy) / height) * 100).toFixed(1)))
           );
           pageAnchors.push({
             page: pIdx + 1,
@@ -172,7 +197,7 @@ export function extractPdfTextAnchors(pdfDoc: PDFDocument): PdfTextAnchor[] {
       }
     }
 
-    anchors.push(...merged.slice(0, 110));
+    anchors.push(...merged.slice(0, 75));
   }
 
   return anchors;
