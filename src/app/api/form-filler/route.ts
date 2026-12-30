@@ -365,6 +365,111 @@ Return STRICT JSON only (no markdown fences):
         const pages = pdfDoc.getPages();
         const mergedAcroValues: Record<string, string | boolean> = { ...(parsed.acroValues || {}) };
 
+        // Deterministic fallback: ensure Student Profile, Agency Defaults, Date, Signature & Extra Details never get missed
+        const studentFullName = studentProfile ? String(studentProfile.fullName || '').trim() : '';
+        for (const af of acroFields) {
+          if (mergedAcroValues[af.name] !== undefined && mergedAcroValues[af.name] !== '') continue;
+          const hay = `${af.name} ${af.tooltip || ''}`.toLowerCase();
+
+          // 1. Signature -> Student Full Name
+          if (useStudentNameAsSignature && studentFullName && (hay.includes('signature') || hay.includes('sign_'))) {
+            mergedAcroValues[af.name] = studentFullName;
+            continue;
+          }
+
+          // 2. Declaration / Today's Date
+          if (
+            (hay.includes('date') || hay.includes('dated')) &&
+            !hay.includes('birth') &&
+            !hay.includes('dob') &&
+            !hay.includes('expir') &&
+            !hay.includes('start') &&
+            !hay.includes('end') &&
+            !hay.includes('grant') &&
+            !hay.includes('issue')
+          ) {
+            mergedAcroValues[af.name] = declarationDate;
+            continue;
+          }
+
+          // 3. Agency / Agent fields
+          if (hay.includes('agent') || hay.includes('agency') || hay.includes('representative') || hay.includes('counsellor')) {
+            if (hay.includes('email')) {
+              mergedAcroValues[af.name] = agencyEmail;
+              continue;
+            }
+            if (hay.includes('phone') || hay.includes('mobile') || hay.includes('contact') || hay.includes('tel')) {
+              mergedAcroValues[af.name] = agencyPhone;
+              continue;
+            }
+            if (hay.includes('name') || hay.includes('company') || hay.includes('organisation')) {
+              mergedAcroValues[af.name] = agencyName;
+              continue;
+            }
+          }
+
+          // 4. Student Profile fields
+          if (studentProfile && !hay.includes('emergency')) {
+            if (hay.includes('first') || hay.includes('given')) {
+              if (studentProfile.firstName) { mergedAcroValues[af.name] = String(studentProfile.firstName); continue; }
+            }
+            if (hay.includes('last') || hay.includes('surname') || hay.includes('family')) {
+              if (studentProfile.lastName) { mergedAcroValues[af.name] = String(studentProfile.lastName); continue; }
+            }
+            if (hay.includes('full name') || hay.includes('student name') || hay.includes('applicant name')) {
+              if (studentFullName) { mergedAcroValues[af.name] = studentFullName; continue; }
+            }
+            if (hay.includes('email')) {
+              mergedAcroValues[af.name] = String(studentProfile.email || agencyEmail);
+              continue;
+            }
+            if (hay.includes('phone') || hay.includes('mobile') || hay.includes('contact') || hay.includes('tel')) {
+              mergedAcroValues[af.name] = String(studentProfile.phone || agencyPhone);
+              continue;
+            }
+            if (hay.includes('passport') && !hay.includes('expir') && studentProfile.passportNumber) {
+              mergedAcroValues[af.name] = String(studentProfile.passportNumber);
+              continue;
+            }
+            if (hay.includes('usi') && studentProfile.usiNumber) {
+              mergedAcroValues[af.name] = String(studentProfile.usiNumber);
+              continue;
+            }
+            if ((hay.includes('dob') || hay.includes('birth')) && !hay.includes('country') && !hay.includes('place') && studentProfile.dob) {
+              mergedAcroValues[af.name] = String(studentProfile.dob);
+              continue;
+            }
+            if ((hay.includes('nationality') || hay.includes('citizenship')) && studentProfile.nationality) {
+              mergedAcroValues[af.name] = String(studentProfile.nationality);
+              continue;
+            }
+            if ((hay.includes('street') || hay.includes('address')) && !hay.includes('email') && studentProfile.streetAddress) {
+              mergedAcroValues[af.name] = String(studentProfile.streetAddress);
+              continue;
+            }
+            if ((hay.includes('suburb') || hay.includes('city')) && studentProfile.city) {
+              mergedAcroValues[af.name] = String(studentProfile.city);
+              continue;
+            }
+            if (hay.includes('state') && studentProfile.state) {
+              mergedAcroValues[af.name] = String(studentProfile.state);
+              continue;
+            }
+            if ((hay.includes('postcode') || hay.includes('zip')) && studentProfile.postcode) {
+              mergedAcroValues[af.name] = String(studentProfile.postcode);
+              continue;
+            }
+            if (hay.includes('course') && studentProfile.courseName) {
+              mergedAcroValues[af.name] = String(studentProfile.courseName);
+              continue;
+            }
+            if ((hay.includes('provider') || hay.includes('college') || hay.includes('institution')) && studentProfile.collegeProvider) {
+              mergedAcroValues[af.name] = String(studentProfile.collegeProvider);
+              continue;
+            }
+          }
+        }
+
         // Deterministic fallback: ensure Extra Details (email, phone, key:-value) never get missed
         if (extraDetails) {
           const emailMatch = extraDetails.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
