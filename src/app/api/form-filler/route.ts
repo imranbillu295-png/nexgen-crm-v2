@@ -108,6 +108,7 @@ export async function POST(req: NextRequest) {
       String(formData.get('declarationDate') || '').trim() || fallbackDate;
     const useStudentNameAsSignature =
       String(formData.get('useStudentNameAsSignature') ?? 'true') !== 'false';
+    const clientAnchorsRaw = String(formData.get('clientAnchors') || '').trim();
     const supportingDocs = formData
       .getAll('supportingDocs')
       .filter((f): f is File => f instanceof File)
@@ -183,10 +184,22 @@ export async function POST(req: NextRequest) {
 
     if (isEmptyPdf) {
       pdfDoc = await PDFDocument.load(emptyBuffer, { ignoreEncryption: true });
-      try {
-        textAnchors = extractPdfTextAnchors(pdfDoc);
-      } catch {
-        textAnchors = [];
+      if (clientAnchorsRaw) {
+        try {
+          const parsedAnchors = JSON.parse(clientAnchorsRaw);
+          if (Array.isArray(parsedAnchors) && parsedAnchors.length > 0) {
+            textAnchors = parsedAnchors;
+          }
+        } catch {
+          // Fall back to server-side extraction
+        }
+      }
+      if (textAnchors.length === 0) {
+        try {
+          textAnchors = extractPdfTextAnchors(pdfDoc);
+        } catch {
+          textAnchors = [];
+        }
       }
       const form = pdfDoc.getForm();
       const pages = pdfDoc.getPages();

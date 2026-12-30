@@ -72,6 +72,44 @@ export default function FormFillerPage() {
     }
   }, [filledPdfBase64]);
 
+  const extractClientPdfAnchors = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') return [];
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+      const allAnchors: Array<{ page: number; xPct: number; endXPct: number; yPct: number; text: string }> = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        const pageItems: Array<{ page: number; xPct: number; endXPct: number; yPct: number; text: string }> = [];
+
+        for (const item of tc.items) {
+          if (!('str' in item) || !item.str) continue;
+          const clean = item.str.replace(/\s+/g, ' ').trim();
+          if (clean.length < 2 || clean.length > 55) continue;
+          const tx = pdfjs.Util.transform(viewport.transform, item.transform);
+          const x = tx[4];
+          const y = tx[5];
+          const w = item.width || clean.length * 4.5;
+          const xPct = Math.max(0, Math.min(99, Number(((x / viewport.width) * 100).toFixed(1))));
+          const endXPct = Math.max(xPct, Math.min(99, Number((((x + w) / viewport.width) * 100).toFixed(1))));
+          const yPct = Math.max(0, Math.min(99, Number(((y / viewport.height) * 100).toFixed(1))));
+          pageItems.push({ page: p, xPct, endXPct, yPct, text: clean });
+        }
+
+        pageItems.sort((a, b) => a.yPct - b.yPct || a.xPct - b.xPct);
+        allAnchors.push(...pageItems.slice(0, 80));
+      }
+      return allAnchors;
+    } catch {
+      return [];
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
@@ -118,6 +156,10 @@ export default function FormFillerPage() {
       fd.append('agencyPhone', agencyPhone);
       fd.append('declarationDate', declarationDate);
       fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
+      const anchors = await extractClientPdfAnchors(emptyForm);
+      if (anchors.length > 0) {
+        fd.append('clientAnchors', JSON.stringify(anchors));
+      }
       supportingDocs.forEach((doc) => fd.append('supportingDocs', doc));
 
       const res = await fetch('/api/form-filler', {

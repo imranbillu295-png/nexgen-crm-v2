@@ -6,6 +6,8 @@ import {
   MousePointer,
   Type,
   CheckSquare,
+  Eraser,
+  PenTool,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -14,6 +16,7 @@ import {
   Bold,
   Minus,
   Plus,
+  X,
 } from 'lucide-react';
 
 export interface PdfPlacement {
@@ -24,6 +27,10 @@ export interface PdfPlacement {
   value: string;
   fontSize?: number;
   bold?: boolean;
+  kind?: 'text' | 'whiteout' | 'signature';
+  widthPct?: number;
+  heightPct?: number;
+  imageDataUrl?: string;
 }
 
 interface InteractivePdfEditorProps {
@@ -38,7 +45,7 @@ interface PageMeta {
   height: number;
 }
 
-type ToolMode = 'select' | 'text' | 'check';
+type ToolMode = 'select' | 'text' | 'check' | 'whiteout' | 'signature';
 
 function toWinAnsiSafe(input: string): string {
   return input
@@ -61,6 +68,12 @@ export function InteractivePdfEditor({
   const [pagesMeta, setPagesMeta] = useState<PageMeta[]>([]);
   const [rendering, setRendering] = useState(true);
   const [exporting, setExporting] = useState(false);
+
+  // Signature Draw Modal state
+  const [showSigModal, setShowSigModal] = useState(false);
+  const [pendingSigUrl, setPendingSigUrl] = useState<string | null>(null);
+  const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sigDrawingRef = useRef(false);
 
   const canvasRefs = useRef<Record<number, HTMLCanvasElement | null>>({});
   const pageWrapRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -104,7 +117,6 @@ export function InteractivePdfEditor({
         }
         setPagesMeta(metas);
 
-        // Wait a tick for canvases to mount
         await new Promise((r) => setTimeout(r, 40));
         if (cancelled) return;
 
@@ -159,7 +171,7 @@ export function InteractivePdfEditor({
     };
   }, []);
 
-  // Arrow-key micro-nudging when an item is selected (and not typing inside an input)
+  // Arrow-key micro-nudging when an item is selected
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!selectedId) return;
@@ -208,6 +220,51 @@ export function InteractivePdfEditor({
     const xPct = Math.max(1, Math.min(95, Number((((e.clientX - rect.left) / rect.width) * 100).toFixed(2))));
     const yPct = Math.max(2, Math.min(98, Number((((e.clientY - rect.top) / rect.height) * 100).toFixed(2))));
 
+    if (tool === 'signature') {
+      if (!pendingSigUrl) {
+        setShowSigModal(true);
+        return;
+      }
+      const newId = `sig-${Date.now()}`;
+      setPlacements((prev) => [
+        ...prev,
+        {
+          id: newId,
+          page: pageNumber,
+          xPct,
+          yPct,
+          value: 'Signature',
+          kind: 'signature',
+          widthPct: 18,
+          heightPct: 5.5,
+          imageDataUrl: pendingSigUrl,
+        },
+      ]);
+      setSelectedId(newId);
+      setTool('select');
+      return;
+    }
+
+    if (tool === 'whiteout') {
+      const newId = `whiteout-${Date.now()}`;
+      setPlacements((prev) => [
+        ...prev,
+        {
+          id: newId,
+          page: pageNumber,
+          xPct,
+          yPct,
+          value: '',
+          kind: 'whiteout',
+          widthPct: 20,
+          heightPct: 2.8,
+        },
+      ]);
+      setSelectedId(newId);
+      setTool('select');
+      return;
+    }
+
     const newId = `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newItem: PdfPlacement = {
       id: newId,
@@ -217,6 +274,7 @@ export function InteractivePdfEditor({
       value: tool === 'check' ? 'X' : 'Type here',
       fontSize: tool === 'check' ? 11 : 10,
       bold: tool === 'check',
+      kind: 'text',
     };
     setPlacements((prev) => [...prev, newItem]);
     setSelectedId(newId);
@@ -246,11 +304,39 @@ export function InteractivePdfEditor({
       const pages = pdfDoc.getPages();
 
       for (const p of placements) {
-        const safeText = toWinAnsiSafe(p.value || '').trim();
-        if (!safeText) continue;
         const page = pages[Math.max(0, Math.min(pages.length - 1, p.page - 1))];
         if (!page) continue;
         const box = page.getCropBox() || page.getMediaBox();
+
+        if (p.kind === 'whiteout') {
+          const w = ((p.widthPct || 20) / 100) * box.width;
+          const h = ((p.heightPct || 2.8) / 100) * box.height;
+          const x = box.x + (p.xPct / 100) * box.width;
+          const y = box.y + box.height - (p.yPct / 100) * box.height - h;
+          page.drawRectangle({ x, y, width: w, height: h, color: rgb(1, 1, 1) });
+          continue;
+        }
+
+        if (p.kind === 'signature' && p.imageDataUrl) {
+          try {
+            const imgBytes = await fetch(p.imageDataUrl).then((r) => r.arrayBuffer());
+            const isPng = p.imageDataUrl.startsWith('data:image/png');
+            const img = isPng
+              ? await pdfDoc.embedPng(imgBytes)
+              : await pdfDoc.embedJpg(imgBytes);
+            const w = ((p.widthPct || 18) / 100) * box.width;
+            const h = ((p.heightPct || 5.5) / 100) * box.height;
+            const x = box.x + (p.xPct / 100) * box.width;
+            const y = box.y + box.height - (p.yPct / 100) * box.height - h;
+            page.drawImage(img, { x, y, width: w, height: h });
+          } catch {
+            // Skip invalid image
+          }
+          continue;
+        }
+
+        const safeText = toWinAnsiSafe(p.value || '').trim();
+        if (!safeText) continue;
         const x = Math.max(box.x + 8, Math.min(box.x + box.width - 30, box.x + (p.xPct / 100) * box.width));
         const y = Math.max(box.y + 10, Math.min(box.y + box.height - 10, box.y + box.height - (p.yPct / 100) * box.height));
         page.drawText(safeText, {
@@ -277,7 +363,7 @@ export function InteractivePdfEditor({
 
   return (
     <div className="border border-[#DDDBDA] rounded-xl overflow-hidden bg-slate-200 shadow-sm">
-      {/* Sejda-Style Sticky Top Toolbar */}
+      {/* Sejda / iLovePDF Style Sticky Top Toolbar */}
       <div className="sticky top-0 z-30 bg-[#0F172A] text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#C59326]">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -311,7 +397,29 @@ export function InteractivePdfEditor({
                 : 'bg-white/10 hover:bg-white/20 text-white'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5" /> Add Check (X)
+            <CheckSquare className="w-3.5 h-3.5" /> Check (X)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTool('whiteout')}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              tool === 'whiteout'
+                ? 'bg-[#C59326] text-[#0F172A]'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <Eraser className="w-3.5 h-3.5" /> Whiteout
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSigModal(true)}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              tool === 'signature'
+                ? 'bg-[#C59326] text-[#0F172A]'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <PenTool className="w-3.5 h-3.5" /> Sign
           </button>
 
           <div className="h-5 w-px bg-white/20 mx-1" />
@@ -337,37 +445,80 @@ export function InteractivePdfEditor({
           {selectedItem && (
             <>
               <div className="h-5 w-px bg-white/20 mx-1" />
-              <button
-                type="button"
-                onClick={() =>
-                  updateSelected({ fontSize: Math.max(7, (selectedItem.fontSize || 10) - 1) })
-                }
-                title="Decrease Font Size"
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-[11px] font-mono">{selectedItem.fontSize || 10}pt</span>
-              <button
-                type="button"
-                onClick={() =>
-                  updateSelected({ fontSize: Math.min(20, (selectedItem.fontSize || 10) + 1) })
-                }
-                title="Increase Font Size"
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => updateSelected({ bold: !selectedItem.bold })}
-                title="Toggle Bold"
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  selectedItem.bold ? 'bg-[#C59326] text-[#0F172A]' : 'bg-white/10 hover:bg-white/20'
-                }`}
-              >
-                <Bold className="w-3.5 h-3.5" />
-              </button>
+              {selectedItem.kind === 'whiteout' || selectedItem.kind === 'signature' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ widthPct: Math.max(4, (selectedItem.widthPct || 18) - 2) })
+                    }
+                    className="px-1.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono"
+                  >
+                    W-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ widthPct: Math.min(60, (selectedItem.widthPct || 18) + 2) })
+                    }
+                    className="px-1.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono"
+                  >
+                    W+
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ heightPct: Math.max(1.5, (selectedItem.heightPct || 3) - 0.5) })
+                    }
+                    className="px-1.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono"
+                  >
+                    H-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ heightPct: Math.min(20, (selectedItem.heightPct || 3) + 0.5) })
+                    }
+                    className="px-1.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono"
+                  >
+                    H+
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ fontSize: Math.max(7, (selectedItem.fontSize || 10) - 1) })
+                    }
+                    title="Decrease Font Size"
+                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-[11px] font-mono">{selectedItem.fontSize || 10}pt</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({ fontSize: Math.min(20, (selectedItem.fontSize || 10) + 1) })
+                    }
+                    title="Increase Font Size"
+                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateSelected({ bold: !selectedItem.bold })}
+                    title="Toggle Bold"
+                    className={`p-1.5 rounded-lg cursor-pointer ${
+                      selectedItem.bold ? 'bg-[#C59326] text-[#0F172A]' : 'bg-white/10 hover:bg-white/20'
+                    }`}
+                  >
+                    <Bold className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={deleteSelected}
@@ -394,10 +545,14 @@ export function InteractivePdfEditor({
       {/* Helper Tip Bar */}
       <div className="bg-[#FFFBEB] border-b border-[#D4A843]/40 px-4 py-1.5 text-[11px] text-[#92400E] flex flex-wrap items-center justify-between gap-2">
         <span>
-          <strong>Tip:</strong> Kisi bhi text ko <strong>drag</strong> karke line par set karein,{' '}
-          <strong>click</strong> karke edit karein, ya <strong>Add Text / Add Check (X)</strong> chunn kar PDF par kahin bhi click karein!
+          <strong>Sejda/iLovePDF Mode:</strong>{' '}
+          {tool === 'signature'
+            ? 'Ab PDF par Signature box mein click karein!'
+            : tool === 'whiteout'
+            ? 'Jis jagah ko chhupana hai wahan click karein (whiteout box ban jayega).'
+            : 'Drag se move karein, click se edit karein, ya Add Text / Check / Whiteout / Sign use karein!'}
         </span>
-        <span className="font-semibold">{placements.length} text items on PDF</span>
+        <span className="font-semibold">{placements.length} items on PDF</span>
       </div>
 
       {/* Pages Scroll Area */}
@@ -425,7 +580,7 @@ export function InteractivePdfEditor({
                 className={`relative w-full h-full ${
                   tool === 'text'
                     ? 'cursor-text'
-                    : tool === 'check'
+                    : tool === 'check' || tool === 'whiteout' || tool === 'signature'
                     ? 'cursor-crosshair'
                     : 'cursor-default'
                 }`}
@@ -439,6 +594,80 @@ export function InteractivePdfEditor({
 
                 {pageItems.map((item) => {
                   const isSel = item.id === selectedId;
+
+                  if (item.kind === 'whiteout') {
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(item.id);
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(item.id);
+                          dragRef.current = {
+                            id: item.id,
+                            page: pm.pageNumber,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            origXPct: item.xPct,
+                            origYPct: item.yPct,
+                          };
+                        }}
+                        style={{
+                          left: `${item.xPct}%`,
+                          top: `${item.yPct}%`,
+                          width: `${item.widthPct || 20}%`,
+                          height: `${item.heightPct || 2.8}%`,
+                        }}
+                        className={`absolute bg-white cursor-grab active:cursor-grabbing ${
+                          isSel ? 'ring-2 ring-[#0176D3] z-20' : 'ring-1 ring-slate-300/70 z-10'
+                        }`}
+                      />
+                    );
+                  }
+
+                  if (item.kind === 'signature' && item.imageDataUrl) {
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(item.id);
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(item.id);
+                          dragRef.current = {
+                            id: item.id,
+                            page: pm.pageNumber,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            origXPct: item.xPct,
+                            origYPct: item.yPct,
+                          };
+                        }}
+                        style={{
+                          left: `${item.xPct}%`,
+                          top: `${item.yPct}%`,
+                          width: `${item.widthPct || 18}%`,
+                          height: `${item.heightPct || 5.5}%`,
+                        }}
+                        className={`absolute cursor-grab active:cursor-grabbing ${
+                          isSel ? 'ring-2 ring-[#0176D3] z-20' : 'hover:ring-1 hover:ring-[#C59326] z-10'
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.imageDataUrl}
+                          alt="Signature"
+                          className="w-full h-full object-contain pointer-events-none"
+                        />
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={item.id}
@@ -447,7 +676,6 @@ export function InteractivePdfEditor({
                         setSelectedId(item.id);
                       }}
                       onPointerDown={(e) => {
-                        // Allow dragging when clicking the handle or outer border
                         if ((e.target as HTMLElement).tagName === 'INPUT') return;
                         e.stopPropagation();
                         setSelectedId(item.id);
@@ -504,6 +732,99 @@ export function InteractivePdfEditor({
           );
         })}
       </div>
+
+      {/* Draw / Upload Signature Modal */}
+      {showSigModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="font-bold text-sm text-[#0F172A]">Draw or Upload Signature</h3>
+              <button type="button" onClick={() => setShowSigModal(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <canvas
+              ref={sigCanvasRef}
+              width={400}
+              height={150}
+              onPointerDown={(e) => {
+                const c = sigCanvasRef.current;
+                if (!c) return;
+                const ctx = c.getContext('2d');
+                if (!ctx) return;
+                const r = c.getBoundingClientRect();
+                sigDrawingRef.current = true;
+                ctx.beginPath();
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#0F172A';
+                ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+              }}
+              onPointerMove={(e) => {
+                if (!sigDrawingRef.current) return;
+                const c = sigCanvasRef.current;
+                if (!c) return;
+                const ctx = c.getContext('2d');
+                if (!ctx) return;
+                const r = c.getBoundingClientRect();
+                ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+                ctx.stroke();
+              }}
+              onPointerUp={() => {
+                sigDrawingRef.current = false;
+              }}
+              className="w-full h-[150px] border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 touch-none cursor-crosshair"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const c = sigCanvasRef.current;
+                    if (!c) return;
+                    c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-200 hover:bg-slate-50"
+                >
+                  Clear
+                </button>
+                <label className="px-3 py-1.5 rounded border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                  Upload PNG/JPG
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        setPendingSigUrl(String(reader.result));
+                        setShowSigModal(false);
+                        setTool('signature');
+                      };
+                      reader.readAsDataURL(f);
+                    }}
+                  />
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const c = sigCanvasRef.current;
+                  if (!c) return;
+                  setPendingSigUrl(c.toDataURL('image/png'));
+                  setShowSigModal(false);
+                  setTool('signature');
+                }}
+                className="px-4 py-1.5 rounded bg-[#0F172A] text-white font-semibold"
+              >
+                Use Signature
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
