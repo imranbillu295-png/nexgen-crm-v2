@@ -306,8 +306,8 @@ ${JSON.stringify(acroFields)}
 CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 1. Read EVERY page of the PDF from Page 1 to the final page (Personal Details, Address, Emergency Contact, Passport/Visa, Education History, English/IELTS/PTE, Course/Intake Selection, OSHC, Agent Details, Declaration).
 2. Every AcroForm field includes its "name", "tooltip" (if any), and exact location on the page ("page", "xPct" from left, "yPct" from top). Even if a field name is generic like "Text1" or "undefined_2", look at that exact (page, xPct, yPct) position on the PDF visually to see what label is next to it!
-3. MANDATORY: Map EVERY value from User-Provided Extra Details (such as Email, Contact/Phone, Address, Street, Suburb, State, Course, etc.), Supporting Docs, and Student Profile into "acroValues" AND "mappedFields". NEVER put a field in "missingFields" if the user already gave it in Extra Details!
-4. Do NOT output "placements" since this is an interactive AcroForm PDF.
+3. MANDATORY: Map EVERY value from User-Provided Extra Details (such as Email, Contact/Phone, Address, Street, Suburb, State, Course, etc.), Supporting Docs, Student Profile, Agency Defaults, Signature, and Date into "acroValues" AND "mappedFields". NEVER put a field in "missingFields" if the user already gave it!
+4. HYBRID PDF RULE (VERY IMPORTANT): Many PDFs only have a few interactive AcroForm fields (e.g. ${acroFields.length} fields) while other lines/checkboxes on the form are FLAT underlines with NO AcroForm field. For EVERY field you put in "mappedFields" that does NOT correspond to one of the detected AcroForm fields above, you MUST ALSO output an entry in "placements" ({ "page": 1, "xPct": 28, "yPct": 22, "value": "Text or X" }) so we stamp it directly onto the PDF!
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
     : `Note: This PDF is a FLAT (non-interactive) form with NO AcroForm fields.
 1. Read EVERY page of the PDF from Page 1 to the final page carefully.
@@ -324,7 +324,7 @@ Return STRICT JSON only (no markdown fences):
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
-  ${acroFields.length === 0 ? `"placements": [{ "page": 1, "xPct": 28, "yPct": 22, "value": "Text" }],` : ''}
+  "placements": [{ "page": 1, "xPct": 28, "yPct": 22, "value": "Text" }],
   "mappedFields": [
     { "label": "Human-readable form field label", "value": "Filled value" }
   ],
@@ -530,7 +530,8 @@ Return STRICT JSON only (no markdown fences):
           try {
             if (targetField instanceof PDFTextField) {
               const maxLen = targetField.getMaxLength();
-              const textVal = maxLen ? String(rawVal).slice(0, maxLen) : String(rawVal);
+              const safeVal = toWinAnsiSafe(String(rawVal));
+              const textVal = maxLen ? safeVal.slice(0, maxLen) : safeVal;
               targetField.setText(textVal);
               filledAcroCount++;
             } else if (targetField instanceof PDFCheckBox) {
@@ -578,8 +579,8 @@ Return STRICT JSON only (no markdown fences):
         }
       }
 
-      // If flat PDF (or 0 AcroForm fields filled), draw text directly onto the PDF pages
-      if (filledAcroCount === 0 && Array.isArray(parsed.placements) && parsed.placements.length > 0) {
+      // Stamp any flat/non-AcroForm placements directly onto the PDF pages (works for both flat and hybrid PDFs)
+      if (Array.isArray(parsed.placements) && parsed.placements.length > 0) {
         const pages = pdfDoc.getPages();
         for (const p of parsed.placements) {
           if (!p.value) continue;
