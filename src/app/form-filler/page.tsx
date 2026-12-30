@@ -26,6 +26,10 @@ export default function FormFillerPage() {
   const [emptyForm, setEmptyForm] = useState<File | null>(null);
   const [supportingDocs, setSupportingDocs] = useState<File[]>([]);
   const [extraDetails, setExtraDetails] = useState('');
+  const [agencyName, setAgencyName] = useState('Nexgen Education & Migration Consultants');
+  const [agencyEmail, setAgencyEmail] = useState('admissions@nexgenconsultants.com.au');
+  const [agencyPhone, setAgencyPhone] = useState('0416480501');
+  const [useStudentNameAsSignature, setUseStudentNameAsSignature] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +75,10 @@ export default function FormFillerPage() {
       fd.append('emptyForm', emptyForm);
       if (studentId) fd.append('studentId', studentId);
       if (extraDetails.trim()) fd.append('extraDetails', extraDetails);
+      fd.append('agencyName', agencyName);
+      fd.append('agencyEmail', agencyEmail);
+      fd.append('agencyPhone', agencyPhone);
+      fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
       supportingDocs.forEach((doc) => fd.append('supportingDocs', doc));
 
       const res = await fetch('/api/form-filler', { method: 'POST', body: fd });
@@ -129,6 +137,10 @@ export default function FormFillerPage() {
       fd.append('emptyForm', emptyForm);
       if (studentId) fd.append('studentId', studentId);
       if (combinedExtra) fd.append('extraDetails', combinedExtra);
+      fd.append('agencyName', agencyName);
+      fd.append('agencyEmail', agencyEmail);
+      fd.append('agencyPhone', agencyPhone);
+      fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
       [...supportingDocs, ...missingDocs].slice(0, 4).forEach((doc) => fd.append('supportingDocs', doc));
 
       const res = await fetch('/api/form-filler', { method: 'POST', body: fd });
@@ -279,6 +291,50 @@ export default function FormFillerPage() {
                 onChange={(e) => setExtraDetails(e.target.value)}
                 className="w-full border border-[#DDDBDA] rounded p-2"
               />
+            </div>
+          </div>
+
+          {/* Always-On Agency & Signature Auto-Fill Defaults */}
+          <div className="p-3 bg-[#FFFBEB]/60 border border-[#D4A843]/50 rounded-lg space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#92400E] text-xs">
+                Always Auto-Fill Agency &amp; Signature Defaults
+              </span>
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F172A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useStudentNameAsSignature}
+                  onChange={(e) => setUseStudentNameAsSignature(e.target.checked)}
+                  className="rounded border-[#DDDBDA]"
+                />
+                Use Student Name in Signature Fields
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Agency Name</label>
+                <input
+                  value={agencyName}
+                  onChange={(e) => setAgencyName(e.target.value)}
+                  className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Agency / Default Email</label>
+                <input
+                  value={agencyEmail}
+                  onChange={(e) => setAgencyEmail(e.target.value)}
+                  className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Agency / Default Contact No</label>
+                <input
+                  value={agencyPhone}
+                  onChange={(e) => setAgencyPhone(e.target.value)}
+                  className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white text-xs"
+                />
+              </div>
             </div>
           </div>
 

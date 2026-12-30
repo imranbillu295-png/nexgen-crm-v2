@@ -84,6 +84,16 @@ export async function POST(req: NextRequest) {
 
     const studentId = String(formData.get('studentId') || '').trim();
     const extraDetails = String(formData.get('extraDetails') || '').trim();
+    const agencyName =
+      String(formData.get('agencyName') || '').trim() ||
+      'Nexgen Education & Migration Consultants';
+    const agencyEmail =
+      String(formData.get('agencyEmail') || '').trim() ||
+      'admissions@nexgenconsultants.com.au';
+    const agencyPhone =
+      String(formData.get('agencyPhone') || '').trim() || '0416480501';
+    const useStudentNameAsSignature =
+      String(formData.get('useStudentNameAsSignature') ?? 'true') !== 'false';
     const supportingDocs = formData
       .getAll('supportingDocs')
       .filter((f): f is File => f instanceof File)
@@ -259,6 +269,17 @@ ${supportingDocs.length > 0 ? `The remaining ${supportingDocs.length} attachment
 
 HIGHEST PRIORITY — USER-PROVIDED EXTRA DETAILS (MUST USE ALL OF THESE TO FILL THE FORM):
 ${extraDetails || 'None'}
+
+ALWAYS-ON AGENCY & DEFAULT AUTO-FILL DETAILS (MUST USE FOR AGENT/AGENCY/COUNSELLOR SECTIONS & CONTACT DEFAULTS):
+- Agency / Education Agent Name: ${agencyName}
+- Agency / Admissions Email: ${agencyEmail} (Use for Agency Email / Agent Email / Counsellor Email, and also as fallback if Student Email is not provided in Student Profile/Docs)
+- Agency / Contact Phone: ${agencyPhone} (Use for Agency Phone / Agent Contact No, and also as fallback if Student Phone is not provided in Student Profile/Docs)
+- Address Rule: Use Student's Street Address / City / State / Postcode from CRM Student Profile, Supporting Docs, or Extra Details whenever Address is required.
+- Signature Rule: ${
+        useStudentNameAsSignature
+          ? "For ANY Student Signature / Applicant Signature / Declaration Signature field, ALWAYS fill the Student's Full Name (e.g. First Name + Last Name from CRM Profile or Supporting Docs). Do NOT put Signature in missingFields when the student's name is known."
+          : 'Leave signature fields blank if no signature is provided.'
+      }
 
 CRM Student Profile:
 ${studentProfile ? JSON.stringify(studentProfile, null, 2) : 'None selected'}
