@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { DOCUMENT_CATEGORIES } from '@/lib/crmOptions';
 import {
   UploadCloud,
   CheckCircle2,
@@ -27,16 +28,6 @@ interface PortalInfo {
     documents?: UploadedDocItem[];
   };
 }
-
-const CATEGORIES = [
-  { value: 'PASSPORT', label: 'Passport' },
-  { value: 'COE', label: 'CoE (Confirmation of Enrolment)' },
-  { value: 'TRANSCRIPT', label: 'Academic Transcript / Marksheet' },
-  { value: 'VISA', label: 'Visa Grant / Notice' },
-  { value: 'ENGLISH', label: 'IELTS / PTE / English Test' },
-  { value: 'FINANCIAL', label: 'Financial / Bank Document' },
-  { value: 'OTHER', label: 'Other Document' },
-];
 
 export default function ClientUploadPortalPage() {
   const params = useParams<{ token: string }>();
@@ -198,7 +189,7 @@ export default function ClientUploadPortalPage() {
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full border border-[#DDDBDA] rounded-lg px-3 py-2.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#C59326]/40 disabled:bg-slate-100 disabled:cursor-not-allowed"
                   >
-                    {CATEGORIES.map((c) => (
+                    {DOCUMENT_CATEGORIES.map((c) => (
                       <option key={c.value} value={c.value}>
                         {c.label}
                       </option>

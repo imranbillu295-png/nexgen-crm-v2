@@ -410,3 +410,19 @@ export const AUTHORITY_PRESETS: Record<
   },
 };
 
+export const DOCUMENT_CATEGORIES = [
+  { value: 'PASSPORT', label: 'Passport' },
+  { value: '10TH', label: '10th Certificate / Marksheet' },
+  { value: '12TH', label: '12th Certificate / Marksheet' },
+  { value: 'BACHELORS', label: 'Bachelors Degree / Transcript' },
+  { value: 'MASTERS', label: 'Masters Degree / Transcript' },
+  { value: 'TRANSCRIPT', label: 'Academic Transcript' },
+  { value: 'COE', label: 'CoE (Confirmation of Enrolment)' },
+  { value: 'APPLICATION_FORM', label: 'Application Form' },
+  { value: 'ART', label: 'ART' },
+  { value: 'VISA', label: 'Visa Grant / Notice' },
+  { value: 'ENGLISH', label: 'IELTS / PTE / English Test' },
+  { value: 'FINANCIAL', label: 'Financial / Bank Document' },
+  { value: 'OTHER', label: 'Other Document' },
+] as const;
+

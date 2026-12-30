@@ -5,6 +5,7 @@ import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { QuickContactActions } from '@/components/QuickContactActions';
+import { DOCUMENT_CATEGORIES } from '@/lib/crmOptions';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus, UploadCloud, Loader2 } from 'lucide-react';
@@ -629,13 +630,11 @@ export default function StudentWorkspacePage() {
                     onChange={(e) => setDocCategory(e.target.value)}
                     className="sm:col-span-4 border border-[#DDDBDA] rounded p-1.5 bg-white disabled:bg-slate-100"
                   >
-                    <option value="PASSPORT">Passport</option>
-                    <option value="COE">CoE</option>
-                    <option value="TRANSCRIPT">Transcript</option>
-                    <option value="VISA">Visa Grant / Notice</option>
-                    <option value="ENGLISH">IELTS / PTE</option>
-                    <option value="FINANCIAL">Financial Docs</option>
-                    <option value="OTHER">Other</option>
+                    {DOCUMENT_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                   <input
                     ref={docInputRef}
