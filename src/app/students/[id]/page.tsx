@@ -5,9 +5,9 @@ import { SalesPath } from '@/components/SalesPath';
 import { NotesStreamEditor } from '@/components/NotesStreamEditor';
 import { AiDocAutoFill } from '@/components/AiDocAutoFill';
 import { QuickContactActions } from '@/components/QuickContactActions';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus } from 'lucide-react';
+import { FileText, Link2, CheckSquare, GraduationCap, Send, ExternalLink, Pencil, Check, X, Plus, UploadCloud, Loader2 } from 'lucide-react';
 
 interface StudentDetail {
   id: string;
@@ -59,6 +59,12 @@ export default function StudentWorkspacePage() {
   const [sendingReply, setSendingReply] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [docCategory, setDocCategory] = useState('PASSPORT');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docUploadError, setDocUploadError] = useState('');
+  const [docUploadSuccess, setDocUploadSuccess] = useState('');
+  const docInputRef = useRef<HTMLInputElement | null>(null);
   const [showAddApp, setShowAddApp] = useState(false);
   const [savingApp, setSavingApp] = useState(false);
   const [appForm, setAppForm] = useState({
@@ -369,7 +375,6 @@ export default function StudentWorkspacePage() {
                         ...(d.currentVisa ? { currentVisa: d.currentVisa } : {}),
                         ...(d.visaGrantDate ? { visaGrantDate: d.visaGrantDate } : {}),
                         ...(d.visaExpiry ? { visaExpiry: d.visaExpiry } : {}),
-                        ...(d.abnNumber ? { abnNumber: d.abnNumber } : {}),
                         ...(d.usiNumber ? { usiNumber: d.usiNumber } : {}),
                         ...(d.collegeProvider ? { collegeProvider: d.collegeProvider } : {}),
                         ...(d.courseName ? { courseName: d.courseName } : {}),
@@ -395,10 +400,7 @@ export default function StudentWorkspacePage() {
                     <div><label className="text-[10px] text-slate-500 block">Visa Expiry</label><input type="date" value={profileForm.visaExpiry} onChange={(e) => setProfileForm({ ...profileForm, visaExpiry: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
                   </div>
                   <div><label className="text-[10px] text-slate-500 block">Visa Granted Date</label><input type="date" value={profileForm.visaGrantDate} onChange={(e) => setProfileForm({ ...profileForm, visaGrantDate: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div><label className="text-[10px] text-slate-500 block">ABN Number</label><input value={profileForm.abnNumber} onChange={(e) => setProfileForm({ ...profileForm, abnNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
-                    <div><label className="text-[10px] text-slate-500 block">USI Number</label><input value={profileForm.usiNumber} onChange={(e) => setProfileForm({ ...profileForm, usiNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
-                  </div>
+                  <div><label className="text-[10px] text-slate-500 block">USI Number</label><input value={profileForm.usiNumber} onChange={(e) => setProfileForm({ ...profileForm, usiNumber: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
                   <div><label className="text-[10px] text-slate-500 block">College / Provider</label><input value={profileForm.collegeProvider} onChange={(e) => setProfileForm({ ...profileForm, collegeProvider: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
                   <div><label className="text-[10px] text-slate-500 block">Course Name</label><input value={profileForm.courseName} onChange={(e) => setProfileForm({ ...profileForm, courseName: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
                   <div><label className="text-[10px] text-slate-500 block">Google Drive Link</label><input value={profileForm.driveLink} onChange={(e) => setProfileForm({ ...profileForm, driveLink: e.target.value })} className="w-full border border-[#DDDBDA] rounded p-1.5" /></div>
@@ -422,7 +424,7 @@ export default function StudentWorkspacePage() {
                   <div><span className="text-slate-400">Passport #:</span> <span className="font-semibold">{student.passportNumber || '--'}</span></div>
                   <div><span className="text-slate-400">Passport Expiry:</span> <span className="font-semibold">{student.passportExpiry || '--'}</span></div>
                   <div><span className="text-slate-400">Visa Expiry:</span> <span className="font-semibold">{student.visaExpiry || '--'}</span></div>
-                  <div><span className="text-slate-400">ABN / USI:</span> <span className="font-semibold">{student.abnNumber || '--'} / {student.usiNumber || '--'}</span></div>
+                  <div><span className="text-slate-400">USI Number:</span> <span className="font-semibold">{student.usiNumber || '--'}</span></div>
                   <div><span className="text-slate-400">Counsellor:</span> <span className="font-semibold">{student.counsellor?.name || '--'}</span></div>
                   {student.driveLink && (
                     <div>
@@ -577,6 +579,99 @@ export default function StudentWorkspacePage() {
                   </a>
                 </div>
               )}
+
+              {/* Direct Staff Upload Box */}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (uploadingDoc || !docFile) return;
+                  setUploadingDoc(true);
+                  setDocUploadError('');
+                  setDocUploadSuccess('');
+                  try {
+                    const fd = new FormData();
+                    fd.append('file', docFile);
+                    fd.append('category', docCategory);
+                    const res = await fetch(`/api/students/${params.id}/documents`, {
+                      method: 'POST',
+                      body: fd,
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                      throw new Error(data.error || 'Upload failed. Please try again.');
+                    }
+                    setDocUploadSuccess(`"${docFile.name}" uploaded successfully.`);
+                    setDocFile(null);
+                    if (docInputRef.current) docInputRef.current.value = '';
+                    await load();
+                  } catch (err) {
+                    setDocUploadError(err instanceof Error ? err.message : 'Upload failed.');
+                  } finally {
+                    setUploadingDoc(false);
+                  }
+                }}
+                className="p-3 bg-[#F8FAFC] border border-[#DDDBDA] rounded-lg space-y-2 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                    <UploadCloud className="w-3.5 h-3.5 text-[#C59326]" /> Upload Document Directly
+                  </span>
+                  {uploadingDoc && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A67919]">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Uploading... Please wait
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <select
+                    value={docCategory}
+                    disabled={uploadingDoc}
+                    onChange={(e) => setDocCategory(e.target.value)}
+                    className="sm:col-span-4 border border-[#DDDBDA] rounded p-1.5 bg-white disabled:bg-slate-100"
+                  >
+                    <option value="PASSPORT">Passport</option>
+                    <option value="COE">CoE</option>
+                    <option value="TRANSCRIPT">Transcript</option>
+                    <option value="VISA">Visa Grant / Notice</option>
+                    <option value="ENGLISH">IELTS / PTE</option>
+                    <option value="FINANCIAL">Financial Docs</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                  <input
+                    ref={docInputRef}
+                    type="file"
+                    disabled={uploadingDoc}
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                    onChange={(e) => {
+                      setDocUploadError('');
+                      setDocUploadSuccess('');
+                      setDocFile(e.target.files?.[0] || null);
+                    }}
+                    className="sm:col-span-5 text-[11px] border border-[#DDDBDA] rounded p-1 bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
+                  />
+                  <button
+                    type="submit"
+                    disabled={uploadingDoc || !docFile}
+                    className="sm:col-span-3 bg-[#C59326] hover:bg-[#A67919] disabled:bg-slate-300 text-white font-semibold py-1.5 px-3 rounded inline-flex items-center justify-center gap-1 transition cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {uploadingDoc ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="w-3.5 h-3.5" /> Upload
+                      </>
+                    )}
+                  </button>
+                </div>
+                {docUploadError && (
+                  <div className="text-[11px] text-red-600 font-medium">{docUploadError}</div>
+                )}
+                {docUploadSuccess && (
+                  <div className="text-[11px] text-emerald-700 font-medium">{docUploadSuccess}</div>
+                )}
+              </form>
               <div className="space-y-2">
                 {student.documents.map((d) => (
                   <div key={d.id} className="flex items-center justify-between p-2 border border-[#F3F3F3] rounded text-xs">
