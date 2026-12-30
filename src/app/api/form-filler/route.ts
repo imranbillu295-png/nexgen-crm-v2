@@ -369,7 +369,7 @@ Return STRICT JSON only (no markdown fences):
     const client = new Anthropic({ apiKey });
     const msg = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 4096,
+      max_tokens: 6144,
       messages: [{ role: 'user', content: contentBlocks }],
     });
 
@@ -617,8 +617,9 @@ Return STRICT JSON only (no markdown fences):
         }
         try {
           form.updateFieldAppearances(font);
+          form.flatten();
         } catch {
-          // Ignore appearance update errors on custom/complex widgets
+          // Ignore appearance/flatten errors on custom/complex widgets
         }
       }
 
