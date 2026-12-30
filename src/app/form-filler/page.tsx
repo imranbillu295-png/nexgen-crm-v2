@@ -29,6 +29,13 @@ export default function FormFillerPage() {
   const [agencyName, setAgencyName] = useState('Nexgen Education & Migration Consultants');
   const [agencyEmail, setAgencyEmail] = useState('admissions@nexgenconsultants.com.au');
   const [agencyPhone, setAgencyPhone] = useState('0416480501');
+  const [declarationDate, setDeclarationDate] = useState(() => {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  });
   const [useStudentNameAsSignature, setUseStudentNameAsSignature] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +85,7 @@ export default function FormFillerPage() {
       fd.append('agencyName', agencyName);
       fd.append('agencyEmail', agencyEmail);
       fd.append('agencyPhone', agencyPhone);
+      fd.append('declarationDate', declarationDate);
       fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
       supportingDocs.forEach((doc) => fd.append('supportingDocs', doc));
 
@@ -140,6 +148,7 @@ export default function FormFillerPage() {
       fd.append('agencyName', agencyName);
       fd.append('agencyEmail', agencyEmail);
       fd.append('agencyPhone', agencyPhone);
+      fd.append('declarationDate', declarationDate);
       fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
       [...supportingDocs, ...missingDocs].slice(0, 4).forEach((doc) => fd.append('supportingDocs', doc));
 
@@ -310,7 +319,7 @@ export default function FormFillerPage() {
                 Use Student Name in Signature Fields
               </label>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
                 <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Agency Name</label>
                 <input
@@ -332,6 +341,14 @@ export default function FormFillerPage() {
                 <input
                   value={agencyPhone}
                   onChange={(e) => setAgencyPhone(e.target.value)}
+                  className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Today&apos;s / Declaration Date</label>
+                <input
+                  value={declarationDate}
+                  onChange={(e) => setDeclarationDate(e.target.value)}
                   className="w-full border border-[#DDDBDA] rounded p-1.5 bg-white text-xs"
                 />
               </div>

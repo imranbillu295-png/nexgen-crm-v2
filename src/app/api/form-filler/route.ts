@@ -92,6 +92,10 @@ export async function POST(req: NextRequest) {
       'admissions@nexgenconsultants.com.au';
     const agencyPhone =
       String(formData.get('agencyPhone') || '').trim() || '0416480501';
+    const now = new Date();
+    const fallbackDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    const declarationDate =
+      String(formData.get('declarationDate') || '').trim() || fallbackDate;
     const useStudentNameAsSignature =
       String(formData.get('useStudentNameAsSignature') ?? 'true') !== 'false';
     const supportingDocs = formData
@@ -275,6 +279,7 @@ ALWAYS-ON AGENCY & DEFAULT AUTO-FILL DETAILS (MUST USE FOR AGENT/AGENCY/COUNSELL
 - Agency / Admissions Email: ${agencyEmail} (Use for Agency Email / Agent Email / Counsellor Email, and also as fallback if Student Email is not provided in Student Profile/Docs)
 - Agency / Contact Phone: ${agencyPhone} (Use for Agency Phone / Agent Contact No, and also as fallback if Student Phone is not provided in Student Profile/Docs)
 - Address Rule: Use Student's Street Address / City / State / Postcode from CRM Student Profile, Supporting Docs, or Extra Details whenever Address is required.
+- Date Rule: For ANY Today's Date / Declaration Date / Signature Date / Submission Date field (not DOB, Passport Expiry, Visa Expiry, or Course Start/End Date), ALWAYS auto-fill "${declarationDate}". Do NOT put Declaration/Signature Date in missingFields.
 - Signature Rule: ${
         useStudentNameAsSignature
           ? "For ANY Student Signature / Applicant Signature / Declaration Signature field, ALWAYS fill the Student's Full Name (e.g. First Name + Last Name from CRM Profile or Supporting Docs). Do NOT put Signature in missingFields when the student's name is known."
