@@ -281,6 +281,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const compactAnchors = textAnchors
+      .slice(0, 180)
+      .map((a) => `P${a.page} (${a.xPct}->${a.endXPct}, y${a.yPct}) "${a.text}"`)
+      .join('\n');
+
     contentBlocks.push({
       type: 'text',
       text: `You are an expert Australian Education & Migration CRM Form Auto-Filler.
@@ -317,9 +322,9 @@ CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 4. HYBRID PDF RULE (VERY IMPORTANT): Many PDFs only have a few interactive AcroForm fields (e.g. ${acroFields.length} fields) while other lines/checkboxes on the form are FLAT underlines with NO AcroForm field. For EVERY field you put in "mappedFields" that does NOT correspond to one of the detected AcroForm fields above, you MUST ALSO output an entry in "placements" ({ "page": 1, "xPct": 28, "yPct": 22, "value": "Text or X" }) so we stamp it directly onto the PDF!
 ${
   textAnchors.length > 0
-    ? `EXACT PDF LABEL COORDINATES (extracted from PDF text layer — USE THESE FOR EXACT xPct/yPct ALIGNMENT!):
-${JSON.stringify(textAnchors)}
-ALIGNMENT RULE: For any flat underline next to a label in the list above, set "yPct" to that label's exact "yPct" (same baseline!) and "xPct" to its "endXPct" + 1.5. Do NOT guess coordinates when the label is in this list!`
+    ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
+${compactAnchors}
+ALIGNMENT RULE: For any flat underline next to a label above, set "yPct" to that label's exact "y" and "xPct" to its endXPct + 1.5.`
     : ''
 }
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
@@ -333,9 +338,9 @@ ALIGNMENT RULE: For any flat underline next to a label in the list above, set "y
 3. ALSO list each filled field in "mappedFields" so the user can review/edit them, and list truly blank required fields in "missingFields".
 ${
   textAnchors.length > 0
-    ? `EXACT PDF LABEL COORDINATES (extracted from PDF text layer — USE THESE FOR EXACT xPct/yPct ALIGNMENT!):
-${JSON.stringify(textAnchors)}
-ALIGNMENT RULE: For any underline next to a label in the list above, set "yPct" to that label's exact "yPct" (same baseline!) and "xPct" to its "endXPct" + 1.5. Do NOT guess coordinates when the label is in this list!`
+    ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
+${compactAnchors}
+ALIGNMENT RULE: For any underline next to a label above, set "yPct" to that label's exact "y" and "xPct" to its endXPct + 1.5.`
     : ''
 }
 4. Do NOT leave "placements" empty — every filled field MUST have a placement so it appears on the PDF!`
@@ -356,7 +361,7 @@ Return STRICT JSON only (no markdown fences):
     const client = new Anthropic({ apiKey });
     const msg = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 8192,
+      max_tokens: 4096,
       messages: [{ role: 'user', content: contentBlocks }],
     });
 

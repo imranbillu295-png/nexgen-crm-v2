@@ -3,7 +3,7 @@
 import { LightningShell } from '@/components/LightningShell';
 import { InteractivePdfEditor, PdfPlacement } from '@/components/InteractivePdfEditor';
 import { useEffect, useMemo, useState } from 'react';
-import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X, ExternalLink, RefreshCw } from 'lucide-react';
+import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X, ExternalLink, RefreshCw, Search } from 'lucide-react';
 
 interface StudentOption {
   id: string;
@@ -24,6 +24,8 @@ interface MappedField {
 export default function FormFillerPage() {
   const [students, setStudents] = useState<StudentOption[]>([]);
   const [studentId, setStudentId] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [showStudentDropdown, setShowStudentDropdown] = useState(false);
   const [emptyForm, setEmptyForm] = useState<File | null>(null);
   const [supportingDocs, setSupportingDocs] = useState<File[]>([]);
   const [extraDetails, setExtraDetails] = useState('');
@@ -99,6 +101,8 @@ export default function FormFillerPage() {
     setPlacements([]);
     setFilledPdfBase64(null);
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 58000);
     try {
       const fd = new FormData();
       fd.append('emptyForm', emptyForm);
@@ -111,26 +115,41 @@ export default function FormFillerPage() {
       fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
       supportingDocs.forEach((doc) => fd.append('supportingDocs', doc));
 
-      const res = await fetch('/api/form-filler', { method: 'POST', body: fd });
-      const data = await res.json();
+      const res = await fetch('/api/form-filler', {
+        method: 'POST',
+        body: fd,
+        signal: controller.signal,
+      });
+      const raw = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = { error: res.ok ? 'Invalid response from server.' : `Server timeout or error (${res.status}). Please try again.` };
+      }
       if (!res.ok) {
-        setError(data.error || 'Failed to auto-fill form');
+        setError(String(data.error || 'Failed to auto-fill form'));
         return;
       }
 
-      setFormTitle(data.formTitle || emptyForm.name);
-      setAcroInfo({ total: data.acroFieldCount || 0, filled: data.filledAcroCount || 0 });
-      setMappedFields(data.mappedFields || []);
-      setMissingFields(data.missingFields || []);
+      setFormTitle(String(data.formTitle || emptyForm.name));
+      setAcroInfo({ total: Number(data.acroFieldCount || 0), filled: Number(data.filledAcroCount || 0) });
+      setMappedFields((data.mappedFields as MappedField[]) || []);
+      setMissingFields((data.missingFields as string[]) || []);
       setMissingValues({});
       setMissingDocs([]);
-      setBasePdfBase64(data.basePdfBase64 || null);
-      setPlacements(data.placements || []);
-      setFilledPdfBase64(data.filledPdfBase64 || null);
-      setOutputFileName(data.fileName || 'filled-form.pdf');
-    } catch {
-      setError('Network error while auto-filling form.');
+      setBasePdfBase64((data.basePdfBase64 as string) || null);
+      setPlacements((data.placements as PdfPlacement[]) || []);
+      setFilledPdfBase64((data.filledPdfBase64 as string) || null);
+      setOutputFileName(String(data.fileName || 'filled-form.pdf'));
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Auto-fill took too long (timeout). Please try with fewer supporting docs or open in PDF Editor directly.');
+      } else {
+        setError('Network error while auto-filling form.');
+      }
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   };
@@ -301,22 +320,80 @@ export default function FormFillerPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative">
               <label className="font-bold text-[#0F172A] block mb-1.5">
-                3. Select CRM Student (Auto-loads full profile)
+                3. Select CRM Student (Search by Name, Code, Phone or Email)
               </label>
-              <select
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                className="w-full border border-[#DDDBDA] rounded p-2.5 bg-white"
-              >
-                <option value="">-- Optional: Select Student from CRM --</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.firstName} {s.lastName} ({s.studentCode}) — {s.phone}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Type student name, code, phone or email..."
+                  value={studentSearch}
+                  onFocus={() => setShowStudentDropdown(true)}
+                  onChange={(e) => {
+                    setStudentSearch(e.target.value);
+                    setShowStudentDropdown(true);
+                    if (!e.target.value.trim()) setStudentId('');
+                  }}
+                  className="w-full border border-[#DDDBDA] rounded pl-8 pr-8 py-2.5 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#C59326]/40"
+                />
+                {(studentId || studentSearch) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudentId('');
+                      setStudentSearch('');
+                      setShowStudentDropdown(false);
+                    }}
+                    title="Clear selected student"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {showStudentDropdown && (
+                <div className="absolute z-40 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#DDDBDA] rounded-lg shadow-xl divide-y divide-slate-100">
+                  {students
+                    .filter((s) => {
+                      const q = studentSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      const hay = `${s.firstName} ${s.lastName} ${s.studentCode} ${s.phone} ${s.email || ''}`.toLowerCase();
+                      return hay.includes(q);
+                    })
+                    .slice(0, 30)
+                    .map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          setStudentId(s.id);
+                          setStudentSearch(`${s.firstName} ${s.lastName} (${s.studentCode}) — ${s.phone}`);
+                          setShowStudentDropdown(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 text-xs hover:bg-[#FFFBEB] flex items-center justify-between gap-2 ${
+                          studentId === s.id ? 'bg-[#FFFBEB] font-bold text-[#92400E]' : 'text-[#0F172A]'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {s.firstName} {s.lastName}{' '}
+                          <span className="font-mono text-[#A67919]">({s.studentCode})</span>
+                        </span>
+                        <span className="text-[11px] text-slate-500 shrink-0">{s.phone}</span>
+                      </button>
+                    ))}
+                  {students.filter((s) => {
+                    const q = studentSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${s.firstName} ${s.lastName} ${s.studentCode} ${s.phone} ${s.email || ''}`
+                      .toLowerCase()
+                      .includes(q);
+                  }).length === 0 && (
+                    <div className="px-3 py-2.5 text-xs text-slate-400">No matching student found.</div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
