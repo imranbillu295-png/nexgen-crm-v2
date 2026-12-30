@@ -14,6 +14,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/rbac';
 import { uploadBufferToStorage } from '@/lib/storage';
+import { extractPdfTextAnchors, PdfTextAnchor } from '@/lib/pdfTextAnchors';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -169,6 +170,7 @@ export async function POST(req: NextRequest) {
       emptyForm.type === 'application/pdf' || emptyForm.name.toLowerCase().endsWith('.pdf');
 
     let pdfDoc: PDFDocument | null = null;
+    let textAnchors: PdfTextAnchor[] = [];
     let acroFields: Array<{
       name: string;
       type: string;
@@ -181,6 +183,11 @@ export async function POST(req: NextRequest) {
 
     if (isEmptyPdf) {
       pdfDoc = await PDFDocument.load(emptyBuffer, { ignoreEncryption: true });
+      try {
+        textAnchors = extractPdfTextAnchors(pdfDoc);
+      } catch {
+        textAnchors = [];
+      }
       const form = pdfDoc.getForm();
       const pages = pdfDoc.getPages();
       acroFields = form.getFields().map((field) => {
@@ -308,6 +315,13 @@ CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 2. Every AcroForm field includes its "name", "tooltip" (if any), and exact location on the page ("page", "xPct" from left, "yPct" from top). Even if a field name is generic like "Text1" or "undefined_2", look at that exact (page, xPct, yPct) position on the PDF visually to see what label is next to it!
 3. MANDATORY: Map EVERY value from User-Provided Extra Details (such as Email, Contact/Phone, Address, Street, Suburb, State, Course, etc.), Supporting Docs, Student Profile, Agency Defaults, Signature, and Date into "acroValues" AND "mappedFields". NEVER put a field in "missingFields" if the user already gave it!
 4. HYBRID PDF RULE (VERY IMPORTANT): Many PDFs only have a few interactive AcroForm fields (e.g. ${acroFields.length} fields) while other lines/checkboxes on the form are FLAT underlines with NO AcroForm field. For EVERY field you put in "mappedFields" that does NOT correspond to one of the detected AcroForm fields above, you MUST ALSO output an entry in "placements" ({ "page": 1, "xPct": 28, "yPct": 22, "value": "Text or X" }) so we stamp it directly onto the PDF!
+${
+  textAnchors.length > 0
+    ? `EXACT PDF LABEL COORDINATES (extracted from PDF text layer — USE THESE FOR EXACT xPct/yPct ALIGNMENT!):
+${JSON.stringify(textAnchors)}
+ALIGNMENT RULE: For any flat underline next to a label in the list above, set "yPct" to that label's exact "yPct" (same baseline!) and "xPct" to its "endXPct" + 1.5. Do NOT guess coordinates when the label is in this list!`
+    : ''
+}
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
     : `Note: This PDF is a FLAT (non-interactive) form with NO AcroForm fields.
 1. Read EVERY page of the PDF from Page 1 to the final page carefully.
@@ -317,6 +331,13 @@ CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
    - "yPct": 0-100 from TOP edge, sitting neatly on the underline (just above the line)
    - "value": text to stamp (for checkboxes like Mr., Male, Yes/No, Course, Checklist, use "X")
 3. ALSO list each filled field in "mappedFields" so the user can review/edit them, and list truly blank required fields in "missingFields".
+${
+  textAnchors.length > 0
+    ? `EXACT PDF LABEL COORDINATES (extracted from PDF text layer — USE THESE FOR EXACT xPct/yPct ALIGNMENT!):
+${JSON.stringify(textAnchors)}
+ALIGNMENT RULE: For any underline next to a label in the list above, set "yPct" to that label's exact "yPct" (same baseline!) and "xPct" to its "endXPct" + 1.5. Do NOT guess coordinates when the label is in this list!`
+    : ''
+}
 4. Do NOT leave "placements" empty — every filled field MUST have a placement so it appears on the PDF!`
 }
 
