@@ -1,7 +1,7 @@
 'use client';
 
 import { signIn } from 'next-auth/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   ShieldCheck,
@@ -29,7 +29,14 @@ const DEMO_ACCOUNTS = [
   { label: 'GURGIRAT', role: 'VISA_OFFICER', email: 'gurgirat@nexgenconsultants.com.au', branch: 'MELBOURNE' },
 ];
 
+const QUICK_EMAILS = [
+  { label: 'Admin', email: 'admin@nexgenconsultants.com.au' },
+  { label: 'Komal', email: 'komal@nexgenconsultants.com.au' },
+  { label: 'Ali', email: 'ali@nexgenconsultants.com.au' },
+];
+
 export function LoginView() {
+  const passwordRef = useRef<HTMLInputElement | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -186,9 +193,34 @@ export function LoginView() {
             className="space-y-5"
           >
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Work Email
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Work Email
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {QUICK_EMAILS.map((q) => {
+                    const active = email.trim().toLowerCase() === q.email;
+                    return (
+                      <button
+                        key={q.email}
+                        type="button"
+                        onClick={() => {
+                          setEmail(q.email);
+                          setError('');
+                          passwordRef.current?.focus();
+                        }}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                          active
+                            ? 'bg-[#0F172A] text-[#FCD34D] border-[#C59326]'
+                            : 'bg-slate-100 hover:bg-[#FFFBEB] text-slate-700 border-slate-200 hover:border-[#D4A843]'
+                        }`}
+                      >
+                        {q.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -210,6 +242,7 @@ export function LoginView() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  ref={passwordRef}
                   type={showPassword ? 'text' : 'password'}
                   required
                   data-nocaps="true"
