@@ -390,6 +390,15 @@ Return STRICT JSON only (no markdown fences):
 
     let filledAcroCount = 0;
     let filledPdfBase64: string | null = null;
+    let basePdfBase64: string | null = null;
+    const normalizedPlacements: Array<{
+      id: string;
+      page: number;
+      xPct: number;
+      yPct: number;
+      value: string;
+      fontSize: number;
+    }> = [];
 
     if (pdfDoc) {
       const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -600,19 +609,33 @@ Return STRICT JSON only (no markdown fences):
         }
       }
 
+      // Save AcroForm-filled base PDF (before flat placements) for the Interactive Visual Editor
+      const baseBytes = await pdfDoc.save();
+      basePdfBase64 = Buffer.from(baseBytes).toString('base64');
+
       // Stamp any flat/non-AcroForm placements directly onto the PDF pages (works for both flat and hybrid PDFs)
       if (Array.isArray(parsed.placements) && parsed.placements.length > 0) {
         const pages = pdfDoc.getPages();
-        for (const p of parsed.placements) {
-          if (!p.value) continue;
+        parsed.placements.forEach((p, idx) => {
+          if (!p.value) return;
           const safeText = toWinAnsiSafe(String(p.value)).slice(0, 80);
-          if (!safeText) continue;
-          const pageIdx = Math.max(0, Math.min(pages.length - 1, (Number(p.page) || 1) - 1));
-          const page = pages[pageIdx];
-          if (!page) continue;
+          if (!safeText) return;
+          const pageNum = Math.max(1, Math.min(pages.length, Number(p.page) || 1));
+          const xPct = Math.max(0, Math.min(98, Number(p.xPct) || 0));
+          const yPct = Math.max(0, Math.min(98, Number(p.yPct) || 0));
+          normalizedPlacements.push({
+            id: `p-${idx}-${Date.now()}`,
+            page: pageNum,
+            xPct,
+            yPct,
+            value: safeText,
+            fontSize: 10,
+          });
+          const page = pages[pageNum - 1];
+          if (!page) return;
           const { width, height } = page.getSize();
-          const x = Math.max(10, Math.min(width - 40, (Number(p.xPct) / 100) * width));
-          const y = Math.max(15, Math.min(height - 15, height - (Number(p.yPct) / 100) * height));
+          const x = Math.max(10, Math.min(width - 40, (xPct / 100) * width));
+          const y = Math.max(15, Math.min(height - 15, height - (yPct / 100) * height));
           try {
             page.drawText(safeText, {
               x,
@@ -625,7 +648,7 @@ Return STRICT JSON only (no markdown fences):
           } catch {
             // Skip any placement that cannot be rendered
           }
-        }
+        });
       }
 
       const pdfBytes = await pdfDoc.save();
@@ -663,6 +686,8 @@ Return STRICT JSON only (no markdown fences):
       filledAcroCount,
       mappedFields: parsed.mappedFields || [],
       missingFields: parsed.missingFields || [],
+      placements: normalizedPlacements,
+      basePdfBase64,
       filledPdfBase64,
       fileName: `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`,
     });

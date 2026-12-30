@@ -1,6 +1,7 @@
 'use client';
 
 import { LightningShell } from '@/components/LightningShell';
+import { InteractivePdfEditor, PdfPlacement } from '@/components/InteractivePdfEditor';
 import { useEffect, useMemo, useState } from 'react';
 import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X, ExternalLink, RefreshCw } from 'lucide-react';
 
@@ -47,6 +48,8 @@ export default function FormFillerPage() {
   const [missingValues, setMissingValues] = useState<Record<string, string>>({});
   const [missingDocs, setMissingDocs] = useState<File[]>([]);
   const [refilling, setRefilling] = useState(false);
+  const [basePdfBase64, setBasePdfBase64] = useState<string | null>(null);
+  const [placements, setPlacements] = useState<PdfPlacement[]>([]);
   const [filledPdfBase64, setFilledPdfBase64] = useState<string | null>(null);
   const [outputFileName, setOutputFileName] = useState('filled-form.pdf');
   const [copied, setCopied] = useState(false);
@@ -92,6 +95,8 @@ export default function FormFillerPage() {
     setLoading(true);
     setError(null);
     setMappedFields([]);
+    setBasePdfBase64(null);
+    setPlacements([]);
     setFilledPdfBase64(null);
 
     try {
@@ -119,6 +124,8 @@ export default function FormFillerPage() {
       setMissingFields(data.missingFields || []);
       setMissingValues({});
       setMissingDocs([]);
+      setBasePdfBase64(data.basePdfBase64 || null);
+      setPlacements(data.placements || []);
       setFilledPdfBase64(data.filledPdfBase64 || null);
       setOutputFileName(data.fileName || 'filled-form.pdf');
     } catch {
@@ -185,6 +192,8 @@ export default function FormFillerPage() {
       setMissingFields(data.missingFields || []);
       setMissingValues({});
       setMissingDocs([]);
+      setBasePdfBase64(data.basePdfBase64 || null);
+      setPlacements(data.placements || []);
       setFilledPdfBase64(data.filledPdfBase64 || null);
       setOutputFileName(data.fileName || 'filled-form.pdf');
     } catch {
@@ -537,19 +546,13 @@ export default function FormFillerPage() {
                 </div>
               </div>
 
-              {/* Bottom: Full-Width Live Filled PDF Preview */}
-              {pdfPreviewUrl && (
-                <div className="border border-[#DDDBDA] rounded-lg overflow-hidden bg-slate-100">
-                  <div className="bg-[#0F172A] text-white px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold">
-                    <span>Live Filled PDF Preview ({outputFileName})</span>
-                    <span className="text-[#FCD34D]">Verify before downloading</span>
-                  </div>
-                  <iframe
-                    src={pdfPreviewUrl}
-                    title="Filled PDF Preview"
-                    className="w-full h-[860px] bg-white"
-                  />
-                </div>
+              {/* Bottom: Sejda-Style Interactive PDF Editor */}
+              {(basePdfBase64 || filledPdfBase64) && (
+                <InteractivePdfEditor
+                  pdfBase64={(basePdfBase64 || filledPdfBase64)!}
+                  initialPlacements={placements}
+                  fileName={outputFileName}
+                />
               )}
             </div>
           </div>
