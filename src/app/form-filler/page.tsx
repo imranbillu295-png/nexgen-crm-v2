@@ -102,7 +102,31 @@ export default function FormFillerPage() {
         }
 
         pageItems.sort((a, b) => a.yPct - b.yPct || a.xPct - b.xPct);
-        allAnchors.push(...pageItems.slice(0, 80));
+        // Merge nearby fragments on the same baseline
+        const merged: typeof pageItems = [];
+        for (const cur of pageItems) {
+          const prev = merged[merged.length - 1];
+          if (
+            prev &&
+            Math.abs(prev.yPct - cur.yPct) <= 0.6 &&
+            cur.xPct - prev.endXPct >= -1 &&
+            cur.xPct - prev.endXPct <= 2.5 &&
+            prev.text.length + cur.text.length <= 55
+          ) {
+            prev.text = `${prev.text} ${cur.text}`.replace(/\s+/g, ' ').trim();
+            prev.endXPct = Math.max(prev.endXPct, cur.endXPct);
+          } else {
+            merged.push({ ...cur });
+          }
+        }
+        // Filter out long instruction prose so form field labels across the entire page are kept
+        const formLabels = merged.filter((m) => {
+          const t = m.text;
+          if (t.startsWith('→') || t.startsWith('•') || t.startsWith('')) return false;
+          if (t.includes(':') || t.includes('?')) return true;
+          return t.length <= 32;
+        });
+        allAnchors.push(...formLabels.slice(0, 120));
       }
       return allAnchors;
     } catch {
