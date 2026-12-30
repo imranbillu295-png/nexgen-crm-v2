@@ -443,9 +443,9 @@ export default function FormFillerPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              {/* Left: Editable Auto-Filled & Missing Fields */}
-              <div className={`${pdfPreviewUrl ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-3`}>
+            <div className="space-y-4">
+              {/* Top: Editable Auto-Filled & Missing Fields */}
+              <div className="space-y-4">
                 {missingFields.length > 0 && (
                   <div className="bg-[#FFFBEB] border border-[#D4A843] rounded-lg p-3.5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -459,7 +459,7 @@ export default function FormFillerPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {missingFields.map((mf) => (
                         <div key={mf} className="bg-white border border-[#D4A843]/60 rounded p-2">
                           <label className="block text-[10px] font-bold text-[#92400E] uppercase mb-1">
@@ -511,11 +511,11 @@ export default function FormFillerPage() {
                   </div>
                 )}
 
-                <div className="space-y-2 max-h-[620px] overflow-y-auto pr-1">
+                <div className="space-y-2">
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                     Auto-Filled Fields ({mappedFields.length}) — Edit Any Value
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
                     {mappedFields.map((field, idx) => (
                       <div key={idx} className="bg-[#F8FAFC] border border-[#DDDBDA] rounded p-2">
                         <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
@@ -537,17 +537,17 @@ export default function FormFillerPage() {
                 </div>
               </div>
 
-              {/* Right: Live Filled PDF Preview */}
+              {/* Bottom: Full-Width Live Filled PDF Preview */}
               {pdfPreviewUrl && (
-                <div className="lg:col-span-7 border border-[#DDDBDA] rounded-lg overflow-hidden bg-slate-100">
-                  <div className="bg-[#0F172A] text-white px-3 py-2 flex items-center justify-between text-[11px] font-semibold">
+                <div className="border border-[#DDDBDA] rounded-lg overflow-hidden bg-slate-100">
+                  <div className="bg-[#0F172A] text-white px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold">
                     <span>Live Filled PDF Preview ({outputFileName})</span>
                     <span className="text-[#FCD34D]">Verify before downloading</span>
                   </div>
                   <iframe
                     src={pdfPreviewUrl}
                     title="Filled PDF Preview"
-                    className="w-full h-[720px] bg-white"
+                    className="w-full h-[860px] bg-white"
                   />
                 </div>
               )}
