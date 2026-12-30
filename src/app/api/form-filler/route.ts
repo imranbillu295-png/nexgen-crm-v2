@@ -44,6 +44,15 @@ export async function GET() {
   return NextResponse.json({ students });
 }
 
+function toWinAnsiSafe(input: string): string {
+  return input
+    .replace(/[✓✔☑]/g, 'X')
+    .replace(/[–—]/g, '-')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+}
+
 function toClaudeFileBlock(buffer: Buffer, mime: string, name: string): Anthropic.ContentBlockParam | null {
   const isPdf = mime === 'application/pdf' || name.toLowerCase().endsWith('.pdf');
   const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime);
@@ -300,10 +309,15 @@ CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 3. MANDATORY: Map EVERY value from User-Provided Extra Details (such as Email, Contact/Phone, Address, Street, Suburb, State, Course, etc.), Supporting Docs, and Student Profile into "acroValues" AND "mappedFields". NEVER put a field in "missingFields" if the user already gave it in Extra Details!
 4. Do NOT output "placements" since this is an interactive AcroForm PDF.
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
-    : `Note: This PDF does not have interactive AcroForm fields.
-1. Read EVERY page of the PDF from Page 1 to the final page.
-2. For EVERY blank field where you have a value, estimate its exact position (1-indexed page, xPct 0-100 from left, yPct 0-100 from top) in "placements" so we stamp it directly onto the PDF.
-3. List all filled fields in "mappedFields" and any still-blank fields in "missingFields".`
+    : `Note: This PDF is a FLAT (non-interactive) form with NO AcroForm fields.
+1. Read EVERY page of the PDF from Page 1 to the final page carefully.
+2. MANDATORY: For EVERY blank line or checkbox where you have a value (from Student Profile, Agency Defaults, Date, Signature, Supporting Docs, or Extra Details), output an entry in "placements" with its exact position:
+   - "page": 1-indexed page number (1, 2, 3...)
+   - "xPct": 0-100 from LEFT edge, right where the blank underline starts (or inside the checkbox)
+   - "yPct": 0-100 from TOP edge, sitting neatly on the underline (just above the line)
+   - "value": text to stamp (for checkboxes like Mr., Male, Yes/No, Course, Checklist, use "X")
+3. ALSO list each filled field in "mappedFields" so the user can review/edit them, and list truly blank required fields in "missingFields".
+4. Do NOT leave "placements" empty — every filled field MUST have a placement so it appears on the PDF!`
 }
 
 Return STRICT JSON only (no markdown fences):
@@ -569,18 +583,26 @@ Return STRICT JSON only (no markdown fences):
         const pages = pdfDoc.getPages();
         for (const p of parsed.placements) {
           if (!p.value) continue;
+          const safeText = toWinAnsiSafe(String(p.value)).slice(0, 80);
+          if (!safeText) continue;
           const pageIdx = Math.max(0, Math.min(pages.length - 1, (Number(p.page) || 1) - 1));
           const page = pages[pageIdx];
+          if (!page) continue;
           const { width, height } = page.getSize();
           const x = Math.max(10, Math.min(width - 40, (Number(p.xPct) / 100) * width));
           const y = Math.max(15, Math.min(height - 15, height - (Number(p.yPct) / 100) * height));
-          page.drawText(String(p.value).slice(0, 80), {
-            x,
-            y,
-            size: 9,
-            font,
-            color: rgb(0.05, 0.09, 0.2),
-          });
+          try {
+            page.drawText(safeText, {
+              x,
+              y,
+              size: 9,
+              font,
+              color: rgb(0.05, 0.09, 0.2),
+            });
+            filledAcroCount++;
+          } catch {
+            // Skip any placement that cannot be rendered
+          }
         }
       }
 
