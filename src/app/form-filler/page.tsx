@@ -55,6 +55,11 @@ export default function FormFillerPage() {
   const [filledPdfBase64, setFilledPdfBase64] = useState<string | null>(null);
   const [outputFileName, setOutputFileName] = useState('filled-form.pdf');
   const [copied, setCopied] = useState(false);
+  const [lastUsage, setLastUsage] = useState<{
+    inputTokens: number;
+    outputTokens: number;
+    costUsd: number;
+  } | null>(null);
 
   const pdfPreviewUrl = useMemo(() => {
     if (!filledPdfBase64) return null;
@@ -142,6 +147,9 @@ export default function FormFillerPage() {
       setPlacements((data.placements as PdfPlacement[]) || []);
       setFilledPdfBase64((data.filledPdfBase64 as string) || null);
       setOutputFileName(String(data.fileName || 'filled-form.pdf'));
+      setLastUsage(
+        (data.usage as { inputTokens: number; outputTokens: number; costUsd: number }) || null
+      );
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError('Auto-fill took too long (timeout). Please try with fewer supporting docs or open in PDF Editor directly.');
@@ -175,6 +183,35 @@ export default function FormFillerPage() {
 
   const handleRefillMissing = async () => {
     if (!emptyForm) return;
+
+    // Zero-token fast path: if user only typed missing values without attaching new docs,
+    // add them directly to InteractivePdfEditor & mappedFields at $0.00 cost!
+    if (missingDocs.length === 0) {
+      const filledEntries = Object.entries(missingValues).filter(([, v]) => v.trim());
+      if (filledEntries.length > 0) {
+        setMappedFields((prev) => [
+          ...prev,
+          ...filledEntries.map(([label, value]) => ({ label, value: value.trim() })),
+        ]);
+        setPlacements((prev) => [
+          ...prev,
+          ...filledEntries.map(([label, value], i) => ({
+            id: `manual-missing-${Date.now()}-${i}`,
+            page: 1,
+            xPct: 48,
+            yPct: Math.min(92, 18 + i * 4.5),
+            value: value.trim(),
+            fontSize: 10,
+            bold: false,
+            _label: label,
+          })),
+        ]);
+        setMissingFields((prev) => prev.filter((mf) => !missingValues[mf]?.trim()));
+        setMissingValues({});
+      }
+      return;
+    }
+
     setRefilling(true);
     setError(null);
     try {
@@ -215,6 +252,7 @@ export default function FormFillerPage() {
       setPlacements(data.placements || []);
       setFilledPdfBase64(data.filledPdfBase64 || null);
       setOutputFileName(data.fileName || 'filled-form.pdf');
+      if (data.usage) setLastUsage(data.usage);
     } catch {
       setError('Network error while re-filling missing fields.');
     } finally {
@@ -479,10 +517,17 @@ export default function FormFillerPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDDBDA] pb-3">
               <div>
                 <h2 className="font-bold text-sm text-[#0F172A]">{formTitle}</h2>
-                <div className="text-[11px] text-slate-500">
-                  {acroInfo && acroInfo.total > 0
-                    ? `Interactive PDF: ${acroInfo.filled} of ${acroInfo.total} fields filled directly inside PDF`
-                    : `Flat PDF: ${mappedFields.length} fields stamped directly onto PDF pages`}
+                <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+                  <span>
+                    {acroInfo && acroInfo.total > 0
+                      ? `Interactive PDF: ${acroInfo.filled} of ${acroInfo.total} fields filled directly inside PDF`
+                      : `Flat PDF: ${mappedFields.length} fields stamped directly onto PDF pages`}
+                  </span>
+                  {lastUsage && (
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                      Tokens: {lastUsage.inputTokens.toLocaleString()} in / {lastUsage.outputTokens.toLocaleString()} out (~${lastUsage.costUsd.toFixed(4)})
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">

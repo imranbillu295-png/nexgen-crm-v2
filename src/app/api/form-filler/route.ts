@@ -694,6 +694,11 @@ Return STRICT JSON only (no markdown fences):
       }
     }
 
+    const inputTokens = msg.usage?.input_tokens || 0;
+    const outputTokens = msg.usage?.output_tokens || 0;
+    // Claude Sonnet 4.6: $3 / 1M input, $15 / 1M output
+    const costUsd = Number(((inputTokens * 3 + outputTokens * 15) / 1_000_000).toFixed(4));
+
     return NextResponse.json({
       formTitle: parsed.formTitle || emptyForm.name,
       acroFieldCount: acroFields.length,
@@ -704,6 +709,7 @@ Return STRICT JSON only (no markdown fences):
       basePdfBase64,
       filledPdfBase64,
       fileName: `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`,
+      usage: { inputTokens, outputTokens, costUsd },
     });
   } catch (err) {
     return NextResponse.json(
