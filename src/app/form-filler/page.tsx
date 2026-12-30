@@ -1,8 +1,8 @@
 'use client';
 
 import { LightningShell } from '@/components/LightningShell';
-import { useEffect, useState } from 'react';
-import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { FileCheck2, Upload, Sparkles, Download, Copy, Loader2, Check, X, ExternalLink, RefreshCw } from 'lucide-react';
 
 interface StudentOption {
   id: string;
@@ -50,6 +50,23 @@ export default function FormFillerPage() {
   const [filledPdfBase64, setFilledPdfBase64] = useState<string | null>(null);
   const [outputFileName, setOutputFileName] = useState('filled-form.pdf');
   const [copied, setCopied] = useState(false);
+
+  const pdfPreviewUrl = useMemo(() => {
+    if (!filledPdfBase64) return null;
+    try {
+      const bytes = Uint8Array.from(atob(filledPdfBase64), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    }
+  }, [filledPdfBase64]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
+    };
+  }, [pdfPreviewUrl]);
 
   useEffect(() => {
     fetch('/api/form-filler')
@@ -135,11 +152,15 @@ export default function FormFillerPage() {
     setRefilling(true);
     setError(null);
     try {
+      const editedLines = mappedFields
+        .filter((f) => f.value.trim())
+        .map((f) => `${f.label}: ${f.value.trim()}`)
+        .join('\n');
       const providedLines = Object.entries(missingValues)
         .filter(([, v]) => v.trim())
         .map(([k, v]) => `${k}: ${v.trim()}`)
         .join('\n');
-      const combinedExtra = [extraDetails.trim(), providedLines].filter(Boolean).join('\n');
+      const combinedExtra = [extraDetails.trim(), editedLines, providedLines].filter(Boolean).join('\n');
 
       const fd = new FormData();
       fd.append('emptyForm', emptyForm);
@@ -150,7 +171,7 @@ export default function FormFillerPage() {
       fd.append('agencyPhone', agencyPhone);
       fd.append('declarationDate', declarationDate);
       fd.append('useStudentNameAsSignature', String(useStudentNameAsSignature));
-      [...supportingDocs, ...missingDocs].slice(0, 4).forEach((doc) => fd.append('supportingDocs', doc));
+      [...supportingDocs, ...missingDocs].slice(0, 10).forEach((doc) => fd.append('supportingDocs', doc));
 
       const res = await fetch('/api/form-filler', { method: 'POST', body: fd });
       const data = await res.json();
@@ -367,9 +388,9 @@ export default function FormFillerPage() {
           </div>
         </form>
 
-        {mappedFields.length > 0 && (
-          <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDDBDA] pb-2.5">
+        {(mappedFields.length > 0 || filledPdfBase64) && (
+          <div className="bg-white border border-[#DDDBDA] rounded-lg p-4 shadow-sm space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDDBDA] pb-3">
               <div>
                 <h2 className="font-bold text-sm text-[#0F172A]">{formTitle}</h2>
                 <div className="text-[11px] text-slate-500">
@@ -378,7 +399,20 @@ export default function FormFillerPage() {
                     : `Flat PDF: ${mappedFields.length} fields stamped directly onto PDF pages`}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={refilling}
+                  onClick={handleRefillMissing}
+                  className="px-3 py-1.5 rounded bg-[#0F172A] hover:bg-slate-800 text-white font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {refilling ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FCD34D]" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5 text-[#FCD34D]" />
+                  )}
+                  {refilling ? 'Updating PDF...' : 'Apply Edits & Update PDF'}
+                </button>
                 <button
                   type="button"
                   onClick={copyAllFields}
@@ -387,6 +421,16 @@ export default function FormFillerPage() {
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? 'Copied!' : 'Copy All'}
                 </button>
+                {pdfPreviewUrl && (
+                  <a
+                    href={pdfPreviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#0176D3] font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Open PDF
+                  </a>
+                )}
                 {filledPdfBase64 && (
                   <button
                     type="button"
@@ -399,89 +443,115 @@ export default function FormFillerPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              {mappedFields.map((field, idx) => (
-                <div key={idx} className="bg-[#F8FAFC] border border-[#DDDBDA] rounded p-2">
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                    {field.label}
-                  </label>
-                  <input
-                    value={field.value}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setMappedFields((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, value: val } : item))
-                      );
-                    }}
-                    className="w-full border border-[#DDDBDA] rounded px-2 py-1 bg-white text-xs font-medium text-[#0F172A]"
-                  />
-                </div>
-              ))}
-            </div>
-
-            {missingFields.length > 0 && (
-              <div className="mt-4 bg-[#FFFBEB] border border-[#D4A843] rounded-lg p-3.5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-xs text-[#92400E]">
-                      Missing Fields Found ({missingFields.length}) — Fill Below or Upload Extra File
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              {/* Left: Editable Auto-Filled & Missing Fields */}
+              <div className={`${pdfPreviewUrl ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-3`}>
+                {missingFields.length > 0 && (
+                  <div className="bg-[#FFFBEB] border border-[#D4A843] rounded-lg p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-xs text-[#92400E]">
+                          Missing Fields ({missingFields.length}) — Type Below &amp; Click Update PDF
+                        </div>
+                        <div className="text-[11px] text-[#B45309]">
+                          Jo fields blank reh gayi hain yahan likhein aur &ldquo;Apply Edits &amp; Update PDF&rdquo; dabayein.
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[#B45309]">
-                      Yeh fields form mein blank reh gayi hain — value likhein ya document upload karke &ldquo;Re-Fill PDF&rdquo; click karein.
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {missingFields.map((mf) => (
+                        <div key={mf} className="bg-white border border-[#D4A843]/60 rounded p-2">
+                          <label className="block text-[10px] font-bold text-[#92400E] uppercase mb-1">
+                            {mf}
+                          </label>
+                          <input
+                            placeholder={`Enter ${mf}...`}
+                            value={missingValues[mf] || ''}
+                            onChange={(e) =>
+                              setMissingValues((prev) => ({ ...prev, [mf]: e.target.value }))
+                            }
+                            className="w-full border border-[#DDDBDA] rounded px-2 py-1 text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-2 border border-dashed border-[#D4A843] bg-white hover:bg-[#FEF3C7]/40 rounded px-3 py-1.5 cursor-pointer text-[#92400E] font-semibold text-[11px]">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {missingDocs.length > 0
+                            ? `${missingDocs.length} extra file(s) attached`
+                            : 'Attach Extra Doc (PDF/Image)'}
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          accept=".pdf,image/jpeg,image/png,image/webp,image/gif"
+                          className="hidden"
+                          onChange={(e) => setMissingDocs(Array.from(e.target.files || []))}
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={refilling}
+                        onClick={handleRefillMissing}
+                        className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-1.5 rounded-md font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                      >
+                        {refilling ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
+                        )}
+                        {refilling ? 'Updating...' : 'Apply Edits & Update PDF'}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={refilling}
-                    onClick={handleRefillMissing}
-                    className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-md font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
-                  >
-                    {refilling ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
-                    )}
-                    {refilling ? 'Re-Filling PDF...' : 'Re-Fill PDF with Missing Details'}
-                  </button>
-                </div>
+                )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {missingFields.map((mf) => (
-                    <div key={mf} className="bg-white border border-[#D4A843]/60 rounded p-2">
-                      <label className="block text-[10px] font-bold text-[#92400E] uppercase mb-1">
-                        {mf}
-                      </label>
-                      <input
-                        placeholder={`Enter ${mf}...`}
-                        value={missingValues[mf] || ''}
-                        onChange={(e) =>
-                          setMissingValues((prev) => ({ ...prev, [mf]: e.target.value }))
-                        }
-                        className="w-full border border-[#DDDBDA] rounded px-2 py-1 text-xs"
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <label className="inline-flex items-center gap-2 border border-dashed border-[#D4A843] bg-white hover:bg-[#FEF3C7]/40 rounded px-3 py-2 cursor-pointer text-[#92400E] font-semibold">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>
-                      {missingDocs.length > 0
-                        ? `${missingDocs.length} extra file(s) selected: ${missingDocs.map((d) => d.name).join(', ')}`
-                        : 'Optional: Upload extra document for missing fields (PDF / Image)'}
-                    </span>
-                    <input
-                      type="file"
-                      multiple
-                      accept=".pdf,image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                      onChange={(e) => setMissingDocs(Array.from(e.target.files || []))}
-                    />
-                  </label>
+                <div className="space-y-2 max-h-[620px] overflow-y-auto pr-1">
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Auto-Filled Fields ({mappedFields.length}) — Edit Any Value
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                    {mappedFields.map((field, idx) => (
+                      <div key={idx} className="bg-[#F8FAFC] border border-[#DDDBDA] rounded p-2">
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                          {field.label}
+                        </label>
+                        <input
+                          value={field.value}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setMappedFields((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, value: val } : item))
+                            );
+                          }}
+                          className="w-full border border-[#DDDBDA] rounded px-2 py-1 bg-white text-xs font-medium text-[#0F172A]"
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            )}
+
+              {/* Right: Live Filled PDF Preview */}
+              {pdfPreviewUrl && (
+                <div className="lg:col-span-7 border border-[#DDDBDA] rounded-lg overflow-hidden bg-slate-100">
+                  <div className="bg-[#0F172A] text-white px-3 py-2 flex items-center justify-between text-[11px] font-semibold">
+                    <span>Live Filled PDF Preview ({outputFileName})</span>
+                    <span className="text-[#FCD34D]">Verify before downloading</span>
+                  </div>
+                  <iframe
+                    src={pdfPreviewUrl}
+                    title="Filled PDF Preview"
+                    className="w-full h-[720px] bg-white"
+                  />
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
