@@ -325,7 +325,7 @@ ${
     ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
 ${compactAnchors}
 ALIGNMENT RULE:
-- Match each value ONLY to its exact corresponding label (NEVER put a Name into a Reference Number box, or a Phone into an Email box; if a field like TRA Reference Number has no value, put it in "missingFields" and do NOT place anything in its box!).
+- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave its box empty!).
 - Use the label's exact "yPct" for vertical row alignment.
 - For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
 - For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
@@ -345,7 +345,7 @@ ${
     ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
 ${compactAnchors}
 ALIGNMENT RULE:
-- Match each value ONLY to its exact corresponding label (NEVER put a Name into a Reference Number box, or a Phone into an Email box; if a field like TRA Reference Number has no value, put it in "missingFields" and do NOT place anything in its box!).
+- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave its box empty!).
 - Use the label's exact "yPct" for vertical row alignment.
 - For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
 - For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
