@@ -324,7 +324,11 @@ ${
   textAnchors.length > 0
     ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
 ${compactAnchors}
-ALIGNMENT RULE: For any flat underline next to a label above, set "yPct" to that label's exact "y" and "xPct" to its endXPct + 1.5.`
+ALIGNMENT RULE:
+- Match each value ONLY to its exact corresponding label (NEVER put a Name into a Reference Number box, or a Phone into an Email box; if a field like TRA Reference Number has no value, put it in "missingFields" and do NOT place anything in its box!).
+- Use the label's exact "yPct" for vertical row alignment.
+- For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
+- For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
     : ''
 }
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
@@ -340,7 +344,11 @@ ${
   textAnchors.length > 0
     ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
 ${compactAnchors}
-ALIGNMENT RULE: For any underline next to a label above, set "yPct" to that label's exact "y" and "xPct" to its endXPct + 1.5.`
+ALIGNMENT RULE:
+- Match each value ONLY to its exact corresponding label (NEVER put a Name into a Reference Number box, or a Phone into an Email box; if a field like TRA Reference Number has no value, put it in "missingFields" and do NOT place anything in its box!).
+- Use the label's exact "yPct" for vertical row alignment.
+- For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
+- For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
     : ''
 }
 4. Do NOT leave "placements" empty — every filled field MUST have a placement so it appears on the PDF!`

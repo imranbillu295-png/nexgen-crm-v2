@@ -159,6 +159,44 @@ export function InteractivePdfEditor({
     };
   }, []);
 
+  // Arrow-key micro-nudging when an item is selected (and not typing inside an input)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!selectedId) return;
+      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      const step = e.shiftKey ? 1.5 : 0.35;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setPlacements((prev) =>
+          prev.map((p) => (p.id === selectedId ? { ...p, xPct: Math.max(0, Number((p.xPct - step).toFixed(2))) } : p))
+        );
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setPlacements((prev) =>
+          prev.map((p) => (p.id === selectedId ? { ...p, xPct: Math.min(97, Number((p.xPct + step).toFixed(2))) } : p))
+        );
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setPlacements((prev) =>
+          prev.map((p) => (p.id === selectedId ? { ...p, yPct: Math.max(1, Number((p.yPct - step).toFixed(2))) } : p))
+        );
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setPlacements((prev) =>
+          prev.map((p) => (p.id === selectedId ? { ...p, yPct: Math.min(99, Number((p.yPct + step).toFixed(2))) } : p))
+        );
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        setPlacements((prev) => prev.filter((p) => p.id !== selectedId));
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedId]);
+
   const handlePageClick = (pageNumber: number, e: React.MouseEvent<HTMLDivElement>) => {
     if (tool === 'select') {
       setSelectedId(null);
@@ -435,7 +473,7 @@ export function InteractivePdfEditor({
                     >
                       <span
                         title="Drag to move"
-                        className="cursor-grab active:cursor-grabbing text-[10px] text-slate-400 hover:text-[#0176D3] select-none px-0.5"
+                        className="cursor-grab active:cursor-grabbing text-[11px] bg-sky-100/80 text-[#0176D3] rounded select-none px-1 py-0.5 font-bold"
                       >
                         ⋮⋮
                       </span>
