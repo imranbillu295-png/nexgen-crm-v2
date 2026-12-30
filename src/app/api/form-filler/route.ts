@@ -647,9 +647,9 @@ Return STRICT JSON only (no markdown fences):
           });
           const page = pages[pageNum - 1];
           if (!page) return;
-          const { width, height } = page.getSize();
-          const x = Math.max(10, Math.min(width - 40, (xPct / 100) * width));
-          const y = Math.max(15, Math.min(height - 15, height - (yPct / 100) * height));
+          const box = page.getCropBox() || page.getMediaBox();
+          const x = Math.max(box.x + 10, Math.min(box.x + box.width - 40, box.x + (xPct / 100) * box.width));
+          const y = Math.max(box.y + 15, Math.min(box.y + box.height - 15, box.y + box.height - (yPct / 100) * box.height));
           try {
             page.drawText(safeText, {
               x,

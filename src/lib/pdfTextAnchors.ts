@@ -8,6 +8,19 @@ export interface PdfTextAnchor {
   text: string;
 }
 
+type Matrix = [number, number, number, number, number, number];
+
+function multiplyMatrix(m: Matrix, c: Matrix): Matrix {
+  return [
+    m[0] * c[0] + m[1] * c[2],
+    m[0] * c[1] + m[1] * c[3],
+    m[2] * c[0] + m[3] * c[2],
+    m[2] * c[1] + m[3] * c[3],
+    m[4] * c[0] + m[5] * c[2] + c[4],
+    m[4] * c[1] + m[5] * c[3] + c[5],
+  ];
+}
+
 function unescapePdfLiteral(raw: string): string {
   return raw
     .replace(/\\n/g, ' ')
@@ -53,8 +66,8 @@ function extractPageStreams(pdfDoc: PDFDocument, pageIndex: number): string {
 }
 
 /**
- * Extracts approximate baseline (xPct, endXPct, yPct) coordinates of short text labels
- * from each page of a PDF using pdf-lib's built-in stream decoder.
+ * Extracts baseline (xPct, endXPct, yPct) coordinates of short form labels
+ * from each page of a PDF, tracking q/Q graphics state and cm transformation matrices.
  */
 export function extractPdfTextAnchors(pdfDoc: PDFDocument): PdfTextAnchor[] {
   const anchors: PdfTextAnchor[] = [];
@@ -62,110 +75,125 @@ export function extractPdfTextAnchors(pdfDoc: PDFDocument): PdfTextAnchor[] {
 
   for (let pIdx = 0; pIdx < pages.length; pIdx++) {
     const page = pages[pIdx];
-    const { width, height } = page.getSize();
-    if (!width || !height) continue;
+    const box = page.getCropBox() || page.getMediaBox();
+    if (!box.width || !box.height) continue;
 
     const stream = extractPageStreams(pdfDoc, pIdx);
     if (!stream) continue;
 
-    const btBlocks = stream.match(/BT[\s\S]*?ET/g) || [];
     const pageAnchors: PdfTextAnchor[] = [];
+    let ctm: Matrix = [1, 0, 0, 1, 0, 0];
+    const ctmStack: Matrix[] = [];
 
-    // Also track simple page-level CTM scale/translate if present before BT blocks
-    let ctmScaleX = 1;
-    let ctmScaleY = 1;
-    let ctmOffsetX = 0;
-    let ctmOffsetY = 0;
-    const cmMatches = stream.match(/(-?[\d.]+)\s+0\s+0\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm/g) || [];
-    for (const cmStr of cmMatches) {
-      const m = cmStr.match(/(-?[\d.]+)\s+0\s+0\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm/);
-      if (m) {
-        const sx = Number(m[1]);
-        const sy = Number(m[2]);
-        const ox = Number(m[3]);
-        const oy = Number(m[4]);
-        if (sx > 0 && sx <= 2 && sy > 0 && sy <= 2) {
-          ctmScaleX = sx;
-          ctmScaleY = sy;
-          ctmOffsetX = ox;
-          ctmOffsetY = oy;
-          break;
-        }
+    let inText = false;
+    let tx = 0;
+    let ty = 0;
+    let lineX = 0;
+    let lineY = 0;
+    let leading = 12;
+    let fontSize = 10;
+
+    const lines = stream.split(/\r?\n/);
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) continue;
+
+      if (trimmed === 'q') {
+        ctmStack.push([...ctm] as Matrix);
+        continue;
       }
-    }
+      if (trimmed === 'Q') {
+        const prev = ctmStack.pop();
+        if (prev) ctm = prev;
+        continue;
+      }
 
-    for (const block of btBlocks) {
-      let tx = 0;
-      let ty = 0;
-      let lineX = 0;
-      let lineY = 0;
-      let leading = 12;
-      let fontSize = 10;
+      const cmMatch = trimmed.match(
+        /(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm$/
+      );
+      if (cmMatch) {
+        const m: Matrix = [
+          Number(cmMatch[1]),
+          Number(cmMatch[2]),
+          Number(cmMatch[3]),
+          Number(cmMatch[4]),
+          Number(cmMatch[5]),
+          Number(cmMatch[6]),
+        ];
+        ctm = multiplyMatrix(m, ctm);
+        continue;
+      }
 
-      const lines = block.split(/\r?\n/);
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
+      if (trimmed === 'BT') {
+        inText = true;
+        tx = 0;
+        ty = 0;
+        lineX = 0;
+        lineY = 0;
+        continue;
+      }
+      if (trimmed === 'ET') {
+        inText = false;
+        continue;
+      }
+      if (!inText) continue;
 
-        const tfMatch = trimmed.match(/\/F\S+\s+([\d.]+)\s+Tf/);
-        if (tfMatch) {
-          fontSize = Number(tfMatch[1]) || fontSize;
-        }
+      const tfMatch = trimmed.match(/\/F\S+\s+([\d.]+)\s+Tf/);
+      if (tfMatch) fontSize = Number(tfMatch[1]) || fontSize;
 
-        const tlMatch = trimmed.match(/(-?[\d.]+)\s+TL/);
-        if (tlMatch) {
-          leading = Math.abs(Number(tlMatch[1])) || leading;
-        }
+      const tlMatch = trimmed.match(/(-?[\d.]+)\s+TL/);
+      if (tlMatch) leading = Math.abs(Number(tlMatch[1])) || leading;
 
-        const tmMatch = trimmed.match(
-          /(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm/
-        );
-        if (tmMatch) {
-          lineX = Number(tmMatch[5]);
-          lineY = Number(tmMatch[6]);
-          tx = lineX;
-          ty = lineY;
-        }
+      const tmMatch = trimmed.match(
+        /(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm/
+      );
+      if (tmMatch) {
+        lineX = Number(tmMatch[5]);
+        lineY = Number(tmMatch[6]);
+        tx = lineX;
+        ty = lineY;
+      }
 
-        const tdMatch = trimmed.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]/);
-        if (tdMatch) {
-          const dx = Number(tdMatch[1]);
-          const dy = Number(tdMatch[2]);
-          if (trimmed.endsWith('TD') && dy !== 0) leading = Math.abs(dy);
-          lineX += dx;
-          lineY += dy;
-          tx = lineX;
-          ty = lineY;
-        }
+      const tdMatch = trimmed.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]/);
+      if (tdMatch) {
+        const dx = Number(tdMatch[1]);
+        const dy = Number(tdMatch[2]);
+        if (trimmed.endsWith('TD') && dy !== 0) leading = Math.abs(dy);
+        lineX += dx;
+        lineY += dy;
+        tx = lineX;
+        ty = lineY;
+      }
 
-        if (trimmed === 'T*') {
-          lineY -= leading;
-          tx = lineX;
-          ty = lineY;
-        }
+      if (trimmed === 'T*') {
+        lineY -= leading;
+        tx = lineX;
+        ty = lineY;
+      }
 
-        let text = '';
-        if (trimmed.includes('TJ')) {
-          const arrMatch = trimmed.match(/\[([\s\S]*)\]\s*TJ/);
-          if (arrMatch) text = extractTextFromTjArg(arrMatch[1]);
-        } else if (trimmed.endsWith('Tj')) {
-          const litMatch = trimmed.match(/(\((?:\\.|[^\\)])*\))\s*Tj/);
-          if (litMatch) text = extractTextFromTjArg(litMatch[1]);
-        }
+      let text = '';
+      if (trimmed.includes('TJ')) {
+        const arrMatch = trimmed.match(/\[([\s\S]*)\]\s*TJ/);
+        if (arrMatch) text = extractTextFromTjArg(arrMatch[1]);
+      } else if (trimmed.endsWith('Tj')) {
+        const litMatch = trimmed.match(/(\((?:\\.|[^\\)])*\))\s*Tj/);
+        if (litMatch) text = extractTextFromTjArg(litMatch[1]);
+      }
 
-        const clean = text.replace(/\s+/g, ' ').trim();
-        const realTx = tx * ctmScaleX + ctmOffsetX;
-        const realTy = ty * ctmScaleY + ctmOffsetY;
-        if (clean.length >= 2 && clean.length <= 55 && realTy > 0 && realTy < height) {
-          const estWidth = clean.length * fontSize * ctmScaleX * 0.48;
-          const xPct = Math.max(0, Math.min(99, Number(((realTx / width) * 100).toFixed(1))));
+      const clean = text.replace(/\s+/g, ' ').trim();
+      if (clean.length >= 2 && clean.length <= 55) {
+        const px = tx * ctm[0] + ty * ctm[2] + ctm[4];
+        const py = tx * ctm[1] + ty * ctm[3] + ctm[5];
+        if (py >= box.y && py <= box.y + box.height) {
+          const estWidth = clean.length * fontSize * Math.abs(ctm[0] || 1) * 0.48;
+          const xPct = Math.max(0, Math.min(99, Number((((px - box.x) / box.width) * 100).toFixed(1))));
           const endXPct = Math.max(
             xPct,
-            Math.min(99, Number((((realTx + estWidth) / width) * 100).toFixed(1)))
+            Math.min(99, Number((((px + estWidth - box.x) / box.width) * 100).toFixed(1)))
           );
           const yPct = Math.max(
             0,
-            Math.min(99, Number((((height - realTy) / height) * 100).toFixed(1)))
+            Math.min(99, Number((((box.y + box.height - py) / box.height) * 100).toFixed(1)))
           );
           pageAnchors.push({
             page: pIdx + 1,

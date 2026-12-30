@@ -250,9 +250,9 @@ export function InteractivePdfEditor({
         if (!safeText) continue;
         const page = pages[Math.max(0, Math.min(pages.length - 1, p.page - 1))];
         if (!page) continue;
-        const { width, height } = page.getSize();
-        const x = Math.max(8, Math.min(width - 30, (p.xPct / 100) * width));
-        const y = Math.max(10, Math.min(height - 10, height - (p.yPct / 100) * height));
+        const box = page.getCropBox() || page.getMediaBox();
+        const x = Math.max(box.x + 8, Math.min(box.x + box.width - 30, box.x + (p.xPct / 100) * box.width));
+        const y = Math.max(box.y + 10, Math.min(box.y + box.height - 10, box.y + box.height - (p.yPct / 100) * box.height));
         page.drawText(safeText, {
           x,
           y,
