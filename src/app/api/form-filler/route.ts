@@ -294,9 +294,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const indexedAnchors = new Map<number, PdfTextAnchor>();
     const compactAnchors = textAnchors
       .slice(0, 340)
-      .map((a) => `P${a.page} (${a.xPct}->${a.endXPct}, y${a.yPct}) "${a.text}"`)
+      .map((a, idx) => {
+        const id = idx + 1;
+        indexedAnchors.set(id, a);
+        const col = a.xPct < 45 ? 'L' : 'R';
+        return `#${id} P${a.page}[${col}] "${a.text}"`;
+      })
       .join('\n');
 
     contentBlocks.push({
@@ -335,13 +341,12 @@ CRITICAL INSTRUCTIONS FOR INTERACTIVE PDF:
 4. HYBRID PDF RULE (VERY IMPORTANT): Many PDFs only have a few interactive AcroForm fields (e.g. ${acroFields.length} fields) while other lines/checkboxes on the form are FLAT underlines with NO AcroForm field. For EVERY field you put in "mappedFields" that does NOT correspond to one of the detected AcroForm fields above, you MUST ALSO output an entry in "placements" ({ "page": 1, "xPct": 28, "yPct": 22, "value": "Text or X" }) so we stamp it directly onto the PDF!
 ${
   textAnchors.length > 0
-    ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
+    ? `EXACT PDF LABEL ANCHORS (format: #<anchorId> P<page>[L/R column] "<label>"):
 ${compactAnchors}
-ALIGNMENT RULE:
-- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave its box empty!).
-- Use the label's exact "yPct" for vertical row alignment.
-- For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
-- For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
+ID-BASED PLACEMENT RULE (CRITICAL — ZERO COORDINATE GUESSING!):
+- Do NOT guess xPct/yPct when a label is in the list above! Instead, output { "anchorId": <id>, "value": "<text>" } (and add "checkbox": true when placing "X" inside a checkbox next to that label).
+- Our backend mathematically snaps your text to that exact label's baseline and column ([L]=left, [R]=right)!
+- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave it blank!).`
     : ''
 }
 5. In "missingFields", list ONLY fields that truly have no value anywhere.`
@@ -355,13 +360,12 @@ ALIGNMENT RULE:
 3. ALSO list each filled field in "mappedFields" so the user can review/edit them, and list truly blank required fields in "missingFields".
 ${
   textAnchors.length > 0
-    ? `EXACT PDF LABEL COORDINATES (format: P<page> (<xPct>-><endXPct>, y<yPct>) "<label>"):
+    ? `EXACT PDF LABEL ANCHORS (format: #<anchorId> P<page>[L/R column] "<label>"):
 ${compactAnchors}
-ALIGNMENT RULE:
-- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave its box empty!).
-- Use the label's exact "yPct" for vertical row alignment.
-- For "xPct": if the blank underline starts right after the label, use endXPct + 1.5; if the form has a separate column of input boxes (e.g. boxes starting around xPct 45-50%), visually place "xPct" inside the start of that input box!
-- For checkboxes (e.g. YES / NO), the checkbox square is usually just to the LEFT of the word "YES" or "NO" (so place "X" at label's xPct - 2.0, same yPct).`
+ID-BASED PLACEMENT RULE (CRITICAL — ZERO COORDINATE GUESSING!):
+- Do NOT guess xPct/yPct when a label is in the list above! Instead, output { "anchorId": <id>, "value": "<text>" } (and add "checkbox": true when placing "X" inside a checkbox next to that label).
+- Our backend mathematically snaps your text to that exact label's baseline and column ([L]=left, [R]=right)!
+- Match each value ONLY to its exact corresponding label (NEVER put Student/Participant Name into "Supervisor Name" or "Employer Name"; NEVER put a Date into a "Signature" box; NEVER put a Name into a Reference Number box; if a field has no value, put it in "missingFields" and leave it blank!).`
     : ''
 }
 4. Do NOT leave "placements" empty — every filled field MUST have a placement so it appears on the PDF!`
@@ -371,7 +375,7 @@ Return STRICT JSON only (no markdown fences):
 {
   "formTitle": "Detected name of the form",
   "acroValues": { "exactAcroFieldName": "value or true/false for checkboxes" },
-  "placements": [{ "page": 1, "xPct": 28, "yPct": 22, "value": "Text" }],
+  "placements": [{ "anchorId": 18, "value": "Text" }, { "anchorId": 12, "value": "X", "checkbox": true }],
   "mappedFields": [
     { "label": "Human-readable form field label", "value": "Filled value" }
   ],
@@ -401,7 +405,14 @@ Return STRICT JSON only (no markdown fences):
     let parsed: {
       formTitle?: string;
       acroValues?: Record<string, string | boolean>;
-      placements?: Array<{ page: number; xPct: number; yPct: number; value: string }>;
+      placements?: Array<{
+        anchorId?: number;
+        checkbox?: boolean;
+        page?: number;
+        xPct?: number;
+        yPct?: number;
+        value: string;
+      }>;
       mappedFields?: Array<{ label: string; value: string }>;
       missingFields?: string[];
     };
@@ -647,9 +658,19 @@ Return STRICT JSON only (no markdown fences):
           if (!p.value) return;
           const safeText = toWinAnsiSafe(String(p.value)).slice(0, 80);
           if (!safeText) return;
-          const pageNum = Math.max(1, Math.min(pages.length, Number(p.page) || 1));
-          const xPct = Math.max(0, Math.min(98, Number(p.xPct) || 0));
-          const yPct = Math.max(0, Math.min(98, Number(p.yPct) || 0));
+          const anchor = p.anchorId ? indexedAnchors.get(Number(p.anchorId)) : undefined;
+          const isCheckbox = Boolean(p.checkbox) || safeText === 'X';
+          const pageNum = anchor
+            ? Math.max(1, Math.min(pages.length, anchor.page))
+            : Math.max(1, Math.min(pages.length, Number(p.page) || 1));
+          const xPct = anchor
+            ? isCheckbox
+              ? Math.max(0.5, Number((anchor.xPct - 1.8).toFixed(1)))
+              : Math.min(92, Number((anchor.endXPct + 1.2).toFixed(1)))
+            : Math.max(0, Math.min(98, Number(p.xPct) || 0));
+          const yPct = anchor
+            ? Math.max(1, Math.min(98, anchor.yPct))
+            : Math.max(0, Math.min(98, Number(p.yPct) || 0));
           normalizedPlacements.push({
             id: `p-${idx}-${Date.now()}`,
             page: pageNum,
