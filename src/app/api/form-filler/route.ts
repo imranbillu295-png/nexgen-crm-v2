@@ -439,6 +439,7 @@ Return STRICT JSON only (no markdown fences):
 
     if (pdfDoc) {
       const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const filledAcroBoxes: Array<{ page: number; xPct: number; yPct: number }> = [];
 
       if (acroFields.length > 0) {
         const form = pdfDoc.getForm();
@@ -616,6 +617,11 @@ Return STRICT JSON only (no markdown fences):
               targetField.select(String(rawVal));
               filledAcroCount++;
             }
+            // Record filled AcroForm widget box so flat placements never double-stamp on top of it
+            const afMeta = acroFields.find((a) => a.name === targetField.getName());
+            if (afMeta?.page && afMeta.xPct !== undefined && afMeta.yPct !== undefined) {
+              filledAcroBoxes.push({ page: afMeta.page, xPct: afMeta.xPct, yPct: afMeta.yPct });
+            }
           } catch {
             // Fallback: draw text directly at the widget rectangle if setText/select fails
             try {
@@ -651,14 +657,21 @@ Return STRICT JSON only (no markdown fences):
       const baseBytes = await pdfDoc.save();
       basePdfBase64 = Buffer.from(baseBytes).toString('base64');
 
-      // Stamp any flat/non-AcroForm placements directly onto the PDF pages (works for both flat and hybrid PDFs)
+      // Stamp any flat/non-AcroForm placements directly onto the PDF pages (deduplicated against AcroForm & self-overlaps)
       if (Array.isArray(parsed.placements) && parsed.placements.length > 0) {
         const pages = pdfDoc.getPages();
+        const usedAnchorIds = new Set<number>();
+        const placedBoxes: Array<{ page: number; xPct: number; yPct: number }> = [];
+
         parsed.placements.forEach((p, idx) => {
           if (!p.value) return;
           const safeText = toWinAnsiSafe(String(p.value)).slice(0, 80);
           if (!safeText) return;
-          const anchor = p.anchorId ? indexedAnchors.get(Number(p.anchorId)) : undefined;
+
+          const numericAnchorId = p.anchorId ? Number(p.anchorId) : 0;
+          if (numericAnchorId && usedAnchorIds.has(numericAnchorId)) return;
+
+          const anchor = numericAnchorId ? indexedAnchors.get(numericAnchorId) : undefined;
           const isCheckbox = Boolean(p.checkbox) || safeText === 'X';
           const pageNum = anchor
             ? Math.max(1, Math.min(pages.length, anchor.page))
@@ -671,6 +684,20 @@ Return STRICT JSON only (no markdown fences):
           const yPct = anchor
             ? Math.max(1, Math.min(98, anchor.yPct))
             : Math.max(0, Math.min(98, Number(p.yPct) || 0));
+
+          // Skip if another placement or an already-filled AcroForm field occupies virtually the same spot
+          const overlapsExisting =
+            placedBoxes.some(
+              (b) => b.page === pageNum && Math.abs(b.yPct - yPct) <= 1.2 && Math.abs(b.xPct - xPct) <= 4.0
+            ) ||
+            filledAcroBoxes.some(
+              (b) => b.page === pageNum && Math.abs(b.yPct - yPct) <= 2.2 && Math.abs(b.xPct - xPct) <= 6.0
+            );
+          if (overlapsExisting) return;
+
+          if (numericAnchorId) usedAnchorIds.add(numericAnchorId);
+          placedBoxes.push({ page: pageNum, xPct, yPct });
+
           normalizedPlacements.push({
             id: `p-${idx}-${Date.now()}`,
             page: pageNum,
@@ -706,7 +733,8 @@ Return STRICT JSON only (no markdown fences):
       // Also save the filled PDF to the selected student's Documents
       if (studentId) {
         try {
-          const outName = `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`;
+          const cleanBaseName = emptyForm.name.replace(/^(filled-)+/i, '').replace(/\.[^.]+$/, '');
+          const outName = `filled-${cleanBaseName}.pdf`;
           const fileUrl = await uploadBufferToStorage({
             buffer: outBuf,
             fileName: outName,
@@ -733,16 +761,27 @@ Return STRICT JSON only (no markdown fences):
     // Claude Sonnet 4.6: $3 / 1M input, $15 / 1M output
     const costUsd = Number(((inputTokens * 3 + outputTokens * 15) / 1_000_000).toFixed(4));
 
+    // Deduplicate mappedFields by normalized label
+    const seenLabels = new Set<string>();
+    const dedupedMappedFields = (parsed.mappedFields || []).filter((f) => {
+      const key = String(f.label || '').trim().toLowerCase();
+      if (!key || seenLabels.has(key)) return false;
+      seenLabels.add(key);
+      return true;
+    });
+
+    const cleanFileName = `filled-${emptyForm.name.replace(/^(filled-)+/i, '').replace(/\.[^.]+$/, '')}.pdf`;
+
     return NextResponse.json({
       formTitle: parsed.formTitle || emptyForm.name,
       acroFieldCount: acroFields.length,
       filledAcroCount,
-      mappedFields: parsed.mappedFields || [],
+      mappedFields: dedupedMappedFields,
       missingFields: parsed.missingFields || [],
       placements: normalizedPlacements,
       basePdfBase64,
       filledPdfBase64,
-      fileName: `filled-${emptyForm.name.replace(/\.[^.]+$/, '')}.pdf`,
+      fileName: cleanFileName,
       usage: { inputTokens, outputTokens, costUsd },
     });
   } catch (err) {

@@ -255,10 +255,13 @@ export default function FormFillerPage() {
     if (missingDocs.length === 0) {
       const filledEntries = Object.entries(missingValues).filter(([, v]) => v.trim());
       if (filledEntries.length > 0) {
-        setMappedFields((prev) => [
-          ...prev,
-          ...filledEntries.map(([label, value]) => ({ label, value: value.trim() })),
-        ]);
+        setMappedFields((prev) => {
+          const map = new Map(prev.map((item) => [item.label.trim().toLowerCase(), item]));
+          for (const [label, value] of filledEntries) {
+            map.set(label.trim().toLowerCase(), { label, value: value.trim() });
+          }
+          return Array.from(map.values());
+        });
         setPlacements((prev) => [
           ...prev,
           ...filledEntries.map(([label, value], i) => ({
@@ -690,20 +693,6 @@ export default function FormFillerPage() {
                           onChange={(e) => setMissingDocs(Array.from(e.target.files || []))}
                         />
                       </label>
-
-                      <button
-                        type="button"
-                        disabled={refilling}
-                        onClick={handleRefillMissing}
-                        className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-1.5 rounded-md font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
-                      >
-                        {refilling ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
-                        )}
-                        {refilling ? 'Updating...' : 'Apply Edits & Update PDF'}
-                      </button>
                     </div>
                   </div>
                 )}
